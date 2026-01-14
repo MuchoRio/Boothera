@@ -1,0 +1,181 @@
+export type LayoutId = '1cut' | '2cut' | '3cut' | '4cut' | '6cut';
+
+export type SplitMode = 'full' | 'half';
+
+export type CaptureSide = 'all' | 'left' | 'right';
+
+export type FrameOverlayId = 'none' | 'poses' | 'shapes' | 'film';
+
+export type CutShapeId = 'rect' | 'arch' | 'pill' | 'ticket';
+
+export type GrainLevel = 'off' | 'subtle' | 'strong';
+
+export type FilterId =
+  | 'original'
+  | 'seongsu'
+  | 'haru'
+  | 'warm35'
+  | 'noir'
+  | 'milktea'
+  | 'peach'
+  | 'tokyo'
+  | 'kodak'
+  | 'y2k'
+  | 'dream'
+  | 'sepia';
+
+export type FrameId = 'white' | 'obsidian' | 'cream' | 'blush' | 'sky' | 'matcha';
+
+export type TimerSeconds = 3 | 5 | 10;
+
+export type ThemeMode = 'light' | 'dark';
+
+export type CameraStatus = 'idle' | 'requesting' | 'ready' | 'denied' | 'unavailable';
+
+export interface CapturedShot {
+  id: string;
+  dataUrl: string;
+  source: 'camera' | 'upload';
+  capturedAt: number;
+}
+
+export type PrintWindowTone = 'warm-bw' | 'grain-bw' | 'color-pop';
+
+export type PrintWindowAlign = 'left' | 'center' | 'right';
+
+export type PrintWindowFontId = 'gaegu' | 'nanum-pen' | 'caveat';
+
+export interface PrintWindowConfig {
+  enabled: boolean;
+  tone: PrintWindowTone;
+  align: PrintWindowAlign;
+  widthPct: number;
+  heightPct: number;
+  offsetX: number;
+  offsetY: number;
+  noteText: string;
+  noteFont: PrintWindowFontId;
+  noteOffsetX: number;
+  noteOffsetY: number;
+  staggeredNote: boolean;
+}
+
+export type MoodLightPresetId = 'red-flash' | 'infrared' | 'sunset' | 'midnight';
+
+export type MoodLightSpotId = 'face' | 'center' | 'top-left' | 'top-right';
+
+export interface MoodLightConfig {
+  enabled: boolean;
+  preset: MoodLightPresetId;
+  spot: MoodLightSpotId;
+  intensity: number;
+}
+
+export interface EffectOptions {
+  vignette: boolean;
+  grainLevel: GrainLevel;
+  ledDateStamp: boolean;
+  printWindow: PrintWindowConfig;
+  moodLight: MoodLightConfig;
+}
+
+export interface StripSticker {
+  id: string;
+  content: string;
+  xPct: number;
+  yPct: number;
+  size: number;
+  rotation: number;
+  outlined: boolean;
+}
+
+export interface LayoutPreset {
+  id: LayoutId;
+  label: string;
+  shortLabel: string;
+  columns: number;
+  rows: number;
+  slotCount: number;
+  baseWidth: number;
+  paddingX: number;
+  paddingTop: number;
+  gap: number;
+  footerHeight: number;
+  slotAspect: number;
+  slotRadius: number;
+}
+
+export interface FilterPreset {
+  id: FilterId;
+  label: string;
+  cssFilter: string;
+  overlayRgba: string | null;
+  grainAlpha: number;
+  swatchColor: string;
+}
+
+export interface FramePreset {
+  id: FrameId;
+  label: string;
+  bgColor: string;
+  inkColor: string;
+  mutedInkColor: string;
+  slotBgColor: string;
+  borderColor: string;
+}
+
+export interface CornerRadii {
+  tl: number;
+  tr: number;
+  br: number;
+  bl: number;
+}
+
+export interface StripSlotRect {
+  index: number;
+  cutIndex: number;
+  side: 'full' | 'left' | 'right';
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radii: CornerRadii;
+}
+
+export interface StripCutGroup {
+  cutIndex: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius: number;
+  slotIndices: number[];
+}
+
+export interface StripGeometry {
+  width: number;
+  height: number;
+  paddingX: number;
+  footerY: number;
+  footerHeight: number;
+  slotRadius: number;
+  slots: StripSlotRect[];
+  cuts: StripCutGroup[];
+}
+
+export interface StripRenderOptions {
+  layout: LayoutPreset;
+  splitMode: SplitMode;
+  filter: FilterPreset;
+  frame: FramePreset;
+  frameOverlay: FrameOverlayId;
+  bakePoseOverlay: boolean;
+  effects: EffectOptions;
+  stickers: ReadonlyArray<StripSticker>;
+  selectedStickerId?: string | null;
+  caption: string;
+  showDateStamp: boolean;
+  scale?: number;
+  date?: Date;
+}
