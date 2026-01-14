@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+:root {
+  --hb-bg: #f7f5f0;
+  --hb-surface: #ffffff;
+  --hb-surface-alt: #efece5;
+  --hb-border: #e6e1d8;
+  --hb-ink: #171615;
+  --hb-muted: #5c5750;
+  --hb-accent: #b83828;
+  --hb-accent-hover: #992d20;
+  --hb-accent-ink: #ffffff;
+  --hb-status-bg: #ebe6dc;
+  --hb-status-ink: #171615;
+}
+
+[data-theme="dark"] {
+  --hb-bg: #111110;
+  --hb-surface: #1b1a18;
+  --hb-surface-alt: #24221f;
+  --hb-border: #2e2c28;
+  --hb-ink: #f4f1ea;
+  --hb-muted: #a69f95;
+  --hb-accent: #e85b48;
+  --hb-accent-hover: #f26d5b;
+  --hb-accent-ink: #111110;
+  --hb-status-bg: #292622;
+  --hb-status-ink: #f4f1ea;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--hb-bg);
+  color: var(--hb-ink);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+.font-mono-tabular {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-handwritten {
+  font-family: "Gaegu", "Marker Felt", "Comic Sans MS", cursive;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--hb-accent);
+  outline-offset: 2px;
+}
+
+@keyframes hb-shutter-flash {
+  0% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.hb-flash-overlay {
+  animation: hb-shutter-flash 220ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
