@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to Half-Booth are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+
+## [0.4.0] - 2026-12-03
+
+### Added
+- **Mood Light (Red Glow)**: Cinematic darkroom/brake-light spotlight engine with 4 presets (`Red Flash`, `Infrared`, `Sunset Beam`, `Midnight Blue`), 4 focal positions (`Face`, `Center`, `Top-Left`, `Top-Right`), `30%-100%` glow intensity slider, live 60 FPS `mix-blend-mode` viewfinder preview, and 2x PNG export parity.
+- **Print Window Canvas Drag & Handwritten Fonts**: Direct pointer drag-and-drop on Live Strip Preview for repositioning both the inset Print Window cutout and Handwritten Note block, plus `Vertical Offset` (`-18%` to `+18%`), `Reset Pos`, and 3 selectable handwritten fonts (`Gaegu`, `Nanum Pen`, `Caveat`).
+
+### Changed
+- Assigned dedicated local Vite ports (`5190` for dev, `4190` for preview) to avoid collisions with other local projects.
+
+### Fixed
+- Resolved a same-tick React state closure bug when switching simultaneously from Half-Split `4-Cut` to `1-Cut Wide` (`Full Frame`), keeping the viewfinder badge accurate (`FRAME 01 / 01`).
+
+## [0.3.0] - 2026-12-03
+
+### Added
+- **Print Window (Photobooth Cutout)**: Full-color background photo seamlessly aligned 1:1 with an inset monochrome (`Warm Print`, `B&W Grain`) or inverse (`Color Pop`) photobooth print box featuring fine silver-halide grain, dark top print shadow, light bottom trim, Left/Center/Right alignment, width slider, and staggered handwritten notes.
+- **1-Cut Wide (`16:9`) Full-Bleed Layout**: Added `1-Cut Wide` full-bleed layout exporting crisp Full HD `1920x1080` 2x PNG prints, plus live 60 FPS viewfinder cutout preview.
+
+## [0.2.0] - 2026-12-02
+
+### Added
+- **Undo + Swap L/R per Cut**: Added a bounded 15-step `Undo` history stack in Live Strip Preview and per-cut `Swap L/R` buttons in Half-Split Frame Controls to swap left and right poses instantly without retaking.
+- **Ghost Overlay (Semi-Transparent Partner)**: Added `Ghost` toggle in the viewfinder toolbar with an adjustable `15%-65%` opacity slider, overlaying the partner shot translucently on the active live camera half for precision pose alignment.
+- **Expanded iOS Emoji & Die-Cut Sticker Library**: Expanded the `Stickers` tab to 7 categories (`Love`, `Faces`, `Hands`, `Cute`, `Sky`, `Booth`, `Tags`) with 100+ Apple/iOS emojis and text tag badges, native `Apple Color Emoji` font rendering, and a toggleable **iOS Outline** white die-cut sticker border + soft shadow.
+
+## [0.1.2] - 2026-12-02
+
+### Changed
+- Removed default forced Heart Guide from the camera viewfinder; replaced toolbar toggle with clean **Split Line** toggle in Half-Split mode.
+- Moved pose guides and cut variations into the **Frame** tab (`Clean` default, `Couple Poses`, `Shape Mix`, `Film Roll`), automatically assigning a distinct pose guide (`Big Heart`, `Cheek Lean`, `Side Peace`, `Mini Heart`, `Shoulder Rest`, `Frame Hug`), window silhouette (`Classic`, `Arch`, `Capsule`, `Ticket`), or film leak corner per cut (`01..06`).
+
+## [0.1.1] - 2026-12-02
+
+### Added
+- **Half-Split (L | R) Cut Mode**: Split every cut seamlessly down the center into Left (`01L`) and Right (`01R`) halves with zero middle gap, plus live partner-half preview, split line guide, and side targeting (`Left (L)`, `Right (R)`, `All`).
+- **Expanded Effects Studio (12 Filters + Photo Finish)**: Added 6 presets (`Peach Bloom`, `Tokyo Cyan`, `Kodak Gold`, `Y2K Flash`, `Soft Dream`, `Vintage Sepia`) plus `Soft Vignette`, `Retro LED Date` frame stamp, and `Film Grain` (`Off` / `Subtle` / `Strong`) controls.
+- **Draggable Emoji & Text Stickers + Caption Emoji Chips**: Added `Stickers` studio tab with emoji categories, custom emoji or short-text stamp input, pointer drag-and-drop placement on the live Canvas strip, size/rotation sliders, and quick emoji chips in the `Stamp` tab.
+
+## [0.1.0] - 2026-12-02
+
+### Added
+- Initial browser-only Korean self-photo studio photobooth built with React 19, TypeScript, Vite, Tailwind CSS v4, and HTML5 Canvas.
+- Live WebRTC camera viewfinder with mirror toggle, device switcher, `3s`/`5s`/`10s` countdown, shutter flash, and Web Audio tick/shutter feedback.
+- Multi-photo upload and per-frame retake, replace, and clear controls.
+- Strip layouts (`2cut`, `3cut`, `4cut`, `6cut`), initial studio filters, six WCAG AA frame themes, custom caption, optional `YYYY.MM.DD` date stamp, and 2x PNG export.
+- Studio Cream (light) and Darkroom (dark) themes with `DESIGN.md` design system and Vitest unit tests.
