@@ -3,11 +3,14 @@ import { getLayoutPreset } from '../config/presets';
 import {
   DEFAULT_PRINT_WINDOW,
   PRINT_WINDOW_FONTS,
+  PRINT_WINDOW_OUTPUT_MODES,
   PRINT_WINDOW_TONES,
+  computeBoxCropFromSource,
   computePrintWindowRect,
   getPrintWindowFontSpec,
   getPrintWindowToneSpec,
   hitTestPrintWindowTarget,
+  resolveEffectiveLayout,
 } from '../config/printWindowConfig';
 import { computeStripGeometry } from '../engine/layoutMath';
 
@@ -84,5 +87,34 @@ describe('printWindowRenderer', () => {
     expect(PRINT_WINDOW_FONTS).toHaveLength(3);
     expect(getPrintWindowFontSpec('nanum-pen').cssFamily).toContain('Nanum Pen Script');
     expect(getPrintWindowFontSpec('caveat').cssFamily).toContain('Caveat');
+    expect(PRINT_WINDOW_OUTPUT_MODES).toHaveLength(2);
+  });
+
+  it('derives portrait card layout and tight box sub-crop for Box Only output mode', () => {
+    const wide = getLayoutPreset('1cut');
+    const sceneLayout = resolveEffectiveLayout(wide, { ...DEFAULT_PRINT_WINDOW, enabled: true, outputMode: 'scene' }, 'full');
+    expect(sceneLayout.baseWidth).toBe(960);
+    expect(sceneLayout.slotAspect).toBeCloseTo(16 / 9);
+
+    const boxOnlyLayout = resolveEffectiveLayout(
+      wide,
+      { ...DEFAULT_PRINT_WINDOW, enabled: true, outputMode: 'box-only', widthPct: 0.36, heightPct: 0.80 },
+      'full',
+    );
+    expect(boxOnlyLayout.baseWidth).toBe(540);
+    expect(boxOnlyLayout.slotAspect).toBeCloseTo((16 / 9) * (0.36 / 0.8));
+
+    const crop = computeBoxCropFromSource(1600, 900, 16 / 9, boxOnlyLayout.slotAspect, {
+      ...DEFAULT_PRINT_WINDOW,
+      enabled: true,
+      outputMode: 'box-only',
+      align: 'left',
+      widthPct: 0.36,
+      heightPct: 0.80,
+    });
+    expect(crop.sx).toBeGreaterThan(0);
+    expect(crop.sy).toBeGreaterThan(0);
+    expect(crop.sw).toBeCloseTo(1600 * 0.36, 0);
+    expect(crop.sh).toBeCloseTo(900 * 0.8, 0);
   });
 });

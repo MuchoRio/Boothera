@@ -4,6 +4,15 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-03
+
+### Added
+- **Print Window Capture Area Toggle (`Full Scene` vs `Box Only`)**: Toggle between full-scene color framing around the inset print box (`Full Scene`) or cropping non-destructively to only the inside of the print box (`Box Only`) as a standalone vertical vintage print card (`1080px` wide at 2x PNG export on `1-Cut Wide`), with live viewfinder outer matte crop masking.
+
+### Changed
+- Replaced uniform dot-grid overlay noise inside live `ViewfinderPrintWindow` with organic SVG `feTurbulence` `fractalNoise` film texture.
+- Extracted pointer drag handling into `useCanvasDrag` hook to keep preview components clean and under 300 lines.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added

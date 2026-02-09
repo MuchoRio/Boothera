@@ -4,6 +4,7 @@ import {
   PRINT_WINDOW_ALIGNS,
   PRINT_WINDOW_FONTS,
   PRINT_WINDOW_NOTE_PRESETS,
+  PRINT_WINDOW_OUTPUT_MODES,
   PRINT_WINDOW_TONES,
 } from '../config/printWindowConfig';
 import type { LayoutId, PrintWindowConfig, SplitMode } from '../types/booth';
@@ -62,6 +63,27 @@ export function PrintWindowControls({
 
       {config.enabled && (
         <div className="space-y-2.5 pt-1">
+          <div className="grid grid-cols-2 gap-1.5 rounded-lg border p-1" style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}>
+            {PRINT_WINDOW_OUTPUT_MODES.map((mode) => {
+              const active = config.outputMode === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ ...config, outputMode: mode.id })}
+                  className="h-8 shrink-0 whitespace-nowrap rounded-md px-2 text-xs font-semibold transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--hb-ink)' : 'transparent',
+                    color: active ? 'var(--hb-surface)' : 'var(--hb-muted)',
+                  }}
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
+          </div>
+
           {showWideHint && (
             <button
               type="button"
