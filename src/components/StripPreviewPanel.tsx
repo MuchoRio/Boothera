@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Trash2, Undo2 } from 'lucide-react';
-import { clampPrintOffset, hitTestPrintWindowTarget } from '../config/printWindowConfig';
+import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { renderPhotoStrip } from '../engine/canvasRenderer';
 import { computeStripGeometry } from '../engine/layoutMath';
-import { hitTestSticker } from '../engine/stickerRenderer';
+import { useCanvasDrag } from '../hooks/useCanvasDrag';
 import type {
   CapturedShot,
   EffectOptions,
@@ -60,22 +60,22 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
   const pendingReplaceSlotRef = useRef<number | null>(null);
-  const dragRef = useRef<
-    | { kind: 'sticker'; id: string }
-    | {
-        kind: 'printBox' | 'printNote';
-        startNormX: number;
-        startNormY: number;
-        initialOffsetX: number;
-        initialOffsetY: number;
-        cutWidth: number;
-        cutHeight: number;
-      }
-    | null
-  >(null);
   const [fontsReadyTick, setFontsReadyTick] = useState(0);
 
-  const geometry = useMemo(() => computeStripGeometry(layout, 1, splitMode), [layout, splitMode]);
+  const effectiveLayout = useMemo(
+    () => resolveEffectiveLayout(layout, effects.printWindow, splitMode),
+    [effects.printWindow, layout, splitMode],
+  );
+  const geometry = useMemo(() => computeStripGeometry(effectiveLayout, 1, splitMode), [effectiveLayout, splitMode]);
+
+  const { handlePointerDown, handlePointerMove, handlePointerUp } = useCanvasDrag({
+    geometry,
+    stickers,
+    effects,
+    onSelectSticker,
+    onMoveSticker,
+    onChangeEffects,
+  });
 
   useEffect(() => {
     let active = true;
@@ -98,84 +98,6 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     bakePoseOverlay, caption, effects, filter, fontsReadyTick, frame, frameOverlay,
     layout, selectedStickerId, shots, showDateStamp, splitMode, stickers,
   ]);
-
-  const getNormalizedCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
-    return {
-      normX: (e.clientX - rect.left) / rect.width,
-      normY: (e.clientY - rect.top) / rect.height,
-    };
-  };
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const coords = getNormalizedCoords(e);
-    if (!coords) return;
-
-    if (stickers.length > 0) {
-      const hit = hitTestSticker(stickers, coords.normX, coords.normY, geometry.width, geometry.height);
-      if (hit) {
-        dragRef.current = { kind: 'sticker', id: hit.id };
-        onSelectSticker(hit.id);
-        e.currentTarget.setPointerCapture(e.pointerId);
-        return;
-      }
-    }
-    onSelectSticker(null);
-
-    const pwHit = hitTestPrintWindowTarget(coords.normX, coords.normY, geometry, effects.printWindow);
-    if (pwHit) {
-      dragRef.current = {
-        kind: pwHit.target === 'box' ? 'printBox' : 'printNote',
-        startNormX: coords.normX,
-        startNormY: coords.normY,
-        initialOffsetX: pwHit.target === 'box' ? effects.printWindow.offsetX : effects.printWindow.noteOffsetX,
-        initialOffsetY: pwHit.target === 'box' ? effects.printWindow.offsetY : effects.printWindow.noteOffsetY,
-        cutWidth: pwHit.cutWidth,
-        cutHeight: pwHit.cutHeight,
-      };
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const activeDrag = dragRef.current;
-    if (!activeDrag) return;
-    const coords = getNormalizedCoords(e);
-    if (!coords) return;
-
-    if (activeDrag.kind === 'sticker') {
-      onMoveSticker(activeDrag.id, coords.normX, coords.normY);
-      return;
-    }
-
-    const dxCut = ((coords.normX - activeDrag.startNormX) * geometry.width) / Math.max(1, activeDrag.cutWidth);
-    const dyCut = ((coords.normY - activeDrag.startNormY) * geometry.height) / Math.max(1, activeDrag.cutHeight);
-
-    if (activeDrag.kind === 'printBox') {
-      onChangeEffects({
-        ...effects,
-        printWindow: {
-          ...effects.printWindow,
-          offsetX: clampPrintOffset(activeDrag.initialOffsetX + dxCut, -0.35, 0.35),
-          offsetY: clampPrintOffset(activeDrag.initialOffsetY + dyCut, -0.25, 0.25),
-        },
-      });
-    } else {
-      onChangeEffects({
-        ...effects,
-        printWindow: {
-          ...effects.printWindow,
-          noteOffsetX: clampPrintOffset(activeDrag.initialOffsetX + dxCut, -0.45, 0.45),
-          noteOffsetY: clampPrintOffset(activeDrag.initialOffsetY + dyCut, -0.35, 0.45),
-        },
-      });
-    }
-  };
-
-  const handlePointerUp = () => {
-    dragRef.current = null;
-  };
 
   const triggerSlotReplace = (slotIndex: number) => {
     pendingReplaceSlotRef.current = slotIndex;
