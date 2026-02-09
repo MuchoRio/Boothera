@@ -1,8 +1,12 @@
+import { type CropRect, computeCoverCropRect } from '../engine/layoutMath';
 import type {
+  LayoutPreset,
   PrintWindowAlign,
   PrintWindowConfig,
   PrintWindowFontId,
+  PrintWindowOutputMode,
   PrintWindowTone,
+  SplitMode,
   StripGeometry,
 } from '../types/booth';
 
@@ -39,6 +43,7 @@ export const MAX_PRINT_NOTE_LENGTH = 80;
 
 export const DEFAULT_PRINT_WINDOW: PrintWindowConfig = {
   enabled: false,
+  outputMode: 'scene',
   tone: 'warm-bw',
   align: 'left',
   widthPct: 0.36,
@@ -51,6 +56,11 @@ export const DEFAULT_PRINT_WINDOW: PrintWindowConfig = {
   noteOffsetY: 0,
   staggeredNote: true,
 };
+
+export const PRINT_WINDOW_OUTPUT_MODES: ReadonlyArray<{ id: PrintWindowOutputMode; label: string }> = [
+  { id: 'scene', label: 'Full Scene' },
+  { id: 'box-only', label: 'Box Only' },
+];
 
 export const PRINT_WINDOW_TONES: readonly PrintWindowToneSpec[] = [
   {
@@ -190,6 +200,45 @@ export function computePrintWindowRect(
     noteStartY,
     fontSize,
     lineHeight: fontSize * 1.38,
+  };
+}
+
+export function resolveEffectiveLayout(
+  layout: LayoutPreset,
+  printWindow: PrintWindowConfig,
+  splitMode: SplitMode,
+): LayoutPreset {
+  if (layout.id === '1cut' && splitMode === 'full' && printWindow.enabled && printWindow.outputMode === 'box-only') {
+    const wPct = clampPrintOffset(printWindow.widthPct || 0.36, 0.28, 0.56);
+    const hPct = clampPrintOffset(printWindow.heightPct || 0.80, 0.62, 0.90);
+    return {
+      ...layout,
+      baseWidth: 540,
+      slotAspect: (layout.slotAspect * wPct) / hPct,
+    };
+  }
+  return layout;
+}
+
+export function computeBoxCropFromSource(
+  srcW: number,
+  srcH: number,
+  sourceAspect: number,
+  dstAspect: number,
+  config: PrintWindowConfig,
+): CropRect {
+  const baseCrop = computeCoverCropRect(srcW, srcH, sourceAspect);
+  const normBox = computePrintWindowRect(0, 0, 1, 1, config);
+  const subSx = baseCrop.sx + normBox.x * baseCrop.sw;
+  const subSy = baseCrop.sy + normBox.y * baseCrop.sh;
+  const subSw = normBox.width * baseCrop.sw;
+  const subSh = normBox.height * baseCrop.sh;
+  const fit = computeCoverCropRect(subSw, subSh, dstAspect);
+  return {
+    sx: subSx + fit.sx,
+    sy: subSy + fit.sy,
+    sw: fit.sw,
+    sh: fit.sh,
   };
 }
 

@@ -1,4 +1,5 @@
 import { getCutShapeForIndex } from '../config/frameOverlays';
+import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import type { CapturedShot, GrainLevel, StripRenderOptions } from '../types/booth';
 import {
   drawFilmRollDecorations,
@@ -14,7 +15,11 @@ import {
   formatLedDateStamp,
 } from './layoutMath';
 import { drawMoodLightOnCut } from './moodLightRenderer';
-import { drawPrintWindowOnCut, getPrintWindowToneSpec } from './printWindowRenderer';
+import {
+  drawBoxOnlyPrintCut,
+  drawPrintWindowOnCut,
+  getPrintWindowToneSpec,
+} from './printWindowRenderer';
 import { drawStickers } from './stickerRenderer';
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -86,7 +91,8 @@ export async function renderPhotoStrip(
   options: StripRenderOptions,
 ): Promise<void> {
   const scale = options.scale ?? 1;
-  const geometry = computeStripGeometry(options.layout, scale, options.splitMode);
+  const effectiveLayout = resolveEffectiveLayout(options.layout, options.effects.printWindow, options.splitMode);
+  const geometry = computeStripGeometry(effectiveLayout, scale, options.splitMode);
 
   if (canvas.width !== geometry.width) canvas.width = geometry.width;
   if (canvas.height !== geometry.height) canvas.height = geometry.height;
@@ -108,63 +114,85 @@ export async function renderPhotoStrip(
   for (const cut of geometry.cuts) {
     const cutShape = getCutShapeForIndex(cut.cutIndex, options.frameOverlay);
     const allFilled = cut.slotIndices.every((idx) => Boolean(loadedImages[idx]));
+    const hasCutImage = cut.slotIndices.some((idx) => Boolean(loadedImages[idx]));
+    const isBoxOnlyPrint =
+      options.effects.printWindow.enabled &&
+      options.effects.printWindow.outputMode === 'box-only' &&
+      hasCutImage;
 
     ctx.save();
     traceCutShapePath(ctx, cut.x, cut.y, cut.width, cut.height, cut.radius, cutShape);
     ctx.clip();
 
-    for (const slotIdx of cut.slotIndices) {
-      const slot = geometry.slots[slotIdx];
-      if (!slot) continue;
-      const img = loadedImages[slot.index] ?? null;
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(slot.x, slot.y, slot.width, slot.height);
-      ctx.clip();
-
-      if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-        const crop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, slot.width / slot.height);
-        const outerOverride = options.effects.printWindow.enabled
-          ? getPrintWindowToneSpec(options.effects.printWindow.tone).outerFilter
-          : null;
-        ctx.filter = outerOverride ?? options.filter.cssFilter;
-        ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, slot.x, slot.y, slot.width, slot.height);
-        ctx.filter = 'none';
-
-        if (!outerOverride && options.filter.overlayRgba) {
-          ctx.fillStyle = options.filter.overlayRgba;
-          ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
-        }
-        const grainAlpha = resolveGrainAlpha(options.effects.grainLevel, options.filter.grainAlpha);
-        drawFilmGrain(ctx, slot.x, slot.y, slot.width, slot.height, grainAlpha, slot.index);
-      } else {
-        ctx.fillStyle = options.frame.slotBgColor;
-        ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
-        ctx.fillStyle = options.frame.mutedInkColor;
-        ctx.font = `600 ${Math.max(12, Math.round(slot.height * 0.12))}px "JetBrains Mono", ui-monospace, monospace`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(slot.label, slot.x + slot.width / 2, slot.y + slot.height / 2);
-      }
-      ctx.restore();
-    }
-
-    const hasCutImage = cut.slotIndices.some((idx) => Boolean(loadedImages[idx]));
-    if (options.effects.moodLight.enabled && hasCutImage) {
-      drawMoodLightOnCut(ctx, cut, options.effects.moodLight);
-    }
-    if (options.effects.printWindow.enabled && hasCutImage) {
-      drawPrintWindowOnCut(
+    if (isBoxOnlyPrint) {
+      drawBoxOnlyPrintCut(
         ctx,
         cut,
         geometry.slots,
         loadedImages,
         shots,
+        options.frame,
         options.effects.printWindow,
+        options.layout.slotAspect,
         scale,
         cut.cutIndex,
       );
+      if (options.effects.moodLight.enabled) {
+        drawMoodLightOnCut(ctx, cut, options.effects.moodLight);
+      }
+    } else {
+      for (const slotIdx of cut.slotIndices) {
+        const slot = geometry.slots[slotIdx];
+        if (!slot) continue;
+        const img = loadedImages[slot.index] ?? null;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(slot.x, slot.y, slot.width, slot.height);
+        ctx.clip();
+
+        if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+          const crop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, slot.width / slot.height);
+          const outerOverride = options.effects.printWindow.enabled
+            ? getPrintWindowToneSpec(options.effects.printWindow.tone).outerFilter
+            : null;
+          ctx.filter = outerOverride ?? options.filter.cssFilter;
+          ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, slot.x, slot.y, slot.width, slot.height);
+          ctx.filter = 'none';
+
+          if (!outerOverride && options.filter.overlayRgba) {
+            ctx.fillStyle = options.filter.overlayRgba;
+            ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
+          }
+          const grainAlpha = resolveGrainAlpha(options.effects.grainLevel, options.filter.grainAlpha);
+          drawFilmGrain(ctx, slot.x, slot.y, slot.width, slot.height, grainAlpha, slot.index);
+        } else {
+          ctx.fillStyle = options.frame.slotBgColor;
+          ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
+          ctx.fillStyle = options.frame.mutedInkColor;
+          ctx.font = `600 ${Math.max(12, Math.round(slot.height * 0.12))}px "JetBrains Mono", ui-monospace, monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(slot.label, slot.x + slot.width / 2, slot.y + slot.height / 2);
+        }
+        ctx.restore();
+      }
+
+      if (options.effects.moodLight.enabled && hasCutImage) {
+        drawMoodLightOnCut(ctx, cut, options.effects.moodLight);
+      }
+      if (options.effects.printWindow.enabled && hasCutImage) {
+        drawPrintWindowOnCut(
+          ctx,
+          cut,
+          geometry.slots,
+          loadedImages,
+          shots,
+          options.effects.printWindow,
+          scale,
+          cut.cutIndex,
+        );
+      }
     }
     if (options.effects.vignette && allFilled) {
       drawVignette(ctx, cut.x, cut.y, cut.width, cut.height);

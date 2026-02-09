@@ -45,8 +45,11 @@ export type PrintWindowAlign = 'left' | 'center' | 'right';
 
 export type PrintWindowFontId = 'gaegu' | 'nanum-pen' | 'caveat';
 
+export type PrintWindowOutputMode = 'scene' | 'box-only';
+
 export interface PrintWindowConfig {
   enabled: boolean;
+  outputMode: PrintWindowOutputMode;
   tone: PrintWindowTone;
   align: PrintWindowAlign;
   widthPct: number;
