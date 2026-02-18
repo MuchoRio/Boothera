@@ -116,5 +116,25 @@ describe('printWindowRenderer', () => {
     expect(crop.sy).toBeGreaterThan(0);
     expect(crop.sw).toBeCloseTo(1600 * 0.36, 0);
     expect(crop.sh).toBeCloseTo(900 * 0.8, 0);
+
+    const fourCut = getLayoutPreset('4cut');
+    const fourBoxLayout = resolveEffectiveLayout(
+      fourCut,
+      { ...DEFAULT_PRINT_WINDOW, enabled: true, outputMode: 'box-only', widthPct: 0.36, heightPct: 0.80 },
+      'full',
+    );
+    expect(fourBoxLayout.baseWidth).toBe(340);
+    expect(fourBoxLayout.footerHeight).toBe(72);
+    expect(fourBoxLayout.slotAspect).toBeCloseTo((4 / 3) * (0.36 / 0.8));
+
+    const fourCrop = computeBoxCropFromSource(1200, 900, 4 / 3, fourBoxLayout.slotAspect, {
+      ...DEFAULT_PRINT_WINDOW,
+      enabled: true,
+      outputMode: 'box-only',
+      widthPct: 0.36,
+      heightPct: 0.80,
+    });
+    expect(fourCrop.sw).toBeCloseTo(1200 * 0.36, 0);
+    expect(fourCrop.sh).toBeCloseTo(900 * 0.8, 0);
   });
 });

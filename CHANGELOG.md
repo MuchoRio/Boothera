@@ -4,6 +4,11 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] - 2026-12-03
+
+### Fixed
+- **Box Only Multi-Cut Aspect Ratio Parity**: Extended `resolveEffectiveLayout` so `2-Cut`, `3-Cut`, `4-Cut`, and `6-Cut` strips adapt every cut slot to the exact portrait `BOX ONLY` cutout aspect ratio when `Box Only` is active, preventing vertical top/bottom face cropping in multi-cut strips.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added
