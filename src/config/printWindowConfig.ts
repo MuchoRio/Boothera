@@ -208,16 +208,21 @@ export function resolveEffectiveLayout(
   printWindow: PrintWindowConfig,
   splitMode: SplitMode,
 ): LayoutPreset {
-  if (layout.id === '1cut' && splitMode === 'full' && printWindow.enabled && printWindow.outputMode === 'box-only') {
-    const wPct = clampPrintOffset(printWindow.widthPct || 0.36, 0.28, 0.56);
-    const hPct = clampPrintOffset(printWindow.heightPct || 0.80, 0.62, 0.90);
-    return {
-      ...layout,
-      baseWidth: 540,
-      slotAspect: (layout.slotAspect * wPct) / hPct,
-    };
+  if (!printWindow.enabled || printWindow.outputMode !== 'box-only' || splitMode !== 'full') {
+    return layout;
   }
-  return layout;
+  const wPct = clampPrintOffset(printWindow.widthPct || 0.36, 0.28, 0.56);
+  const hPct = clampPrintOffset(printWindow.heightPct || 0.80, 0.62, 0.90);
+  const isSingle = layout.id === '1cut';
+  return {
+    ...layout,
+    baseWidth: isSingle ? 540 : layout.columns === 1 ? 340 : 620,
+    paddingX: isSingle ? 0 : layout.columns === 1 ? 22 : 28,
+    paddingTop: isSingle ? 0 : 22,
+    gap: isSingle ? 0 : 14,
+    footerHeight: isSingle ? 0 : 72,
+    slotAspect: (layout.slotAspect * wPct) / hPct,
+  };
 }
 
 export function computeBoxCropFromSource(
@@ -234,12 +239,7 @@ export function computeBoxCropFromSource(
   const subSw = normBox.width * baseCrop.sw;
   const subSh = normBox.height * baseCrop.sh;
   const fit = computeCoverCropRect(subSw, subSh, dstAspect);
-  return {
-    sx: subSx + fit.sx,
-    sy: subSy + fit.sy,
-    sw: fit.sw,
-    sh: fit.sh,
-  };
+  return { sx: subSx + fit.sx, sy: subSy + fit.sy, sw: fit.sw, sh: fit.sh };
 }
 
 export function hitTestPrintWindowTarget(
@@ -251,23 +251,33 @@ export function hitTestPrintWindowTarget(
   if (!config.enabled) return null;
   const px = normX * geometry.width;
   const py = normY * geometry.height;
+  const hasNote = config.noteText.trim().length > 0;
+  const lineCount = hasNote ? Math.max(1, config.noteText.replace(/\r/g, '').split('\n').slice(0, 4).length) : 0;
 
   for (const cut of geometry.cuts) {
+    if (config.outputMode === 'box-only') {
+      if (hasNote) {
+        const nx = cut.x + cut.width * 0.08 + (config.noteOffsetX ?? 0) * cut.width;
+        const ny = cut.y + cut.height * 0.66 + (config.noteOffsetY ?? 0) * cut.height;
+        const nh = Math.max(18, lineCount * Math.max(14, cut.width * 0.095));
+        if (px >= nx - 10 && px <= nx + cut.width * 0.8 + 10 && py >= ny - 10 && py <= ny + nh + 10) {
+          return { target: 'note', cutWidth: cut.width, cutHeight: cut.height };
+        }
+      }
+      if (px >= cut.x && px <= cut.x + cut.width && py >= cut.y && py <= cut.y + cut.height) {
+        return { target: 'box', cutWidth: cut.width, cutHeight: cut.height };
+      }
+      continue;
+    }
+
     const box = computePrintWindowRect(cut.x, cut.y, cut.width, cut.height, config);
-    if (config.noteText.trim().length > 0) {
-      const lineCount = Math.max(1, config.noteText.replace(/\r/g, '').split('\n').slice(0, 4).length);
+    if (hasNote) {
       const noteHeight = Math.max(box.lineHeight, lineCount * box.lineHeight);
       const noteRight = Math.min(cut.x + cut.width, box.noteX + box.noteMaxWidth + 24);
-      if (
-        px >= box.noteX - 10 &&
-        px <= noteRight + 10 &&
-        py >= box.noteStartY - 10 &&
-        py <= box.noteStartY + noteHeight + 10
-      ) {
+      if (px >= box.noteX - 10 && px <= noteRight + 10 && py >= box.noteStartY - 10 && py <= box.noteStartY + noteHeight + 10) {
         return { target: 'note', cutWidth: cut.width, cutHeight: cut.height };
       }
     }
-
     if (px >= box.x && px <= box.x + box.width && py >= box.y && py <= box.y + box.height) {
       return { target: 'box', cutWidth: cut.width, cutHeight: cut.height };
     }
