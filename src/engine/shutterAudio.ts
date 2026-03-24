@@ -59,3 +59,38 @@ export function playShutterClick(): void {
     // Audio feedback is optional; ignore browser autoplay blocks.
   }
 }
+
+export function playPrintDeliver(): void {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) {
+      return;
+    }
+    const now = ctx.currentTime;
+    const feedOsc = ctx.createOscillator();
+    const feedGain = ctx.createGain();
+    feedOsc.type = 'sine';
+    feedOsc.frequency.setValueAtTime(190, now);
+    feedOsc.frequency.exponentialRampToValueAtTime(240, now + 0.32);
+    feedGain.gain.setValueAtTime(0.035, now);
+    feedGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+    feedOsc.connect(feedGain);
+    feedGain.connect(ctx.destination);
+    feedOsc.start(now);
+    feedOsc.stop(now + 0.4);
+
+    const chimeOsc = ctx.createOscillator();
+    const chimeGain = ctx.createGain();
+    chimeOsc.type = 'triangle';
+    chimeOsc.frequency.setValueAtTime(660, now + 0.95);
+    chimeGain.gain.setValueAtTime(0.001, now);
+    chimeGain.gain.setValueAtTime(0.045, now + 0.95);
+    chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 1.18);
+    chimeOsc.connect(chimeGain);
+    chimeGain.connect(ctx.destination);
+    chimeOsc.start(now + 0.95);
+    chimeOsc.stop(now + 1.2);
+  } catch {
+    // Audio feedback is optional; ignore browser autoplay blocks.
+  }
+}

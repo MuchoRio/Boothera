@@ -1,31 +1,35 @@
 @import "tailwindcss";
 
 :root {
-  --hb-bg: #f7f5f0;
+  --hb-bg: #faf6f0;
   --hb-surface: #ffffff;
-  --hb-surface-alt: #efece5;
-  --hb-border: #e6e1d8;
-  --hb-ink: #171615;
-  --hb-muted: #5c5750;
-  --hb-accent: #b83828;
-  --hb-accent-hover: #992d20;
+  --hb-surface-alt: #f2ece3;
+  --hb-border: #e5ddd1;
+  --hb-ink: #1e1b18;
+  --hb-muted: #635b53;
+  --hb-accent: #9e2f20;
+  --hb-accent-hover: #832518;
   --hb-accent-ink: #ffffff;
-  --hb-status-bg: #ebe6dc;
-  --hb-status-ink: #171615;
+  --hb-status-bg: #efe9df;
+  --hb-status-ink: #1e1b18;
+  --hb-chute-bg: #f7f4e8;
+  --hb-chute-bezel: #f3efe6;
 }
 
 [data-theme="dark"] {
-  --hb-bg: #111110;
-  --hb-surface: #1b1a18;
-  --hb-surface-alt: #24221f;
-  --hb-border: #2e2c28;
-  --hb-ink: #f4f1ea;
-  --hb-muted: #a69f95;
+  --hb-bg: #111010;
+  --hb-surface: #1a1918;
+  --hb-surface-alt: #242220;
+  --hb-border: #312e2a;
+  --hb-ink: #f5f1ea;
+  --hb-muted: #a8a095;
   --hb-accent: #e85b48;
   --hb-accent-hover: #f26d5b;
-  --hb-accent-ink: #111110;
-  --hb-status-bg: #292622;
-  --hb-status-ink: #f4f1ea;
+  --hb-accent-ink: #111010;
+  --hb-status-bg: #262320;
+  --hb-status-ink: #f5f1ea;
+  --hb-chute-bg: #161514;
+  --hb-chute-bezel: #22201d;
 }
 
 * {
@@ -52,9 +56,31 @@ body {
   font-family: "Gaegu", "Marker Felt", "Comic Sans MS", cursive;
 }
 
+.hb-chute-stripes {
+  background-color: var(--hb-chute-bezel);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(30, 27, 24, 0.045) 6px,
+    rgba(30, 27, 24, 0.045) 8px
+  );
+}
+
+[data-theme="dark"] .hb-chute-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(245, 241, 234, 0.045) 6px,
+    rgba(245, 241, 234, 0.045) 8px
+  );
+}
+
 button,
 input,
-select {
+select,
+textarea {
   font-family: inherit;
 }
 
@@ -82,6 +108,46 @@ button:disabled {
 
 .hb-flash-overlay {
   animation: hb-shutter-flash 220ms ease-out forwards;
+}
+
+@keyframes hb-strip-deliver {
+  0% {
+    transform: translateY(-94%);
+  }
+  32% {
+    transform: translateY(-66%);
+  }
+  42% {
+    transform: translateY(-63%);
+  }
+  70% {
+    transform: translateY(-28%);
+  }
+  80% {
+    transform: translateY(-26%);
+  }
+  100% {
+    transform: translateY(0%);
+  }
+}
+
+.hb-strip-deliver {
+  animation: hb-strip-deliver 1350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes hb-drawer-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.hb-drawer-in {
+  animation: hb-drawer-in 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
