@@ -6,7 +6,7 @@ All camera frames and uploaded photos are processed locally on HTML5 Canvas insi
 
 ## Features
 
-- **Half-Split (L | R) & Full Frame Modes**: Capture seamless Left (`01L`) and Right (`01R`) halves with zero center seam so two people can connect poses across cuts, assisted by a live partner preview, adjustable **Ghost Overlay**, toggleable **Split Line**, per-cut **Swap L/R**, and **Undo**.
+- **Editorial Photobooth Stage & Dispenser Animation**: Warm-cream `half-booth` studio with `just me` / `together` quick mode pill, an illustrated `PHOTOS DELIVERED HERE` dispenser chute that animates finished strips sliding out with subtle printer audio + `Replay` button, and a clean **Floating Icon Dock** opening offset studio drawers (`Layout`, `Effects`, `Frame`, `Stickers`, `Stamp`, `Cuts`).
 - **Per-Cut Frame Styles & Pose Packs**: Choose `Clean` (default), `Couple Poses` (cycles a different half-and-half pose guide per cut with optional strip line art), `Shape Mix` (cycles `Classic`, `Arch`, `Capsule`, and `Ticket` windows per cut), or `Film Roll` (35mm sprockets, frame codes, and varied corner light leaks).
 - **5 Photo Frame Layouts**: `1-Cut Wide` (full-bleed `16:9`, exports at `1920x1080`), 2-Cut (`1x2`), 3-Cut (`1x3`), 4-Cut Classic (`1x4`), and 6-Cut Grid (`2x3`).
 - **Mood Light (Red Flash & Infrared)**: Cinematic brake-light / infrared spotlight glow (`Red Flash`, `Infrared`, `Sunset Beam`, `Midnight Blue`) with selectable focal zone (`Face`, `Center`, `Top-Left`, `Top-Right`) and glow intensity (`30%–100%`) plus live viewfinder preview.

@@ -4,6 +4,16 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-03
+
+### Added
+- **Editorial Studio Hero & Mode Pill**: Centered `half-booth` display header (`a little photo booth, just for you`) with `just me` (`Full Frame`) and `together` (`Half-Split L | R`) pill switcher and compact top-right status, audio, and theme toggles.
+- **Dispenser Chute (`PHOTOS DELIVERED HERE`) & Slide-Out Delivery Animation**: Illustrated striped photobooth dispenser housing the preview Canvas with stepped thermal slide-out animation (`hb-strip-deliver`), subtle optional Web Audio paper-feed chime (`playPrintDeliver`), and a manual `Replay` (`Printer` icon) button.
+- **Floating Icon Dock & Offset Studio Drawer (`FloatingStudioDock`)**: Collapsed-by-default floating bottom icon toolbar (`Layout`, `Effects`, `Frame`, `Stickers`, `Stamp`, `Cuts`) that opens a compact floating offset studio drawer (supporting `Escape` / `X` / toggle close) so the stage stays clean and uncluttered.
+
+### Changed
+- Refined warm editorial light palette (`#FAF6F0` backdrop, `#9E2F20` crimson accent) and `Darkroom` tokens (`#111010`, `#E85B48`) with verified WCAG AA contrast.
+
 ## [0.5.1] - 2026-12-03
 
 ### Fixed
