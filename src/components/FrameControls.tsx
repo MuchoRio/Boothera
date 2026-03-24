@@ -30,7 +30,7 @@ export function FrameControls({
         <p className="mb-1.5 text-xs font-semibold" style={{ color: 'var(--hb-muted)' }}>
           Paper Color
         </p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2">
           {FRAME_PRESETS.map((preset) => {
             const active = preset.id === frameId;
             return (

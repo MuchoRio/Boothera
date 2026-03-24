@@ -1,23 +1,28 @@
-import { useState } from 'react';
-import { Calendar, Grid2x2, Palette, SmilePlus, Sparkles, Type } from 'lucide-react';
+import { useRef } from 'react';
+import { Calendar, Type } from 'lucide-react';
 import { LAYOUT_PRESETS, MAX_CAPTION_LENGTH } from '../config/presets';
 import { CAPTION_EMOJI_CHIPS } from '../config/stickers';
 import type {
+  CapturedShot,
   EffectOptions,
   FilterId,
   FrameId,
   FrameOverlayId,
   LayoutId,
   SplitMode,
+  StripCutGroup,
+  StripSlotRect,
   StripSticker,
 } from '../types/booth';
 import { EffectsControls } from './EffectsControls';
 import { FrameControls } from './FrameControls';
+import { FrameSlotList } from './FrameSlotList';
 import { StickerControls } from './StickerControls';
 
-type StudioTab = 'layout' | 'effects' | 'frame' | 'stickers' | 'stamp';
+export type StudioTab = 'layout' | 'effects' | 'frame' | 'stickers' | 'stamp' | 'cuts';
 
-interface StudioControlsProps {
+export interface StudioControlsProps {
+  activeTab: StudioTab;
   layoutId: LayoutId;
   onSelectLayout: (id: LayoutId) => void;
   slotCount: number;
@@ -43,26 +48,32 @@ interface StudioControlsProps {
   onChangeCaption: (value: string) => void;
   showDateStamp: boolean;
   onToggleDateStamp: () => void;
+  cuts: ReadonlyArray<StripCutGroup>;
+  slots: ReadonlyArray<StripSlotRect>;
+  shots: ReadonlyArray<CapturedShot | null>;
+  isCameraReady: boolean;
+  isCapturing: boolean;
+  activeSlotIndex: number | null;
+  onRetakeSlot: (slotIndex: number) => void;
+  onReplaceSlotFile: (slotIndex: number, files: FileList) => void;
+  onClearSlot: (slotIndex: number) => void;
+  onSwapCut: (cutIndex: number) => void;
 }
 
-const TABS: ReadonlyArray<{ id: StudioTab; label: string; icon: typeof Grid2x2 }> = [
-  { id: 'layout', label: 'Layout', icon: Grid2x2 },
-  { id: 'effects', label: 'Effects', icon: Sparkles },
-  { id: 'frame', label: 'Frame', icon: Palette },
-  { id: 'stickers', label: 'Stickers', icon: SmilePlus },
-  { id: 'stamp', label: 'Stamp', icon: Type },
-];
-
 export function StudioControls(props: StudioControlsProps) {
-  const [activeTab, setActiveTab] = useState<StudioTab>('layout');
   const {
-    layoutId, onSelectLayout, slotCount, splitMode, onChangeSplitMode,
+    activeTab, layoutId, onSelectLayout, slotCount, splitMode, onChangeSplitMode,
     filterId, onSelectFilter, effects, onChangeEffects,
     frameId, onSelectFrame, frameOverlay, onSelectFrameOverlay,
     bakePoseOverlay, onToggleBakePoseOverlay,
     stickers, selectedStickerId, onAddSticker, onUpdateSticker, onRemoveSticker, onClearStickers,
     caption, onChangeCaption, showDateStamp, onToggleDateStamp,
+    cuts, slots, shots, isCameraReady, isCapturing, activeSlotIndex,
+    onRetakeSlot, onReplaceSlotFile, onClearSlot, onSwapCut,
   } = props;
+
+  const replaceInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingReplaceSlotRef = useRef<number | null>(null);
 
   const appendCaptionEmoji = (emoji: string) => {
     const base = caption.trim();
@@ -72,41 +83,13 @@ export function StudioControls(props: StudioControlsProps) {
     }
   };
 
-  return (
-    <section
-      aria-label="Studio Customization Controls"
-      className="rounded-2xl border p-3 sm:p-4"
-      style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
-    >
-      <div
-        role="tablist"
-        aria-label="Studio customization tabs"
-        className="mb-3 grid grid-cols-5 gap-1 rounded-xl border p-1"
-        style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
-      >
-        {TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setActiveTab(tab.id)}
-              className="inline-flex min-h-[44px] shrink-0 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-lg px-1 py-1 text-[11px] font-semibold transition-colors sm:flex-row sm:gap-1.5 sm:text-xs"
-              style={{
-                backgroundColor: active ? 'var(--hb-surface)' : 'transparent',
-                color: active ? 'var(--hb-ink)' : 'var(--hb-muted)',
-              }}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+  const triggerSlotReplace = (slotIndex: number) => {
+    pendingReplaceSlotRef.current = slotIndex;
+    replaceInputRef.current?.click();
+  };
 
+  return (
+    <div>
       {activeTab === 'layout' && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-1.5 rounded-xl border p-1" style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}>
@@ -114,29 +97,29 @@ export function StudioControls(props: StudioControlsProps) {
               type="button"
               aria-pressed={splitMode === 'half'}
               onClick={() => onChangeSplitMode('half')}
-              className="h-11 whitespace-nowrap shrink-0 rounded-lg px-2 text-xs font-semibold"
+              className="h-10 whitespace-nowrap shrink-0 rounded-lg px-2 text-xs font-semibold"
               style={{
                 backgroundColor: splitMode === 'half' ? 'var(--hb-ink)' : 'transparent',
                 color: splitMode === 'half' ? 'var(--hb-surface)' : 'var(--hb-muted)',
               }}
             >
-              Half-Split (L | R)
+              Together (L | R)
             </button>
             <button
               type="button"
               aria-pressed={splitMode === 'full'}
               onClick={() => onChangeSplitMode('full')}
-              className="h-11 whitespace-nowrap shrink-0 rounded-lg px-2 text-xs font-semibold"
+              className="h-10 whitespace-nowrap shrink-0 rounded-lg px-2 text-xs font-semibold"
               style={{
                 backgroundColor: splitMode === 'full' ? 'var(--hb-ink)' : 'transparent',
                 color: splitMode === 'full' ? 'var(--hb-surface)' : 'var(--hb-muted)',
               }}
             >
-              Full Frame
+              Just Me (Full)
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {LAYOUT_PRESETS.map((preset) => {
               const active = preset.id === layoutId;
               return (
@@ -145,9 +128,7 @@ export function StudioControls(props: StudioControlsProps) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => onSelectLayout(preset.id)}
-                  className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-center transition-colors ${
-                    preset.id === '1cut' ? 'col-span-2 sm:col-span-1' : ''
-                  }`}
+                  className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-center transition-colors"
                   style={{
                     backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
                     borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
@@ -224,8 +205,9 @@ export function StudioControls(props: StudioControlsProps) {
         <div className="space-y-3">
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <label htmlFor="hb-caption-input" className="text-xs font-semibold">
-                Strip Caption
+              <label htmlFor="hb-caption-input" className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                <Type className="h-3.5 w-3.5" />
+                <span>Strip Caption</span>
               </label>
               <span className="font-mono-tabular text-xs" style={{ color: 'var(--hb-muted)' }}>
                 {Array.from(caption).length}/{MAX_CAPTION_LENGTH}
@@ -237,7 +219,7 @@ export function StudioControls(props: StudioControlsProps) {
               maxLength={MAX_CAPTION_LENGTH}
               value={caption}
               onChange={(e) => onChangeCaption(e.target.value)}
-              placeholder="HALF-BOOTH ❤️"
+              placeholder="HALF-BOOTH"
               className="h-11 w-full rounded-xl border px-3 text-sm font-medium"
               style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
             />
@@ -272,6 +254,42 @@ export function StudioControls(props: StudioControlsProps) {
           </button>
         </div>
       )}
-    </section>
+
+      {activeTab === 'cuts' && (
+        <div className="space-y-2.5">
+          <p className="text-xs" style={{ color: 'var(--hb-muted)' }}>
+            Retake, replace, swap Left/Right halves, or clear any frame below.
+          </p>
+          <FrameSlotList
+            splitMode={splitMode}
+            cuts={cuts}
+            slots={slots}
+            shots={shots}
+            isCameraReady={isCameraReady}
+            isCapturing={isCapturing}
+            activeSlotIndex={activeSlotIndex}
+            onRetakeSlot={onRetakeSlot}
+            onTriggerSlotReplace={triggerSlotReplace}
+            onClearSlot={onClearSlot}
+            onSwapCut={onSwapCut}
+          />
+          <input
+            ref={replaceInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            aria-label="Replace individual frame photo"
+            onChange={(e) => {
+              const targetIdx = pendingReplaceSlotRef.current;
+              if (targetIdx !== null && e.target.files && e.target.files.length > 0) {
+                onReplaceSlotFile(targetIdx, e.target.files);
+              }
+              pendingReplaceSlotRef.current = null;
+              e.target.value = '';
+            }}
+          />
+        </div>
+      )}
+    </div>
   );
 }

@@ -1,7 +1,10 @@
+import { useMemo } from 'react';
 import { BoothHeader } from './components/BoothHeader';
 import { CameraViewfinder } from './components/CameraViewfinder';
+import { FloatingStudioDock } from './components/FloatingStudioDock';
 import { StripPreviewPanel } from './components/StripPreviewPanel';
-import { StudioControls } from './components/StudioControls';
+import { resolveEffectiveLayout } from './config/printWindowConfig';
+import { computeStripGeometry } from './engine/layoutMath';
 import { useBoothSession } from './hooks/useBoothSession';
 import { useCameraStream } from './hooks/useCameraStream';
 import { useTheme } from './hooks/useTheme';
@@ -11,6 +14,15 @@ export function App() {
   const camera = useCameraStream();
   const session = useBoothSession(camera.videoRef);
 
+  const effectiveLayout = useMemo(
+    () => resolveEffectiveLayout(session.layout, session.effects.printWindow, session.splitMode),
+    [session.effects.printWindow, session.layout, session.splitMode],
+  );
+  const cutGeometry = useMemo(
+    () => computeStripGeometry(effectiveLayout, 1, session.splitMode),
+    [effectiveLayout, session.splitMode],
+  );
+
   return (
     <div className="flex min-h-[100dvh] flex-col">
       <BoothHeader
@@ -18,14 +30,16 @@ export function App() {
         onToggleTheme={toggleTheme}
         soundEnabled={session.soundEnabled}
         onToggleSound={() => session.setSoundEnabled((prev) => !prev)}
+        splitMode={session.splitMode}
+        onChangeSplitMode={session.setSplitMode}
         filledCount={session.filledCount}
         slotCount={session.totalSlots}
         isCapturing={session.isCapturing}
         activeSlotIndex={session.activeSlotIndex}
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-6 sm:py-6">
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.15fr_0.85fr] lg:gap-6">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-24 sm:px-6 sm:pt-4">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.1fr_0.9fr] lg:gap-6">
           <CameraViewfinder
             videoRef={camera.videoRef}
             cameraStatus={camera.status}
@@ -63,69 +77,79 @@ export function App() {
             onUploadFiles={(files) => session.uploadFiles(files)}
           />
 
-          <div className="flex flex-col gap-4">
-            <StripPreviewPanel
-              shots={session.shots}
-              layout={session.layout}
-              splitMode={session.splitMode}
-              filter={session.filter}
-              frame={session.frame}
-              frameOverlay={session.frameOverlay}
-              bakePoseOverlay={session.bakePoseOverlay}
-              effects={session.effects}
-              stickers={session.stickers}
-              selectedStickerId={session.selectedStickerId}
-              caption={session.caption}
-              showDateStamp={session.showDateStamp}
-              filledCount={session.filledCount}
-              canUndo={session.canUndo}
-              isCameraReady={camera.status === 'ready'}
-              isCapturing={session.isCapturing}
-              isExporting={session.isExporting}
-              activeSlotIndex={session.activeSlotIndex}
-              statusNotice={session.statusNotice}
-              onSelectSticker={session.setSelectedStickerId}
-              onMoveSticker={session.moveSticker}
-              onChangeEffects={session.setEffects}
-              onRetakeSlot={session.retakeSlot}
-              onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
-              onClearSlot={session.clearSlot}
-              onSwapCut={session.swapCut}
-              onUndo={session.undoLastChange}
-              onResetSession={session.resetSession}
-              onDownloadStrip={session.downloadStrip}
-            />
-
-            <StudioControls
-              layoutId={session.layoutId}
-              onSelectLayout={session.setLayoutId}
-              slotCount={session.layout.slotCount}
-              splitMode={session.splitMode}
-              onChangeSplitMode={session.setSplitMode}
-              filterId={session.filterId}
-              onSelectFilter={session.setFilterId}
-              effects={session.effects}
-              onChangeEffects={session.setEffects}
-              frameId={session.frameId}
-              onSelectFrame={session.setFrameId}
-              frameOverlay={session.frameOverlay}
-              onSelectFrameOverlay={session.setFrameOverlay}
-              bakePoseOverlay={session.bakePoseOverlay}
-              onToggleBakePoseOverlay={() => session.setBakePoseOverlay((prev) => !prev)}
-              stickers={session.stickers}
-              selectedStickerId={session.selectedStickerId}
-              onAddSticker={session.addSticker}
-              onUpdateSticker={session.updateSticker}
-              onRemoveSticker={session.removeSticker}
-              onClearStickers={session.clearStickers}
-              caption={session.caption}
-              onChangeCaption={session.setCaption}
-              showDateStamp={session.showDateStamp}
-              onToggleDateStamp={() => session.setShowDateStamp((prev) => !prev)}
-            />
-          </div>
+          <StripPreviewPanel
+            shots={session.shots}
+            layout={session.layout}
+            splitMode={session.splitMode}
+            filter={session.filter}
+            frame={session.frame}
+            frameOverlay={session.frameOverlay}
+            bakePoseOverlay={session.bakePoseOverlay}
+            effects={session.effects}
+            stickers={session.stickers}
+            selectedStickerId={session.selectedStickerId}
+            caption={session.caption}
+            showDateStamp={session.showDateStamp}
+            soundEnabled={session.soundEnabled}
+            filledCount={session.filledCount}
+            canUndo={session.canUndo}
+            isCapturing={session.isCapturing}
+            isExporting={session.isExporting}
+            statusNotice={session.statusNotice}
+            onSelectSticker={session.setSelectedStickerId}
+            onMoveSticker={session.moveSticker}
+            onChangeEffects={session.setEffects}
+            onUndo={session.undoLastChange}
+            onResetSession={session.resetSession}
+            onDownloadStrip={session.downloadStrip}
+          />
         </div>
+
+        <p
+          className="font-mono-tabular mt-6 text-center text-[11px]"
+          style={{ color: 'var(--hb-muted)' }}
+        >
+          half-booth · private browser studio
+        </p>
       </main>
+
+      <FloatingStudioDock
+        layoutId={session.layoutId}
+        onSelectLayout={session.setLayoutId}
+        slotCount={session.layout.slotCount}
+        splitMode={session.splitMode}
+        onChangeSplitMode={session.setSplitMode}
+        filterId={session.filterId}
+        onSelectFilter={session.setFilterId}
+        effects={session.effects}
+        onChangeEffects={session.setEffects}
+        frameId={session.frameId}
+        onSelectFrame={session.setFrameId}
+        frameOverlay={session.frameOverlay}
+        onSelectFrameOverlay={session.setFrameOverlay}
+        bakePoseOverlay={session.bakePoseOverlay}
+        onToggleBakePoseOverlay={() => session.setBakePoseOverlay((prev) => !prev)}
+        stickers={session.stickers}
+        selectedStickerId={session.selectedStickerId}
+        onAddSticker={session.addSticker}
+        onUpdateSticker={session.updateSticker}
+        onRemoveSticker={session.removeSticker}
+        onClearStickers={session.clearStickers}
+        caption={session.caption}
+        onChangeCaption={session.setCaption}
+        showDateStamp={session.showDateStamp}
+        onToggleDateStamp={() => session.setShowDateStamp((prev) => !prev)}
+        cuts={cutGeometry.cuts}
+        slots={cutGeometry.slots}
+        shots={session.shots}
+        isCameraReady={camera.status === 'ready'}
+        isCapturing={session.isCapturing}
+        activeSlotIndex={session.activeSlotIndex}
+        onRetakeSlot={session.retakeSlot}
+        onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
+        onClearSlot={session.clearSlot}
+        onSwapCut={session.swapCut}
+      />
     </div>
   );
 }
