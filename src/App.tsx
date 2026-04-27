@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { BoothHeader } from './components/BoothHeader';
 import { CameraViewfinder } from './components/CameraViewfinder';
 import { FloatingStudioDock } from './components/FloatingStudioDock';
 import { StripPreviewPanel } from './components/StripPreviewPanel';
+import { WelcomeCover } from './components/WelcomeCover';
 import { resolveEffectiveLayout } from './config/printWindowConfig';
 import { computeStripGeometry } from './engine/layoutMath';
 import { useBoothSession } from './hooks/useBoothSession';
@@ -13,6 +14,7 @@ export function App() {
   const { theme, toggleTheme } = useTheme();
   const camera = useCameraStream();
   const session = useBoothSession(camera.videoRef);
+  const [hasEnteredBooth, setHasEnteredBooth] = useState(false);
 
   const effectiveLayout = useMemo(
     () => resolveEffectiveLayout(session.layout, session.effects.printWindow, session.splitMode),
@@ -23,8 +25,23 @@ export function App() {
     [effectiveLayout, session.splitMode],
   );
 
+  if (!hasEnteredBooth) {
+    return (
+      <WelcomeCover
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        soundEnabled={session.soundEnabled}
+        onToggleSound={() => session.setSoundEnabled((prev) => !prev)}
+        splitMode={session.splitMode}
+        onChangeSplitMode={session.setSplitMode}
+        filledCount={session.filledCount}
+        onEnterBooth={() => setHasEnteredBooth(true)}
+      />
+    );
+  }
+
   return (
-    <div className="flex min-h-[100dvh] flex-col">
+    <div className="hb-stage-in flex min-h-[100dvh] flex-col">
       <BoothHeader
         theme={theme}
         onToggleTheme={toggleTheme}
@@ -36,6 +53,7 @@ export function App() {
         slotCount={session.totalSlots}
         isCapturing={session.isCapturing}
         activeSlotIndex={session.activeSlotIndex}
+        onReturnToCover={() => setHasEnteredBooth(false)}
       />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-24 sm:px-6 sm:pt-4">

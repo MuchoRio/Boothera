@@ -12,6 +12,7 @@ interface BoothHeaderProps {
   slotCount: number;
   isCapturing: boolean;
   activeSlotIndex: number | null;
+  onReturnToCover?: () => void;
 }
 
 export function BoothHeader({
@@ -25,6 +26,7 @@ export function BoothHeader({
   slotCount,
   isCapturing,
   activeSlotIndex,
+  onReturnToCover,
 }: BoothHeaderProps) {
   let statusLabel = 'READY';
   if (isCapturing && activeSlotIndex !== null) {
@@ -99,7 +101,18 @@ export function BoothHeader({
           </svg>
 
           <h1 className="text-3xl font-bold tracking-[-0.04em] lowercase sm:text-4xl">
-            half-booth
+            {onReturnToCover ? (
+              <button
+                type="button"
+                onClick={onReturnToCover}
+                aria-label="Return to welcome cover"
+                className="rounded-lg px-2 py-0.5 transition-opacity hover:opacity-75"
+              >
+                half-booth
+              </button>
+            ) : (
+              'half-booth'
+            )}
           </h1>
           <p className="mt-1 text-xs font-medium sm:text-sm" style={{ color: 'var(--hb-muted)' }}>
             a little photo booth, just for you
