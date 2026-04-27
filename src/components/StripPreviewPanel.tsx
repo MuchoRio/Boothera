@@ -52,13 +52,14 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     onSelectSticker, onMoveSticker, onChangeEffects, onUndo, onResetSession, onDownloadStrip,
   } = props;
 
+  const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const prevFilledRef = useRef<number>(filledCount);
   const deliveryTimerRef = useRef<number | null>(null);
 
   const [fontsReadyTick, setFontsReadyTick] = useState(0);
-  const [deliveryKey, setDeliveryKey] = useState(0);
   const [isDelivering, setIsDelivering] = useState(false);
+  const [justDelivered, setJustDelivered] = useState(false);
 
   const effectiveLayout = useMemo(
     () => resolveEffectiveLayout(layout, effects.printWindow, splitMode),
@@ -70,18 +71,28 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     if (deliveryTimerRef.current !== null) {
       window.clearTimeout(deliveryTimerRef.current);
     }
-    setDeliveryKey((k) => k + 1);
-    setIsDelivering(true);
+    setIsDelivering(false);
+    setJustDelivered(false);
     if (soundEnabled) playPrintDeliver();
-    deliveryTimerRef.current = window.setTimeout(() => {
-      setIsDelivering(false);
-      deliveryTimerRef.current = null;
-    }, 1450);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024 && sectionRef.current) {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      sectionRef.current.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+    }
+    window.requestAnimationFrame(() => {
+      setIsDelivering(true);
+      deliveryTimerRef.current = window.setTimeout(() => {
+        setIsDelivering(false);
+        setJustDelivered(true);
+        deliveryTimerRef.current = null;
+      }, 1450);
+    });
   };
 
   useEffect(() => {
     const slotTotal = geometry.slots.length;
-    if (slotTotal > 0 && filledCount === slotTotal && prevFilledRef.current < filledCount) {
+    if (filledCount === 0) {
+      setJustDelivered(false);
+    } else if (slotTotal > 0 && filledCount === slotTotal && prevFilledRef.current < filledCount) {
       triggerDelivery();
     }
     prevFilledRef.current = filledCount;
@@ -129,6 +140,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Live Photo Strip Preview"
       className="flex flex-col rounded-2xl border p-3 sm:p-4"
       style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
@@ -182,7 +194,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
         </div>
       </div>
 
-      <DispenserChute isDelivering={isDelivering} deliveryKey={deliveryKey}>
+      <DispenserChute isDelivering={isDelivering}>
         <canvas
           ref={canvasRef}
           onPointerDown={handlePointerDown}
@@ -195,6 +207,27 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
           style={{ maxHeight: layout.id === '6cut' ? '340px' : '420px' }}
         />
       </DispenserChute>
+
+      {justDelivered && filledCount > 0 && !isDelivering && (
+        <div
+          className="hb-drawer-in mt-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+        >
+          <span className="font-mono-tabular text-[11px] font-semibold" style={{ color: 'var(--hb-ink)' }}>
+            Fresh off the booth
+          </span>
+          <button
+            type="button"
+            disabled={isExporting || isCapturing}
+            onClick={onDownloadStrip}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold disabled:opacity-45"
+            style={{ backgroundColor: 'var(--hb-ink)', color: 'var(--hb-surface)' }}
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Save PNG</span>
+          </button>
+        </div>
+      )}
 
       <div className="mt-3 flex flex-col gap-2">
         <button

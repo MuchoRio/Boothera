@@ -2,11 +2,10 @@ import type { ReactNode } from 'react';
 
 interface DispenserChuteProps {
   isDelivering: boolean;
-  deliveryKey: number;
   children: ReactNode;
 }
 
-export function DispenserChute({ isDelivering, deliveryKey, children }: DispenserChuteProps) {
+export function DispenserChute({ isDelivering, children }: DispenserChuteProps) {
   return (
     <div
       className="flex flex-col items-center rounded-xl border px-3 pt-4 pb-5 sm:px-5"
@@ -44,7 +43,6 @@ export function DispenserChute({ isDelivering, deliveryKey, children }: Dispense
 
         <div className="flex min-h-[210px] items-start justify-center overflow-hidden rounded-xs border border-[#2c2925] bg-[#181716] px-3 pt-2 pb-4">
           <div
-            key={deliveryKey}
             data-delivering={isDelivering ? 'true' : 'false'}
             className={`flex w-full justify-center ${isDelivering ? 'hb-strip-deliver' : ''}`}
           >
