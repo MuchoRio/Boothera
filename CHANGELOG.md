@@ -4,6 +4,12 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-03
+
+### Added
+- **Step-In Welcome Cover Gate (`WelcomeCover`)**: Added an editorial opening gate featuring `half-booth` branding, `just me` / `together` selector, animated `PHOTOS DELIVERED HERE` sample strip dispenser matching the selected mode, and `click to step in` entry CTA (with seamless non-destructive return via the header brand title).
+- **Mobile Post-Delivery Auto-Scroll & Quick Save Bar**: Narrow viewports (`< 1024px`) automatically bring the `Photo Dispenser` into view on strip delivery completion, accompanied by a compact `"Fresh off the booth"` + `Save PNG` quick-export bar beneath the chute.
+
 ## [0.6.0] - 2026-12-03
 
 ### Added
