@@ -103,7 +103,7 @@ export function StudioControls(props: StudioControlsProps) {
                 color: splitMode === 'half' ? 'var(--hb-surface)' : 'var(--hb-muted)',
               }}
             >
-              Together (L | R)
+              Split L | R
             </button>
             <button
               type="button"
@@ -115,7 +115,7 @@ export function StudioControls(props: StudioControlsProps) {
                 color: splitMode === 'full' ? 'var(--hb-surface)' : 'var(--hb-muted)',
               }}
             >
-              Just Me (Full)
+              Solo Frame
             </button>
           </div>
 

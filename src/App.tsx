@@ -11,7 +11,7 @@ import { useCameraStream } from './hooks/useCameraStream';
 import { useTheme } from './hooks/useTheme';
 
 export function App() {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, palette, setPalette } = useTheme();
   const camera = useCameraStream();
   const session = useBoothSession(camera.videoRef);
   const [hasEnteredBooth, setHasEnteredBooth] = useState(false);
@@ -30,6 +30,8 @@ export function App() {
       <WelcomeCover
         theme={theme}
         onToggleTheme={toggleTheme}
+        palette={palette}
+        onSelectPalette={setPalette}
         soundEnabled={session.soundEnabled}
         onToggleSound={() => session.setSoundEnabled((prev) => !prev)}
         splitMode={session.splitMode}
@@ -45,6 +47,8 @@ export function App() {
       <BoothHeader
         theme={theme}
         onToggleTheme={toggleTheme}
+        palette={palette}
+        onSelectPalette={setPalette}
         soundEnabled={session.soundEnabled}
         onToggleSound={() => session.setSoundEnabled((prev) => !prev)}
         splitMode={session.splitMode}

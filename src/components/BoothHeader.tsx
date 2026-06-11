@@ -1,9 +1,12 @@
-import { Heart, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
-import type { SplitMode, ThemeMode } from '../types/booth';
+import { Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import type { SplitMode, StudioPaletteId, ThemeMode } from '../types/booth';
+import { AccentSwitcher } from './AccentSwitcher';
 
 interface BoothHeaderProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
+  palette: StudioPaletteId;
+  onSelectPalette: (id: StudioPaletteId) => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
   splitMode: SplitMode;
@@ -18,6 +21,8 @@ interface BoothHeaderProps {
 export function BoothHeader({
   theme,
   onToggleTheme,
+  palette,
+  onSelectPalette,
   soundEnabled,
   onToggleSound,
   splitMode,
@@ -38,11 +43,63 @@ export function BoothHeader({
   }
 
   return (
-    <header className="px-4 pt-3 pb-2 sm:px-6 sm:pt-4">
-      <div className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-end gap-2">
+    <header
+      className="border-b px-4 py-2.5 sm:px-6"
+      style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
+    >
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onReturnToCover}
+            aria-label="Return to welcome cover"
+            className="inline-flex items-center gap-2 rounded-lg px-1 py-0.5 text-left transition-opacity hover:opacity-75"
+          >
+            <span className="text-base font-black tracking-tight sm:text-lg">
+              HALF <span style={{ color: 'var(--hb-accent)' }}>BOOTH</span>
+            </span>
+          </button>
+          <span aria-hidden="true" className="hidden h-4 w-px sm:inline-block" style={{ backgroundColor: 'var(--hb-border)' }} />
+          <span className="font-mono-tabular hidden text-[11px] font-semibold sm:inline" style={{ color: 'var(--hb-muted)' }}>
+            35MM
+          </span>
+        </div>
+
+        <div
+          role="group"
+          aria-label="Booth mode selector"
+          className="order-3 inline-flex w-full justify-center rounded-xl border p-1 sm:order-2 sm:w-auto"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+        >
+          <button
+            type="button"
+            aria-pressed={splitMode === 'full'}
+            onClick={() => onChangeSplitMode('full')}
+            className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors sm:flex-none"
+            style={{
+              backgroundColor: splitMode === 'full' ? 'var(--hb-accent)' : 'transparent',
+              color: splitMode === 'full' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+            }}
+          >
+            Solo Frame
+          </button>
+          <button
+            type="button"
+            aria-pressed={splitMode === 'half'}
+            onClick={() => onChangeSplitMode('half')}
+            className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors sm:flex-none"
+            style={{
+              backgroundColor: splitMode === 'half' ? 'var(--hb-accent)' : 'transparent',
+              color: splitMode === 'half' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+            }}
+          >
+            Split L | R
+          </button>
+        </div>
+
+        <div className="order-2 flex items-center gap-1.5 sm:order-3">
           <span
-            className="font-mono-tabular whitespace-nowrap shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold"
+            className="font-mono-tabular hidden whitespace-nowrap shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold md:inline-flex"
             style={{
               backgroundColor: 'var(--hb-status-bg)',
               borderColor: 'var(--hb-border)',
@@ -51,6 +108,8 @@ export function BoothHeader({
           >
             {statusLabel}
           </span>
+
+          <AccentSwitcher palette={palette} theme={theme} onSelectPalette={onSelectPalette} />
 
           <button
             type="button"
@@ -80,77 +139,6 @@ export function BoothHeader({
             {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             <span className="hidden sm:inline">{theme === 'light' ? 'Darkroom' : 'Studio'}</span>
           </button>
-        </div>
-
-        <div className="relative mt-2 flex flex-col items-center text-center sm:mt-3">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="pointer-events-none absolute -top-2 right-[18%] h-4 w-4 opacity-30 sm:right-[28%]"
-            fill="var(--hb-muted)"
-          >
-            <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z" />
-          </svg>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="pointer-events-none absolute bottom-1 left-[14%] h-3.5 w-3.5 opacity-25 sm:left-[24%]"
-            fill="var(--hb-muted)"
-          >
-            <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5Z" />
-          </svg>
-
-          <h1 className="text-3xl font-bold tracking-[-0.04em] lowercase sm:text-4xl">
-            {onReturnToCover ? (
-              <button
-                type="button"
-                onClick={onReturnToCover}
-                aria-label="Return to welcome cover"
-                className="rounded-lg px-2 py-0.5 transition-opacity hover:opacity-75"
-              >
-                half-booth
-              </button>
-            ) : (
-              'half-booth'
-            )}
-          </h1>
-          <p className="mt-1 text-xs font-medium sm:text-sm" style={{ color: 'var(--hb-muted)' }}>
-            a little photo booth, just for you
-          </p>
-
-          <div
-            role="group"
-            aria-label="Booth mode selector"
-            className="mt-3.5 inline-flex items-center gap-1 rounded-full border p-1 shadow-xs"
-            style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
-          >
-            <button
-              type="button"
-              aria-pressed={splitMode === 'full'}
-              onClick={() => onChangeSplitMode('full')}
-              className="h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-colors"
-              style={{
-                backgroundColor: splitMode === 'full' ? 'var(--hb-accent)' : 'transparent',
-                color: splitMode === 'full' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
-              }}
-            >
-              just me
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={splitMode === 'half'}
-              onClick={() => onChangeSplitMode('half')}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-xs font-semibold transition-colors"
-              style={{
-                backgroundColor: splitMode === 'half' ? 'var(--hb-accent)' : 'transparent',
-                color: splitMode === 'half' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
-              }}
-            >
-              <span>together</span>
-              <Heart className="h-3.5 w-3.5" />
-            </button>
-          </div>
         </div>
       </div>
     </header>
