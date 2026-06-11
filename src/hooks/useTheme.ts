@@ -1,21 +1,42 @@
 import { useEffect, useState } from 'react';
-import type { ThemeMode } from '../types/booth';
+import type { StudioPaletteId, ThemeMode } from '../types/booth';
+
+export interface StudioPaletteSpec {
+  id: StudioPaletteId;
+  label: string;
+  lightSwatch: string;
+  darkSwatch: string;
+}
+
+export const STUDIO_PALETTES: readonly StudioPaletteSpec[] = [
+  { id: 'forest', label: 'Forest Green', lightSwatch: '#1F4E3D', darkSwatch: '#52B788' },
+  { id: 'cobalt', label: 'Vintage Cobalt', lightSwatch: '#24478F', darkSwatch: '#6B9EFF' },
+  { id: 'orange', label: 'Signal Orange', lightSwatch: '#B9410C', darkSwatch: '#F4845F' },
+  { id: 'espresso', label: 'Espresso Ink', lightSwatch: '#1E1B18', darkSwatch: '#EAE5DC' },
+];
 
 const THEME_STORAGE_KEY = 'half-booth:theme';
+const PALETTE_STORAGE_KEY = 'half-booth:palette';
 
 function resolveInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') {
     return 'light';
   }
   const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-  if (stored === 'light' || stored === 'dark') {
-    return stored;
+  return stored === 'light' || stored === 'dark' ? stored : 'light';
+}
+
+function resolveInitialPalette(): StudioPaletteId {
+  if (typeof window === 'undefined') {
+    return 'forest';
   }
-  return 'light';
+  const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
+  return STUDIO_PALETTES.some((p) => p.id === stored) ? (stored as StudioPaletteId) : 'forest';
 }
 
 export function useTheme() {
   const [theme, setTheme] = useState<ThemeMode>(resolveInitialTheme);
+  const [palette, setPalette] = useState<StudioPaletteId>(resolveInitialPalette);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -26,9 +47,18 @@ export function useTheme() {
     }
   }, [theme]);
 
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette;
+    try {
+      window.localStorage.setItem(PALETTE_STORAGE_KEY, palette);
+    } catch {
+      // Ignore storage quota or private-mode errors.
+    }
+  }, [palette]);
+
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   };
 
-  return { theme, toggleTheme };
+  return { theme, toggleTheme, palette, setPalette };
 }

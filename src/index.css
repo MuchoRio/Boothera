@@ -1,35 +1,125 @@
 @import "tailwindcss";
 
-:root {
-  --hb-bg: #faf6f0;
+:root,
+[data-palette="forest"] {
+  --hb-bg: #f5f2eb;
   --hb-surface: #ffffff;
-  --hb-surface-alt: #f2ece3;
-  --hb-border: #e5ddd1;
-  --hb-ink: #1e1b18;
-  --hb-muted: #635b53;
-  --hb-accent: #9e2f20;
-  --hb-accent-hover: #832518;
+  --hb-surface-alt: #ebe6da;
+  --hb-border: #ddd5c7;
+  --hb-ink: #171c19;
+  --hb-muted: #525c56;
+  --hb-accent: #1f4e3d;
+  --hb-accent-hover: #173b2e;
   --hb-accent-ink: #ffffff;
-  --hb-status-bg: #efe9df;
-  --hb-status-ink: #1e1b18;
-  --hb-chute-bg: #f7f4e8;
-  --hb-chute-bezel: #f3efe6;
+  --hb-status-bg: #e7e2d5;
+  --hb-status-ink: #171c19;
+  --hb-chute-bezel: #e4dfd2;
 }
 
-[data-theme="dark"] {
-  --hb-bg: #111010;
-  --hb-surface: #1a1918;
-  --hb-surface-alt: #242220;
-  --hb-border: #312e2a;
-  --hb-ink: #f5f1ea;
-  --hb-muted: #a8a095;
-  --hb-accent: #e85b48;
-  --hb-accent-hover: #f26d5b;
-  --hb-accent-ink: #111010;
-  --hb-status-bg: #262320;
-  --hb-status-ink: #f5f1ea;
-  --hb-chute-bg: #161514;
-  --hb-chute-bezel: #22201d;
+[data-palette="cobalt"] {
+  --hb-bg: #f7f5ee;
+  --hb-surface: #ffffff;
+  --hb-surface-alt: #ece9df;
+  --hb-border: #ddd8c9;
+  --hb-ink: #181a20;
+  --hb-muted: #565b68;
+  --hb-accent: #24478f;
+  --hb-accent-hover: #1b3770;
+  --hb-accent-ink: #ffffff;
+  --hb-status-bg: #e8e5da;
+  --hb-status-ink: #181a20;
+  --hb-chute-bezel: #e5e1d4;
+}
+
+[data-palette="orange"] {
+  --hb-bg: #f4f3ef;
+  --hb-surface: #ffffff;
+  --hb-surface-alt: #eae7e0;
+  --hb-border: #dcd7cc;
+  --hb-ink: #1b1917;
+  --hb-muted: #5d5852;
+  --hb-accent: #b9410c;
+  --hb-accent-hover: #983509;
+  --hb-accent-ink: #ffffff;
+  --hb-status-bg: #e7e4dc;
+  --hb-status-ink: #1b1917;
+  --hb-chute-bezel: #e5e1d8;
+}
+
+[data-palette="espresso"] {
+  --hb-bg: #f5f3ee;
+  --hb-surface: #ffffff;
+  --hb-surface-alt: #eae6dd;
+  --hb-border: #dad4c8;
+  --hb-ink: #1e1b18;
+  --hb-muted: #5f5951;
+  --hb-accent: #1e1b18;
+  --hb-accent-hover: #35302b;
+  --hb-accent-ink: #ffffff;
+  --hb-status-bg: #e8e4da;
+  --hb-status-ink: #1e1b18;
+  --hb-chute-bezel: #e5e0d5;
+}
+
+[data-theme="dark"],
+[data-theme="dark"][data-palette="forest"] {
+  --hb-bg: #101412;
+  --hb-surface: #171d1a;
+  --hb-surface-alt: #212a25;
+  --hb-border: #2e3933;
+  --hb-ink: #eff3f0;
+  --hb-muted: #9aa8a0;
+  --hb-accent: #52b788;
+  --hb-accent-hover: #65c69a;
+  --hb-accent-ink: #0d1511;
+  --hb-status-bg: #1f2723;
+  --hb-status-ink: #eff3f0;
+  --hb-chute-bezel: #1d2520;
+}
+
+[data-theme="dark"][data-palette="cobalt"] {
+  --hb-bg: #101218;
+  --hb-surface: #171a23;
+  --hb-surface-alt: #212634;
+  --hb-border: #2e3547;
+  --hb-ink: #f0f2f7;
+  --hb-muted: #9da5b8;
+  --hb-accent: #6b9eff;
+  --hb-accent-hover: #85b0ff;
+  --hb-accent-ink: #0d1322;
+  --hb-status-bg: #1f2431;
+  --hb-status-ink: #f0f2f7;
+  --hb-chute-bezel: #1c202b;
+}
+
+[data-theme="dark"][data-palette="orange"] {
+  --hb-bg: #131211;
+  --hb-surface: #1c1a18;
+  --hb-surface-alt: #272420;
+  --hb-border: #36322c;
+  --hb-ink: #f4f2ee;
+  --hb-muted: #ada69c;
+  --hb-accent: #f4845f;
+  --hb-accent-hover: #f79b7c;
+  --hb-accent-ink: #1a110c;
+  --hb-status-bg: #26231f;
+  --hb-status-ink: #f4f2ee;
+  --hb-chute-bezel: #221f1c;
+}
+
+[data-theme="dark"][data-palette="espresso"] {
+  --hb-bg: #121110;
+  --hb-surface: #1a1917;
+  --hb-surface-alt: #252320;
+  --hb-border: #34312d;
+  --hb-ink: #f3f0ea;
+  --hb-muted: #a59e94;
+  --hb-accent: #eae5dc;
+  --hb-accent-hover: #ffffff;
+  --hb-accent-ink: #141311;
+  --hb-status-bg: #24221f;
+  --hb-status-ink: #f3f0ea;
+  --hb-chute-bezel: #201e1b;
 }
 
 * {
@@ -54,27 +144,6 @@ body {
 
 .font-handwritten {
   font-family: "Gaegu", "Marker Felt", "Comic Sans MS", cursive;
-}
-
-.hb-chute-stripes {
-  background-color: var(--hb-chute-bezel);
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent,
-    transparent 6px,
-    rgba(30, 27, 24, 0.045) 6px,
-    rgba(30, 27, 24, 0.045) 8px
-  );
-}
-
-[data-theme="dark"] .hb-chute-stripes {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent,
-    transparent 6px,
-    rgba(245, 241, 234, 0.045) 6px,
-    rgba(245, 241, 234, 0.045) 8px
-  );
 }
 
 button,

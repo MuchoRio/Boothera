@@ -30,6 +30,8 @@ export type TimerSeconds = 3 | 5 | 10;
 
 export type ThemeMode = 'light' | 'dark';
 
+export type StudioPaletteId = 'forest' | 'cobalt' | 'orange' | 'espresso';
+
 export type CameraStatus = 'idle' | 'requesting' | 'ready' | 'denied' | 'unavailable';
 
 export interface CapturedShot {
