@@ -4,6 +4,14 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-03
+
+### Added
+- **4 Selectable Studio Accent Palettes (`AccentSwitcher`)**: Added a live palette icon button (`Palette` icon + swatch indicator) in both the Welcome Cover and Studio Header to switch seamlessly between **Forest Green**, **Vintage Cobalt**, **Signal Orange**, and **Espresso Ink** across Light and Darkroom modes with `localStorage` persistence and WCAG AA verified contrast.
+
+### Changed
+- **Original Half-Frame Split Studio Redesign**: Replaced the previous cover and dispenser motif with an original asymmetric 2-column cover (`NO. 01 · HALF-FRAME STUDIO`, `HALF / BOOTH`, `Solo Frame` | `Split L | R`, `Enter Studio`), a matte **`35MM PRINT TRAY`** bezel with live `PRINTING`/`READY` indicator and gently fanned strips, and a unified 1-row Studio Header.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added
