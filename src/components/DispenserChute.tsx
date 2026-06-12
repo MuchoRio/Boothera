@@ -8,46 +8,40 @@ interface DispenserChuteProps {
 export function DispenserChute({ isDelivering, children }: DispenserChuteProps) {
   return (
     <div
-      className="flex flex-col items-center rounded-xl border px-3 pt-4 pb-5 sm:px-5"
-      style={{ backgroundColor: 'var(--hb-chute-bg)', borderColor: 'var(--hb-border)' }}
+      className="rounded-2xl border p-4 sm:p-5"
+      style={{ backgroundColor: 'var(--hb-chute-bezel)', borderColor: 'var(--hb-border)' }}
     >
-      <div
-        className="relative z-10 -mb-2 w-40 border px-3 py-2 text-center shadow-xs"
-        style={{
-          backgroundColor: 'var(--hb-surface)',
-          borderColor: 'var(--hb-ink)',
-          boxShadow: '3px 3px 0 var(--hb-border)',
-        }}
-      >
-        <p className="font-mono-tabular text-[10px] font-bold tracking-[0.18em] leading-tight uppercase">
-          PHOTOS
-          <br />
-          DELIVERED
-          <br />
-          HERE
-        </p>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span
+          className="font-mono-tabular text-[11px] font-bold tracking-[0.16em] uppercase"
+          style={{ color: 'var(--hb-muted)' }}
+        >
+          35MM PRINT TRAY
+        </span>
+        <span
+          className="font-mono-tabular inline-flex items-center gap-1.5 text-[11px] font-semibold"
+          style={{ color: 'var(--hb-accent)' }}
+        >
+          <span
+            aria-hidden="true"
+            className="h-2 w-2 rounded-full"
+            style={{ backgroundColor: 'var(--hb-accent)' }}
+          />
+          <span>{isDelivering ? 'PRINTING' : 'READY'}</span>
+        </span>
       </div>
 
       <div
-        className="hb-chute-stripes w-full max-w-[340px] rounded-sm border p-3 pt-5 shadow-sm"
-        style={{
-          borderColor: 'var(--hb-ink)',
-          boxShadow: '4px 4px 0 var(--hb-border)',
-        }}
-      >
-        <div
-          aria-hidden="true"
-          className="mx-auto mb-1.5 h-2.5 w-[92%] rounded-full border bg-[#121110]"
-          style={{ borderColor: 'var(--hb-muted)' }}
-        />
+        aria-hidden="true"
+        className="mx-auto mb-1.5 h-2.5 w-full rounded-full bg-[#151413]"
+      />
 
-        <div className="flex min-h-[210px] items-start justify-center overflow-hidden rounded-xs border border-[#2c2925] bg-[#181716] px-3 pt-2 pb-4">
-          <div
-            data-delivering={isDelivering ? 'true' : 'false'}
-            className={`flex w-full justify-center ${isDelivering ? 'hb-strip-deliver' : ''}`}
-          >
-            {children}
-          </div>
+      <div className="flex min-h-[210px] items-start justify-center overflow-hidden rounded-lg bg-[#161514] px-3 pt-2 pb-5">
+        <div
+          data-delivering={isDelivering ? 'true' : 'false'}
+          className={`flex w-full justify-center ${isDelivering ? 'hb-strip-deliver' : ''}`}
+        >
+          {children}
         </div>
       </div>
     </div>
