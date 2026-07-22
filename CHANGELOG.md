@@ -4,6 +4,16 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - 2026-12-03
+
+### Added
+- **Ghost Horizontal Flip (`Flip` toggle)**: Added a `Flip` toggle button beside `Ghost Opacity` in `Split L | R` mode (`scaleX(-1)`, enabled by default) so symmetric partner poses align effortlessly without retaking.
+- **1px Organic Silver-Halide Film Grain (`filmGrain.ts`)**: Replaced coarse square-block noise with a cached `160x160` 1px `ImageData` Gaussian-approximated `CanvasPattern` (`overlay` blend) across studio strips and Print Window cutouts.
+
+### Changed
+- **Crystal-Clear Default (`Film Grain: Off`)**: Changed default `grainLevel` from `subtle` to `off` so clean studio photos render razor-sharp with zero grid artifacts on flat walls.
+- Extracted `HalfModeBar` from `CameraViewfinder` to preserve strict single-responsibility modularity.
+
 ## [0.8.0] - 2026-12-03
 
 ### Added
