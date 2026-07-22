@@ -21,6 +21,7 @@ import type {
   StripCutGroup,
   StripSlotRect,
 } from '../types/booth';
+import { drawOrganicFilmGrain } from './filmGrain';
 import { computeCoverCropRect } from './layoutMath';
 
 export {
@@ -37,30 +38,6 @@ export {
   getPrintWindowToneSpec,
 };
 
-function drawFineSilverGrain(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  alpha: number,
-  seed: number,
-): void {
-  if (alpha <= 0) return;
-  ctx.save();
-  let state = (seed + 7) * 2654435761;
-  const step = Math.max(2, Math.round(w / 115));
-  for (let py = y; py < y + h; py += step) {
-    for (let px = x; px < x + w; px += step) {
-      state = (state * 1664525 + 1013904223) >>> 0;
-      const lum = (state & 255) > 120 ? 250 : 12;
-      ctx.fillStyle = `rgba(${lum}, ${lum}, ${lum}, ${alpha})`;
-      ctx.fillRect(px, py, step * 0.65, step * 0.65);
-    }
-  }
-  ctx.restore();
-}
-
 function drawPrintFinishEdges(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -76,7 +53,7 @@ function drawPrintFinishEdges(
     ctx.fillRect(x, y, w, h);
   }
 
-  drawFineSilverGrain(ctx, x, y, w, h, spec.fineGrainAlpha, seed);
+  drawOrganicFilmGrain(ctx, x, y, w, h, spec.fineGrainAlpha * 2.2, seed + 1);
 
   const topBarH = Math.max(4 * scale, h * 0.035);
   const topGrad = ctx.createLinearGradient(0, y, 0, y + topBarH);

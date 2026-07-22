@@ -1,6 +1,7 @@
 import { getCutShapeForIndex } from '../config/frameOverlays';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
-import type { CapturedShot, GrainLevel, StripRenderOptions } from '../types/booth';
+import type { CapturedShot, StripRenderOptions } from '../types/booth';
+import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
 import {
   drawFilmRollDecorations,
   drawPoseOverlayOnCanvas,
@@ -42,36 +43,6 @@ function loadCachedImage(dataUrl: string): Promise<HTMLImageElement> {
     img.onerror = () => reject(new Error('Failed to load captured shot image.'));
     img.src = dataUrl;
   });
-}
-
-function resolveGrainAlpha(grainLevel: GrainLevel, filterGrainAlpha: number): number {
-  if (grainLevel === 'off') return 0;
-  if (grainLevel === 'strong') return 0.075;
-  return Math.max(filterGrainAlpha, 0.025);
-}
-
-function drawFilmGrain(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  alpha: number,
-  seed: number,
-): void {
-  if (alpha <= 0) return;
-  ctx.save();
-  let state = (seed + 1) * 2654435761;
-  const step = Math.max(4, Math.round(w / 56));
-  for (let py = y; py < y + h; py += step) {
-    for (let px = x; px < x + w; px += step) {
-      state = (state * 1664525 + 1013904223) >>> 0;
-      const lum = (state & 255) > 127 ? 255 : 0;
-      ctx.fillStyle = `rgba(${lum}, ${lum}, ${lum}, ${alpha})`;
-      ctx.fillRect(px, py, step * 0.65, step * 0.65);
-    }
-  }
-  ctx.restore();
 }
 
 function drawVignette(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
@@ -165,7 +136,7 @@ export async function renderPhotoStrip(
             ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
           }
           const grainAlpha = resolveGrainAlpha(options.effects.grainLevel, options.filter.grainAlpha);
-          drawFilmGrain(ctx, slot.x, slot.y, slot.width, slot.height, grainAlpha, slot.index);
+          drawOrganicFilmGrain(ctx, slot.x, slot.y, slot.width, slot.height, grainAlpha, slot.index);
         } else {
           ctx.fillStyle = options.frame.slotBgColor;
           ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
