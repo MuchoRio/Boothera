@@ -39,6 +39,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
   const [showSplitLine, setShowSplitLine] = useState<boolean>(true);
   const [ghostOverlay, setGhostOverlay] = useState<boolean>(false);
   const [ghostOpacity, setGhostOpacityState] = useState<number>(0.35);
+  const [ghostFlip, setGhostFlip] = useState<boolean>(true);
 
   const [filterId, setFilterId] = useState<FilterId>('seongsu');
   const [frameId, setFrameId] = useState<FrameId>('white');
@@ -46,7 +47,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
   const [bakePoseOverlay, setBakePoseOverlay] = useState<boolean>(false);
   const [effects, setEffects] = useState<EffectOptions>({
     vignette: false,
-    grainLevel: 'subtle',
+    grainLevel: 'off',
     ledDateStamp: false,
     printWindow: DEFAULT_PRINT_WINDOW,
     moodLight: DEFAULT_MOOD_LIGHT,
@@ -260,7 +261,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
 
   return {
     layoutId, setLayoutId, layout, splitMode, setSplitMode, captureSide, setCaptureSide,
-    showSplitLine, setShowSplitLine, ghostOverlay, setGhostOverlay, ghostOpacity, setGhostOpacity,
+    showSplitLine, setShowSplitLine, ghostOverlay, setGhostOverlay, ghostOpacity, setGhostOpacity, ghostFlip, setGhostFlip,
     filterId, setFilterId, filter, frameId, setFrameId, frame, frameOverlay, setFrameOverlay,
     bakePoseOverlay, setBakePoseOverlay, effects, setEffects, timerSeconds, setTimerSeconds,
     mirror, setMirror, soundEnabled, setSoundEnabled, showDateStamp, setShowDateStamp,

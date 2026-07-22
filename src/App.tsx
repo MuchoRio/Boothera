@@ -80,6 +80,8 @@ export function App() {
             onToggleGhostOverlay={() => session.setGhostOverlay((prev) => !prev)}
             ghostOpacity={session.ghostOpacity}
             onChangeGhostOpacity={session.setGhostOpacity}
+            ghostFlip={session.ghostFlip}
+            onToggleGhostFlip={() => session.setGhostFlip((prev) => !prev)}
             frameOverlay={session.frameOverlay}
             filter={session.filter}
             effects={session.effects}

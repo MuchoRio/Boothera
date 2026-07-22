@@ -11,6 +11,7 @@ import type {
   TimerSeconds,
 } from '../types/booth';
 import { CameraEmptyState } from './CameraEmptyState';
+import { HalfModeBar } from './HalfModeBar';
 import { ViewfinderFooter } from './ViewfinderFooter';
 import { ViewfinderGuides } from './ViewfinderGuides';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
@@ -35,6 +36,8 @@ interface CameraViewfinderProps {
   onToggleGhostOverlay: () => void;
   ghostOpacity: number;
   onChangeGhostOpacity: (val: number) => void;
+  ghostFlip: boolean;
+  onToggleGhostFlip: () => void;
   frameOverlay: FrameOverlayId;
   filter: FilterPreset;
   effects: EffectOptions;
@@ -54,19 +57,13 @@ interface CameraViewfinderProps {
   onUploadFiles: (files: FileList) => void;
 }
 
-const SIDE_OPTIONS: ReadonlyArray<{ id: CaptureSide; label: string }> = [
-  { id: 'left', label: 'Left (L)' },
-  { id: 'right', label: 'Right (R)' },
-  { id: 'all', label: 'All' },
-];
-
 export function CameraViewfinder(props: CameraViewfinderProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const {
     videoRef, cameraStatus, cameraError, devices, selectedDeviceId, onStartCamera,
     mirror, onToggleMirror, splitMode, captureSide, onChangeCaptureSide,
     showSplitLine, onToggleSplitLine, ghostOverlay, onToggleGhostOverlay,
-    ghostOpacity, onChangeGhostOpacity, frameOverlay, filter, effects,
+    ghostOpacity, onChangeGhostOpacity, ghostFlip, onToggleGhostFlip, frameOverlay, filter, effects,
     timerSeconds, onChangeTimer, activeCountdown, activeSlotIndex, nextTargetIndex,
     shots, totalSlots, isCapturing, flashActive, layoutAspect, layoutShortLabel,
     onStartCapture, onCancelCapture, onUploadFiles,
@@ -113,54 +110,16 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
       />
 
       {splitMode === 'half' && (
-        <div className="mb-2.5 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium" style={{ color: 'var(--hb-muted)' }}>
-              Target Half
-            </span>
-            <div className="grid grid-cols-3 gap-1 rounded-xl border p-1" style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}>
-              {SIDE_OPTIONS.map((opt) => {
-                const active = captureSide === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    disabled={isCapturing}
-                    aria-pressed={active}
-                    onClick={() => onChangeCaptureSide(opt.id)}
-                    className="h-9 whitespace-nowrap shrink-0 rounded-lg px-2.5 text-xs font-semibold transition-colors disabled:opacity-60"
-                    style={{
-                      backgroundColor: active ? 'var(--hb-surface)' : 'transparent',
-                      color: active ? 'var(--hb-ink)' : 'var(--hb-muted)',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {ghostOverlay && (
-            <label
-              className="flex items-center justify-between gap-3 rounded-xl border px-3 py-1.5 text-xs font-medium"
-              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
-            >
-              <span className="whitespace-nowrap shrink-0" style={{ color: 'var(--hb-muted)' }}>
-                Ghost Opacity ({Math.round(ghostOpacity * 100)}%)
-              </span>
-              <input
-                type="range"
-                aria-label="Ghost overlay opacity"
-                min={15}
-                max={65}
-                value={Math.round(ghostOpacity * 100)}
-                onChange={(e) => onChangeGhostOpacity(Number(e.target.value) / 100)}
-                className="w-36 sm:w-44"
-              />
-            </label>
-          )}
-        </div>
+        <HalfModeBar
+          captureSide={captureSide}
+          onChangeCaptureSide={onChangeCaptureSide}
+          isCapturing={isCapturing}
+          ghostOverlay={ghostOverlay}
+          ghostOpacity={ghostOpacity}
+          onChangeGhostOpacity={onChangeGhostOpacity}
+          ghostFlip={ghostFlip}
+          onToggleGhostFlip={onToggleGhostFlip}
+        />
       )}
 
       <div
@@ -189,7 +148,11 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
               src={partnerShot.dataUrl}
               alt={`Ghost overlay ${partnerLabel}`}
               className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-              style={{ opacity: ghostOpacity, filter: filter.cssFilter }}
+              style={{
+                opacity: ghostOpacity,
+                filter: filter.cssFilter,
+                transform: ghostFlip ? 'scaleX(-1)' : 'none',
+              }}
             />
           )}
           {isCameraReady && filter.overlayRgba && (
