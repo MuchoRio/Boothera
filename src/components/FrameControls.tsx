@@ -1,6 +1,10 @@
-import { CUT_POSES, FRAME_OVERLAY_PRESETS } from '../config/frameOverlays';
+import {
+  CUT_POSES,
+  SOLO_GUIDES,
+  getFrameOverlaysForMode,
+} from '../config/frameOverlays';
 import { FRAME_PRESETS } from '../config/presets';
-import type { FrameId, FrameOverlayId } from '../types/booth';
+import type { FrameId, FrameOverlayId, SplitMode } from '../types/booth';
 
 interface FrameControlsProps {
   frameId: FrameId;
@@ -10,6 +14,7 @@ interface FrameControlsProps {
   bakePoseOverlay: boolean;
   onToggleBakePoseOverlay: () => void;
   slotCount: number;
+  splitMode: SplitMode;
 }
 
 export function FrameControls({
@@ -20,9 +25,15 @@ export function FrameControls({
   bakePoseOverlay,
   onToggleBakePoseOverlay,
   slotCount,
+  splitMode,
 }: FrameControlsProps) {
+  const visibleOverlays = getFrameOverlaysForMode(splitMode);
   const activeOverlay =
-    FRAME_OVERLAY_PRESETS.find((o) => o.id === frameOverlay) ?? FRAME_OVERLAY_PRESETS[0]!;
+    visibleOverlays.find((o) => o.id === frameOverlay) ?? visibleOverlays[0]!;
+  const isGuideOverlay =
+    (splitMode === 'half' && frameOverlay === 'poses') ||
+    (splitMode === 'full' && frameOverlay === 'solo-guides');
+  const activeGuideList = splitMode === 'half' ? CUT_POSES : SOLO_GUIDES;
 
   return (
     <div className="space-y-3">
@@ -63,7 +74,7 @@ export function FrameControls({
           Cut Style &amp; Pose Pack
         </p>
         <div className="grid grid-cols-2 gap-2">
-          {FRAME_OVERLAY_PRESETS.map((preset) => {
+          {visibleOverlays.map((preset) => {
             const active = preset.id === frameOverlay;
             return (
               <button
@@ -88,7 +99,7 @@ export function FrameControls({
         </p>
       </div>
 
-      {frameOverlay === 'poses' && (
+      {isGuideOverlay && (
         <div
           className="space-y-2 rounded-xl border p-3"
           style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
@@ -104,12 +115,12 @@ export function FrameControls({
               color: 'var(--hb-ink)',
             }}
           >
-            <span>Pose Line Art</span>
+            <span>{splitMode === 'half' ? 'Pose Line Art' : 'Guide Overlay'}</span>
             <span className="font-mono-tabular">{bakePoseOverlay ? 'On Strip' : 'Guide Only'}</span>
           </button>
 
           <div className="grid grid-cols-2 gap-1.5">
-            {CUT_POSES.slice(0, slotCount).map((pose, idx) => (
+            {activeGuideList.slice(0, slotCount).map((pose, idx) => (
               <div
                 key={pose.id}
                 className="font-mono-tabular rounded-md border px-2 py-1 text-[11px]"

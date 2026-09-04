@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { sanitizeFrameOverlayForMode } from '../config/frameOverlays';
 import {
   DEFAULT_CAPTION,
   getFilterPreset,
@@ -107,6 +108,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
       const nextPreset = getLayoutPreset(nextLayoutId);
       setLayoutIdState(nextLayoutId);
       setSplitModeState(nextSplitMode);
+      setFrameOverlay((prev) => sanitizeFrameOverlayForMode(prev, nextSplitMode));
       slotState.resizeForMode(getTotalSlotCount(nextPreset, nextSplitMode));
       setStatusNotice(null);
     },

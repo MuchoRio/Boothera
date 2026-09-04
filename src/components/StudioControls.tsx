@@ -187,6 +187,7 @@ export function StudioControls(props: StudioControlsProps) {
           bakePoseOverlay={bakePoseOverlay}
           onToggleBakePoseOverlay={onToggleBakePoseOverlay}
           slotCount={slotCount}
+          splitMode={splitMode}
         />
       )}
 
