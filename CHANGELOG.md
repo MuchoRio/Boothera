@@ -4,6 +4,12 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-12-03
+
+### Added
+- **Mode-Aware Pose Packs (`Couple Poses` vs `Solo Guides`)**: Scoped `Couple Poses` strictly to `Split L | R` mode and added `Solo Guides` (`Portrait Oval`, `Rule of Thirds`, `Golden Headroom`, `Close-Up Focus`, `Soft Tilt`, `Wide Frame`) strictly for `Solo Frame`, automatically sanitizing incompatible overlays when switching modes.
+- **2 New Studio Cut Styles**: Added `Instant Border` (white instant-photo inner matte + `NO.01..NO.06` index) and `Editorial Frame` (35mm corner viewfinder brackets with `ISO 400`, `F/2.8`, and `FRAME 01..06` stamps) across both `Solo Frame` and `Split L | R`.
+
 ## [0.9.0] - 2026-12-03
 
 ### Added
