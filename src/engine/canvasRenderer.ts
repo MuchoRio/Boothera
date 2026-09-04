@@ -3,8 +3,11 @@ import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import type { CapturedShot, StripRenderOptions } from '../types/booth';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
 import {
+  drawEditorialFrameDecorations,
   drawFilmRollDecorations,
+  drawInstantBorderDecorations,
   drawPoseOverlayOnCanvas,
+  drawSoloGuideOnCanvas,
   traceCutShapePath,
 } from './frameShapes';
 import {
@@ -171,8 +174,17 @@ export async function renderPhotoStrip(
     if (options.frameOverlay === 'film') {
       drawFilmRollDecorations(ctx, cut, cut.cutIndex, scale, options.frame.mutedInkColor, allFilled);
     }
-    if (options.frameOverlay === 'poses' && options.bakePoseOverlay) {
+    if (options.frameOverlay === 'polaroid') {
+      drawInstantBorderDecorations(ctx, cut, cut.cutIndex, scale);
+    }
+    if (options.frameOverlay === 'editorial') {
+      drawEditorialFrameDecorations(ctx, cut, cut.cutIndex, scale);
+    }
+    if (options.frameOverlay === 'poses' && options.splitMode === 'half' && options.bakePoseOverlay) {
       drawPoseOverlayOnCanvas(ctx, cut, cut.cutIndex, scale);
+    }
+    if (options.frameOverlay === 'solo-guides' && options.splitMode === 'full' && options.bakePoseOverlay) {
+      drawSoloGuideOnCanvas(ctx, cut, cut.cutIndex, scale);
     }
     if (options.effects.ledDateStamp && allFilled) {
       ctx.font = `600 ${Math.max(10, Math.round(12 * scale))}px "JetBrains Mono", ui-monospace, monospace`;

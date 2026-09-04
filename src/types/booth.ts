@@ -4,7 +4,14 @@ export type SplitMode = 'full' | 'half';
 
 export type CaptureSide = 'all' | 'left' | 'right';
 
-export type FrameOverlayId = 'none' | 'poses' | 'shapes' | 'film';
+export type FrameOverlayId =
+  | 'none'
+  | 'poses'
+  | 'solo-guides'
+  | 'shapes'
+  | 'film'
+  | 'polaroid'
+  | 'editorial';
 
 export type CutShapeId = 'rect' | 'arch' | 'pill' | 'ticket';
 

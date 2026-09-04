@@ -1,4 +1,8 @@
-import { getLightLeakCornerForCut, getPoseForCut } from '../config/frameOverlays';
+import {
+  getLightLeakCornerForCut,
+  getPoseForCut,
+  getSoloGuideForCut,
+} from '../config/frameOverlays';
 import type { CutShapeId, StripCutGroup } from '../types/booth';
 
 export function traceCutShapePath(
@@ -97,6 +101,124 @@ export function drawFilmRollDecorations(
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
   ctx.fillText(code, cut.x + 10 * scale, cut.y + cut.height - 14 * scale);
+  ctx.restore();
+}
+
+export function drawInstantBorderDecorations(
+  ctx: CanvasRenderingContext2D,
+  cut: StripCutGroup,
+  cutIndex: number,
+  scale: number,
+): void {
+  const inset = Math.max(5 * scale, Math.round(cut.width * 0.025));
+  const bottomBand = Math.max(18 * scale, Math.round(cut.height * 0.085));
+  ctx.save();
+  ctx.fillStyle = '#FAF8F4';
+  ctx.fillRect(cut.x, cut.y, cut.width, inset);
+  ctx.fillRect(cut.x, cut.y, inset, cut.height);
+  ctx.fillRect(cut.x + cut.width - inset, cut.y, inset, cut.height);
+  ctx.fillRect(cut.x, cut.y + cut.height - bottomBand, cut.width, bottomBand);
+
+  ctx.strokeStyle = 'rgba(28, 25, 23, 0.2)';
+  ctx.lineWidth = Math.max(1, scale);
+  ctx.strokeRect(
+    cut.x + inset,
+    cut.y + inset,
+    cut.width - inset * 2,
+    cut.height - inset - bottomBand,
+  );
+
+  ctx.fillStyle = '#524D46';
+  ctx.font = `600 ${Math.max(8, Math.round(9.5 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(
+    `NO.${String(cutIndex + 1).padStart(2, '0')}`,
+    cut.x + cut.width - inset - 2 * scale,
+    cut.y + cut.height - bottomBand / 2,
+  );
+  ctx.restore();
+}
+
+export function drawEditorialFrameDecorations(
+  ctx: CanvasRenderingContext2D,
+  cut: StripCutGroup,
+  cutIndex: number,
+  scale: number,
+): void {
+  const pad = Math.max(8 * scale, cut.width * 0.04);
+  const arm = Math.max(10 * scale, Math.min(cut.width, cut.height) * 0.08);
+  const x1 = cut.x + pad;
+  const y1 = cut.y + pad;
+  const x2 = cut.x + cut.width - pad;
+  const y2 = cut.y + cut.height - pad;
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.86)';
+  ctx.lineWidth = Math.max(1.5, 1.8 * scale);
+  ctx.lineCap = 'square';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
+  ctx.shadowBlur = 4 * scale;
+
+  ctx.beginPath();
+  ctx.moveTo(x1, y1 + arm); ctx.lineTo(x1, y1); ctx.lineTo(x1 + arm, y1);
+  ctx.moveTo(x2 - arm, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y1 + arm);
+  ctx.moveTo(x1, y2 - arm); ctx.lineTo(x1, y2); ctx.lineTo(x1 + arm, y2);
+  ctx.moveTo(x2 - arm, y2); ctx.lineTo(x2, y2); ctx.lineTo(x2, y2 - arm);
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.font = `600 ${Math.max(8, Math.round(9.5 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  ctx.fillText('ISO 400', x1 + 6 * scale, y1 + 4 * scale);
+  ctx.textAlign = 'right';
+  ctx.fillText('F/2.8', x2 - 6 * scale, y1 + 4 * scale);
+
+  ctx.textBaseline = 'bottom';
+  ctx.textAlign = 'left';
+  ctx.fillText(`FRAME ${String(cutIndex + 1).padStart(2, '0')}`, x1 + 6 * scale, y2 - 4 * scale);
+  ctx.restore();
+}
+
+export function drawSoloGuideOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  cut: StripCutGroup,
+  cutIndex: number,
+  scale: number,
+): void {
+  const guide = getSoloGuideForCut(cutIndex);
+  const cx = cut.x + cut.width / 2;
+  const cy = cut.y + cut.height / 2;
+  const s = Math.min(cut.width, cut.height);
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+  ctx.lineWidth = Math.max(1.5, 1.8 * scale);
+  ctx.setLineDash([4 * scale, 4 * scale]);
+  ctx.beginPath();
+
+  if (guide.id === 'portrait-oval') {
+    ctx.ellipse(cx, cy - s * 0.04, s * 0.24, s * 0.32, 0, 0, Math.PI * 2);
+  } else if (guide.id === 'thirds') {
+    ctx.moveTo(cut.x + cut.width / 3, cut.y); ctx.lineTo(cut.x + cut.width / 3, cut.y + cut.height);
+    ctx.moveTo(cut.x + (cut.width * 2) / 3, cut.y); ctx.lineTo(cut.x + (cut.width * 2) / 3, cut.y + cut.height);
+    ctx.moveTo(cut.x, cut.y + cut.height / 3); ctx.lineTo(cut.x + cut.width, cut.y + cut.height / 3);
+    ctx.moveTo(cut.x, cut.y + (cut.height * 2) / 3); ctx.lineTo(cut.x + cut.width, cut.y + (cut.height * 2) / 3);
+  } else if (guide.id === 'headroom') {
+    ctx.moveTo(cut.x + cut.width * 0.16, cut.y + cut.height * 0.28);
+    ctx.lineTo(cut.x + cut.width * 0.84, cut.y + cut.height * 0.28);
+    ctx.moveTo(cx, cut.y + cut.height * 0.16);
+    ctx.lineTo(cx, cut.y + cut.height * 0.84);
+  } else if (guide.id === 'closeup') {
+    ctx.arc(cx, cy, s * 0.26, 0, Math.PI * 2);
+  } else if (guide.id === 'soft-tilt') {
+    ctx.moveTo(cut.x + cut.width * 0.24, cut.y + cut.height * 0.24);
+    ctx.lineTo(cut.x + cut.width * 0.78, cut.y + cut.height * 0.42);
+  } else {
+    ctx.rect(cut.x + cut.width * 0.12, cut.y + cut.height * 0.12, cut.width * 0.76, cut.height * 0.76);
+  }
+  ctx.stroke();
   ctx.restore();
 }
 
