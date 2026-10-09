@@ -127,7 +127,7 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
         style={{ aspectRatio: String(layoutAspect), backgroundColor: '#161514', borderColor: 'var(--hb-border)' }}
       >
         <div
-          className={`absolute inset-y-0 ${
+          className={`absolute inset-y-0 overflow-hidden ${
             splitMode === 'half'
               ? activeHalfSide === 'left'
                 ? 'left-0 w-1/2'
@@ -158,6 +158,12 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
           {isCameraReady && filter.overlayRgba && (
             <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: filter.overlayRgba }} />
           )}
+          {splitMode === 'half' && isCameraReady && (
+            <>
+              <ViewfinderMoodLight moodLight={effects.moodLight} />
+              <ViewfinderPrintWindow printWindow={effects.printWindow} isHalfSlot showNote={activeHalfSide === 'left' || !partnerShot} />
+            </>
+          )}
         </div>
 
         {splitMode === 'half' && isCameraReady && (
@@ -166,12 +172,16 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
             style={{ backgroundColor: '#201E1C' }}
           >
             {partnerShot ? (
-              <img
-                src={partnerShot.dataUrl}
-                alt={`Partner pose ${partnerLabel}`}
-                className="h-full w-full object-cover"
-                style={{ filter: filter.cssFilter }}
-              />
+              <>
+                <img
+                  src={partnerShot.dataUrl}
+                  alt={`Partner pose ${partnerLabel}`}
+                  className="h-full w-full object-cover"
+                  style={{ filter: filter.cssFilter }}
+                />
+                <ViewfinderMoodLight moodLight={effects.moodLight} />
+                <ViewfinderPrintWindow printWindow={effects.printWindow} isHalfSlot showNote={activeHalfSide === 'right'} />
+              </>
             ) : (
               <div className="px-3 text-center">
                 <p className="font-mono-tabular text-xs font-semibold text-white/75">{partnerLabel}</p>
@@ -191,8 +201,12 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
 
         {isCameraReady && (
           <>
-            <ViewfinderMoodLight moodLight={effects.moodLight} />
-            <ViewfinderPrintWindow printWindow={effects.printWindow} />
+            {splitMode === 'full' && (
+              <>
+                <ViewfinderMoodLight moodLight={effects.moodLight} />
+                <ViewfinderPrintWindow printWindow={effects.printWindow} />
+              </>
+            )}
             <ViewfinderGuides
               splitMode={splitMode}
               showSplitLine={showSplitLine}

@@ -8,17 +8,23 @@ import type { PrintWindowConfig } from '../types/booth';
 
 interface ViewfinderPrintWindowProps {
   printWindow: PrintWindowConfig;
+  isHalfSlot?: boolean;
+  showNote?: boolean;
 }
 
 const ORGANIC_GRAIN_SVG =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.65'/%3E%3C/svg%3E\")";
 
-export function ViewfinderPrintWindow({ printWindow }: ViewfinderPrintWindowProps) {
+export function ViewfinderPrintWindow({
+  printWindow,
+  isHalfSlot = false,
+  showNote = true,
+}: ViewfinderPrintWindowProps) {
   if (!printWindow.enabled) {
     return null;
   }
 
-  const box = computePrintWindowRect(0, 0, 100, 100, printWindow);
+  const box = computePrintWindowRect(0, 0, 100, 100, printWindow, isHalfSlot);
   const spec = getPrintWindowToneSpec(printWindow.tone);
   const fontSpec = getPrintWindowFontSpec(printWindow.noteFont);
   const isBoxOnly = printWindow.outputMode === 'box-only';
@@ -95,7 +101,7 @@ export function ViewfinderPrintWindow({ printWindow }: ViewfinderPrintWindowProp
         )}
       </div>
 
-      {hasNotes && (
+      {showNote && hasNotes && (
         <div
           className="font-handwritten absolute font-bold text-white"
           style={{
@@ -103,7 +109,11 @@ export function ViewfinderPrintWindow({ printWindow }: ViewfinderPrintWindowProp
             top: `${isBoxOnly ? box.y + box.height * 0.66 : box.noteStartY}%`,
             width: `${isBoxOnly ? box.width * 0.84 : box.noteMaxWidth}%`,
             fontFamily: fontSpec.cssFamily,
-            fontSize: isBoxOnly ? 'clamp(11px, 1.8vw, 18px)' : 'clamp(13px, 2.3vw, 24px)',
+            fontSize: isHalfSlot
+              ? 'clamp(10px, 1.5vw, 15px)'
+              : isBoxOnly
+                ? 'clamp(11px, 1.8vw, 18px)'
+                : 'clamp(13px, 2.3vw, 24px)',
             lineHeight: 1.38,
             textShadow: '0 2px 6px rgba(0, 0, 0, 0.58)',
           }}
