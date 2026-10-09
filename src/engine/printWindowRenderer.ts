@@ -73,7 +73,7 @@ function drawPrintFinishEdges(
 
 function drawHandwrittenLines(
   ctx: CanvasRenderingContext2D,
-  cut: StripCutGroup,
+  bounds: { x: number; y: number; width: number; height: number },
   noteStartX: number,
   noteStartY: number,
   noteMaxWidth: number,
@@ -88,6 +88,9 @@ function drawHandwrittenLines(
 
   const fontSpec = getPrintWindowFontSpec(config.noteFont ?? 'gaegu');
   ctx.save();
+  ctx.beginPath();
+  ctx.rect(bounds.x, bounds.y, bounds.width, bounds.height);
+  ctx.clip();
   ctx.font = `700 ${fontSize}px ${fontSpec.cssFamily}`;
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'left';
@@ -104,8 +107,8 @@ function drawHandwrittenLines(
       noteSide === 'right'
         ? noteMaxWidth * factor
         : noteMaxWidth * (0.28 - factor * 0.5);
-    const lineX = Math.max(cut.x + 6 * scale, noteStartX + Math.max(0, offsetX));
-    const maxLineWidth = Math.max(24, cut.x + cut.width - lineX - 6 * scale);
+    const lineX = Math.max(bounds.x + 6 * scale, noteStartX + Math.max(0, offsetX));
+    const maxLineWidth = Math.max(24, bounds.x + bounds.width - lineX - 6 * scale);
     ctx.fillText(trimmed, lineX, noteStartY + idx * lineHeight, maxLineWidth);
   });
   ctx.restore();
@@ -121,8 +124,51 @@ export function drawPrintWindowOnCut(
   scale: number,
   seed: number,
 ): void {
-  const box = computePrintWindowRect(cut.x, cut.y, cut.width, cut.height, config);
   const spec = getPrintWindowToneSpec(config.tone);
+  const isSplitCut = cut.slotIndices.length > 1;
+
+  if (isSplitCut) {
+    let firstFilled: { slot: StripSlotRect; box: ReturnType<typeof computePrintWindowRect> } | null = null;
+    for (const slotIdx of cut.slotIndices) {
+      const slot = slots[slotIdx];
+      const img = loadedImages[slotIdx];
+      if (!slot || !img || !shots[slotIdx] || img.naturalWidth <= 0 || img.naturalHeight <= 0) continue;
+
+      const box = computePrintWindowRect(slot.x, slot.y, slot.width, slot.height, config, true);
+      if (!firstFilled) firstFilled = { slot, box };
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(slot.x, slot.y, slot.width, slot.height);
+      ctx.clip();
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+      ctx.shadowBlur = 16 * scale;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 4 * scale;
+      ctx.fillStyle = '#141312';
+      ctx.fillRect(box.x, box.y, box.width, box.height);
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.rect(box.x, box.y, box.width, box.height);
+      ctx.clip();
+      const crop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, slot.width / slot.height);
+      ctx.filter = spec.insetFilter;
+      ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, slot.x, slot.y, slot.width, slot.height);
+      ctx.filter = 'none';
+      drawPrintFinishEdges(ctx, box.x, box.y, box.width, box.height, spec, scale, seed + slotIdx);
+      ctx.restore();
+    }
+    if (firstFilled) {
+      const { slot, box } = firstFilled;
+      drawHandwrittenLines(ctx, slot, box.noteX, box.noteStartY, box.noteMaxWidth, box.noteSide, box.fontSize, box.lineHeight, config, scale);
+    }
+    return;
+  }
+
+  const box = computePrintWindowRect(cut.x, cut.y, cut.width, cut.height, config);
 
   ctx.save();
   ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
@@ -157,18 +203,7 @@ export function drawPrintWindowOnCut(
   drawPrintFinishEdges(ctx, box.x, box.y, box.width, box.height, spec, scale, seed);
   ctx.restore();
 
-  drawHandwrittenLines(
-    ctx,
-    cut,
-    box.noteX,
-    box.noteStartY,
-    box.noteMaxWidth,
-    box.noteSide,
-    box.fontSize,
-    box.lineHeight,
-    config,
-    scale,
-  );
+  drawHandwrittenLines(ctx, cut, box.noteX, box.noteStartY, box.noteMaxWidth, box.noteSide, box.fontSize, box.lineHeight, config, scale);
 }
 
 export function drawBoxOnlyPrintCut(
@@ -184,6 +219,8 @@ export function drawBoxOnlyPrintCut(
   seed: number,
 ): void {
   const spec = getPrintWindowToneSpec(config.tone);
+  const isSplitCut = cut.slotIndices.length > 1;
+  let firstFilledSlot: StripSlotRect | null = null;
 
   for (const slotIdx of cut.slotIndices) {
     const slot = slots[slotIdx];
@@ -196,17 +233,13 @@ export function drawBoxOnlyPrintCut(
     ctx.clip();
 
     if (img && shots[slotIdx] && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      if (!firstFilledSlot) firstFilledSlot = slot;
       const srcAspect = slot.side === 'full' ? sourceLayoutAspect : sourceLayoutAspect / 2;
-      const crop = computeBoxCropFromSource(
-        img.naturalWidth,
-        img.naturalHeight,
-        srcAspect,
-        slot.width / slot.height,
-        config,
-      );
+      const crop = computeBoxCropFromSource(img.naturalWidth, img.naturalHeight, srcAspect, slot.width / slot.height, config, slot.side !== 'full');
       ctx.filter = spec.insetFilter;
       ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, slot.x, slot.y, slot.width, slot.height);
       ctx.filter = 'none';
+      if (isSplitCut) drawPrintFinishEdges(ctx, slot.x, slot.y, slot.width, slot.height, spec, scale, seed + slotIdx);
     } else {
       ctx.fillStyle = frame.slotBgColor;
       ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
@@ -219,33 +252,27 @@ export function drawBoxOnlyPrintCut(
     ctx.restore();
   }
 
-  ctx.save();
-  drawPrintFinishEdges(ctx, cut.x, cut.y, cut.width, cut.height, spec, scale, seed);
-  ctx.restore();
+  if (!isSplitCut) {
+    ctx.save();
+    drawPrintFinishEdges(ctx, cut.x, cut.y, cut.width, cut.height, spec, scale, seed);
+    ctx.restore();
+  }
 
+  const noteBounds = isSplitCut ? (firstFilledSlot ?? cut) : cut;
   const fontSpec = getPrintWindowFontSpec(config.noteFont ?? 'gaegu');
-  const fontSize = Math.round(Math.max(12, Math.min(cut.width * 0.082, cut.height * 0.072)) * fontSpec.sizeScale);
+  const fontSize = Math.round(
+    Math.max(11, Math.min(noteBounds.width * (isSplitCut ? 0.11 : 0.082), noteBounds.height * 0.072)) * fontSpec.sizeScale,
+  );
   const noteX = clampPrintOffset(
-    cut.x + cut.width * 0.08 + (config.noteOffsetX ?? 0) * cut.width,
-    cut.x + cut.width * 0.04,
-    cut.x + cut.width * 0.72,
+    noteBounds.x + noteBounds.width * 0.08 + (config.noteOffsetX ?? 0) * noteBounds.width,
+    noteBounds.x + noteBounds.width * 0.04,
+    noteBounds.x + noteBounds.width * 0.72,
   );
   const noteStartY = clampPrintOffset(
-    cut.y + cut.height * 0.66 + (config.noteOffsetY ?? 0) * cut.height,
-    cut.y + cut.height * 0.06,
-    cut.y + cut.height * 0.86,
+    noteBounds.y + noteBounds.height * 0.66 + (config.noteOffsetY ?? 0) * noteBounds.height,
+    noteBounds.y + noteBounds.height * 0.06,
+    noteBounds.y + noteBounds.height * 0.86,
   );
 
-  drawHandwrittenLines(
-    ctx,
-    cut,
-    noteX,
-    noteStartY,
-    cut.width * 0.78,
-    'right',
-    fontSize,
-    fontSize * 1.32,
-    config,
-    scale,
-  );
+  drawHandwrittenLines(ctx, noteBounds, noteX, noteStartY, noteBounds.width * 0.78, 'right', fontSize, fontSize * 1.32, config, scale);
 }

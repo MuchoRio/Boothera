@@ -1,6 +1,6 @@
 import { getCutShapeForIndex } from '../config/frameOverlays';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
-import type { CapturedShot, StripRenderOptions } from '../types/booth';
+import type { CapturedShot, MoodLightConfig, SplitMode, StripCutGroup, StripRenderOptions, StripSlotRect } from '../types/booth';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
 import {
   drawEditorialFrameDecorations,
@@ -59,6 +59,27 @@ function drawVignette(ctx: CanvasRenderingContext2D, x: number, y: number, w: nu
   ctx.fillRect(x, y, w, h);
 }
 
+function applyMoodLightForCut(
+  ctx: CanvasRenderingContext2D,
+  cut: StripCutGroup,
+  slots: ReadonlyArray<StripSlotRect>,
+  loadedImages: ReadonlyArray<HTMLImageElement | null>,
+  splitMode: SplitMode,
+  config: MoodLightConfig,
+): void {
+  if (!config.enabled) return;
+  if (splitMode === 'half') {
+    for (const slotIdx of cut.slotIndices) {
+      const slot = slots[slotIdx];
+      if (slot && loadedImages[slotIdx]) drawMoodLightOnCut(ctx, slot, config);
+    }
+    return;
+  }
+  if (cut.slotIndices.some((idx) => Boolean(loadedImages[idx]))) {
+    drawMoodLightOnCut(ctx, cut, config);
+  }
+}
+
 export async function renderPhotoStrip(
   canvas: HTMLCanvasElement,
   shots: ReadonlyArray<CapturedShot | null>,
@@ -111,9 +132,7 @@ export async function renderPhotoStrip(
         scale,
         cut.cutIndex,
       );
-      if (options.effects.moodLight.enabled) {
-        drawMoodLightOnCut(ctx, cut, options.effects.moodLight);
-      }
+      applyMoodLightForCut(ctx, cut, geometry.slots, loadedImages, options.splitMode, options.effects.moodLight);
     } else {
       for (const slotIdx of cut.slotIndices) {
         const slot = geometry.slots[slotIdx];
@@ -152,9 +171,7 @@ export async function renderPhotoStrip(
         ctx.restore();
       }
 
-      if (options.effects.moodLight.enabled && hasCutImage) {
-        drawMoodLightOnCut(ctx, cut, options.effects.moodLight);
-      }
+      applyMoodLightForCut(ctx, cut, geometry.slots, loadedImages, options.splitMode, options.effects.moodLight);
       if (options.effects.printWindow.enabled && hasCutImage) {
         drawPrintWindowOnCut(
           ctx,

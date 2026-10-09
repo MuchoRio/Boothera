@@ -96,24 +96,9 @@ export const PRINT_WINDOW_ALIGNS: ReadonlyArray<{ id: PrintWindowAlign; label: s
 ];
 
 export const PRINT_WINDOW_FONTS: readonly PrintWindowFontSpec[] = [
-  {
-    id: 'gaegu',
-    label: 'Gaegu',
-    cssFamily: '"Gaegu", "Marker Felt", cursive',
-    sizeScale: 1.0,
-  },
-  {
-    id: 'nanum-pen',
-    label: 'Nanum Pen',
-    cssFamily: '"Nanum Pen Script", "Gaegu", cursive',
-    sizeScale: 1.2,
-  },
-  {
-    id: 'caveat',
-    label: 'Caveat',
-    cssFamily: '"Caveat", "Marker Felt", cursive',
-    sizeScale: 1.04,
-  },
+  { id: 'gaegu', label: 'Gaegu', cssFamily: '"Gaegu", "Marker Felt", cursive', sizeScale: 1.0 },
+  { id: 'nanum-pen', label: 'Nanum Pen', cssFamily: '"Nanum Pen Script", "Gaegu", cursive', sizeScale: 1.2 },
+  { id: 'caveat', label: 'Caveat', cssFamily: '"Caveat", "Marker Felt", cursive', sizeScale: 1.04 },
 ];
 
 export const PRINT_WINDOW_NOTE_PRESETS: ReadonlyArray<string> = [
@@ -144,29 +129,42 @@ export function computePrintWindowRect(
   cutW: number,
   cutH: number,
   config: PrintWindowConfig,
+  isHalfSlot = false,
 ): PrintWindowBox {
-  const wPct = clampPrintOffset(config.widthPct || 0.36, 0.28, 0.56);
+  const wPct = isHalfSlot
+    ? clampPrintOffset((config.widthPct || 0.36) * 1.95, 0.58, 0.86)
+    : clampPrintOffset(config.widthPct || 0.36, 0.28, 0.56);
   const hPct = clampPrintOffset(config.heightPct || 0.80, 0.62, 0.90);
   const width = cutW * wPct;
   const height = cutH * hPct;
 
   let baseX: number;
-  if (config.align === 'left') {
-    baseX = cutX + cutW * Math.min(0.18, Math.max(0.06, 0.54 - wPct));
-  } else if (config.align === 'right') {
-    baseX = cutX + cutW * Math.max(0.06, 0.82 - wPct);
-  } else {
+  if (isHalfSlot || config.align === 'center') {
     baseX = cutX + (cutW - width) / 2;
+  } else if (config.align === 'left') {
+    baseX = cutX + cutW * Math.min(0.18, Math.max(0.06, 0.54 - wPct));
+  } else {
+    baseX = cutX + cutW * Math.max(0.06, 0.82 - wPct);
   }
 
   const baseY = cutY + (cutH - height) * 0.54;
-  const minBoxX = cutX + cutW * 0.02;
-  const maxBoxX = cutX + cutW - width - cutW * 0.02;
-  const minBoxY = cutY + cutH * 0.02;
-  const maxBoxY = cutY + cutH - height - cutH * 0.02;
+  const padX = isHalfSlot ? 0.04 : 0.02;
+  const padY = isHalfSlot ? 0.03 : 0.02;
+  const minBoxX = cutX + cutW * padX;
+  const maxBoxX = cutX + cutW - width - cutW * padX;
+  const minBoxY = cutY + cutH * padY;
+  const maxBoxY = cutY + cutH - height - cutH * padY;
 
   const x = clampPrintOffset(baseX + (config.offsetX ?? 0) * cutW, minBoxX, Math.max(minBoxX, maxBoxX));
   const y = clampPrintOffset(baseY + (config.offsetY ?? 0) * cutH, minBoxY, Math.max(minBoxY, maxBoxY));
+
+  const fontSpec = getPrintWindowFontSpec(config.noteFont ?? 'gaegu');
+  if (isHalfSlot) {
+    const fontSize = Math.round(Math.max(10, Math.min(cutW * 0.11, cutH * 0.072)) * fontSpec.sizeScale);
+    const noteX = clampPrintOffset(x + width * 0.08 + (config.noteOffsetX ?? 0) * cutW, cutX + cutW * 0.05, cutX + cutW * 0.72);
+    const noteStartY = clampPrintOffset(y + height * 0.66 + (config.noteOffsetY ?? 0) * cutH, cutY + cutH * 0.06, cutY + cutH * 0.86);
+    return { x, y, width, height, noteSide: 'right', noteX, noteMaxWidth: Math.max(24, width * 0.84), noteStartY, fontSize, lineHeight: fontSize * 1.32 };
+  }
 
   const noteSide: 'left' | 'right' = config.align === 'right' ? 'left' : 'right';
   const sidePad = cutW * 0.035;
@@ -187,20 +185,8 @@ export function computePrintWindowRect(
       ? Math.max(24, cutX + cutW - sidePad - baseNoteX)
       : Math.max(24, baseX - gapFromBox - baseNoteX);
 
-  const fontSpec = getPrintWindowFontSpec(config.noteFont ?? 'gaegu');
   const fontSize = Math.round(Math.max(12, Math.min(cutW * 0.048, cutH * 0.088)) * fontSpec.sizeScale);
-  return {
-    x,
-    y,
-    width,
-    height,
-    noteSide,
-    noteX,
-    noteMaxWidth,
-    noteStartY,
-    fontSize,
-    lineHeight: fontSize * 1.38,
-  };
+  return { x, y, width, height, noteSide, noteX, noteMaxWidth, noteStartY, fontSize, lineHeight: fontSize * 1.38 };
 }
 
 export function resolveEffectiveLayout(
@@ -231,9 +217,10 @@ export function computeBoxCropFromSource(
   sourceAspect: number,
   dstAspect: number,
   config: PrintWindowConfig,
+  isHalfSlot = false,
 ): CropRect {
   const baseCrop = computeCoverCropRect(srcW, srcH, sourceAspect);
-  const normBox = computePrintWindowRect(0, 0, 1, 1, config);
+  const normBox = computePrintWindowRect(0, 0, 1, 1, config, isHalfSlot);
   const subSx = baseCrop.sx + normBox.x * baseCrop.sw;
   const subSy = baseCrop.sy + normBox.y * baseCrop.sh;
   const subSw = normBox.width * baseCrop.sw;
@@ -266,6 +253,24 @@ export function hitTestPrintWindowTarget(
       }
       if (px >= cut.x && px <= cut.x + cut.width && py >= cut.y && py <= cut.y + cut.height) {
         return { target: 'box', cutWidth: cut.width, cutHeight: cut.height };
+      }
+      continue;
+    }
+
+    if (cut.slotIndices.length > 1) {
+      for (const [offsetIdx, slotIdx] of cut.slotIndices.entries()) {
+        const slot = geometry.slots[slotIdx];
+        if (!slot) continue;
+        const box = computePrintWindowRect(slot.x, slot.y, slot.width, slot.height, config, true);
+        if (offsetIdx === 0 && hasNote) {
+          const noteHeight = Math.max(box.lineHeight, lineCount * box.lineHeight);
+          if (px >= box.noteX - 10 && px <= box.noteX + box.noteMaxWidth + 10 && py >= box.noteStartY - 10 && py <= box.noteStartY + noteHeight + 10) {
+            return { target: 'note', cutWidth: slot.width, cutHeight: slot.height };
+          }
+        }
+        if (px >= box.x && px <= box.x + box.width && py >= box.y && py <= box.y + box.height) {
+          return { target: 'box', cutWidth: slot.width, cutHeight: slot.height };
+        }
       }
       continue;
     }

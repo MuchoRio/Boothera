@@ -2,8 +2,14 @@ import type {
   MoodLightConfig,
   MoodLightPresetId,
   MoodLightSpotId,
-  StripCutGroup,
 } from '../types/booth';
+
+export interface MoodLightRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
 
 export type RgbaTuple = readonly [number, number, number, number];
 
@@ -114,21 +120,25 @@ export function computeMoodSpotCenter(
 
 export function drawMoodLightOnCut(
   ctx: CanvasRenderingContext2D,
-  cut: StripCutGroup,
+  rect: MoodLightRect,
   config: MoodLightConfig,
 ): void {
   const spec = getMoodLightPresetSpec(config.preset);
   const intensity = Math.min(1, Math.max(0.3, Number.isFinite(config.intensity) ? config.intensity : 0.85));
-  const { cx, cy } = computeMoodSpotCenter(cut.x, cut.y, cut.width, cut.height, config.spot);
-  const radius = Math.hypot(cut.width, cut.height) * 0.52;
+  const { cx, cy } = computeMoodSpotCenter(rect.x, rect.y, rect.width, rect.height, config.spot);
+  const radius = Math.hypot(rect.width, rect.height) * 0.52;
 
   ctx.save();
+  ctx.beginPath();
+  ctx.rect(rect.x, rect.y, rect.width, rect.height);
+  ctx.clip();
+
   const surroundGrad = ctx.createRadialGradient(cx, cy, radius * 0.20, cx, cy, radius * 0.96);
   surroundGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
   surroundGrad.addColorStop(1, rgbaString(spec.surroundRgba, intensity));
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = surroundGrad;
-  ctx.fillRect(cut.x, cut.y, cut.width, cut.height);
+  ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
 
   const colorGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.78);
   colorGrad.addColorStop(0, rgbaString(spec.colorCore, intensity));
@@ -139,7 +149,7 @@ export function drawMoodLightOnCut(
   );
   ctx.globalCompositeOperation = 'color';
   ctx.fillStyle = colorGrad;
-  ctx.fillRect(cut.x, cut.y, cut.width, cut.height);
+  ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
 
   const bloomGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.64);
   bloomGrad.addColorStop(0, rgbaString(spec.bloomCore, intensity));
@@ -147,6 +157,6 @@ export function drawMoodLightOnCut(
   bloomGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.globalCompositeOperation = 'screen';
   ctx.fillStyle = bloomGrad;
-  ctx.fillRect(cut.x, cut.y, cut.width, cut.height);
+  ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
   ctx.restore();
 }
