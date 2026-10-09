@@ -30,4 +30,12 @@ describe('moodLightRenderer', () => {
     expect(getMoodLightPresetSpec('red-flash').label).toBe('Red Flash');
     expect(getMoodLightPresetSpec('infrared').fullFrameTint).toBe(true);
   });
+
+  it('centers face spotlights independently at 25% and 75% across Split L and R slots', () => {
+    const leftSpot = computeMoodSpotCenter(0, 0, 220, 300, 'face');
+    const rightSpot = computeMoodSpotCenter(220, 0, 220, 300, 'face');
+    expect(leftSpot.cx).toBe(110);
+    expect(rightSpot.cx).toBe(330);
+    expect(leftSpot.cx).not.toBe(220);
+  });
 });

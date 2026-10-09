@@ -137,4 +137,55 @@ describe('printWindowRenderer', () => {
     expect(fourCrop.sw).toBeCloseTo(1200 * 0.36, 0);
     expect(fourCrop.sh).toBeCloseTo(900 * 0.8, 0);
   });
+
+  it('centers Print Window cleanly inside each half slot and hit-tests L and R halves in Split mode', () => {
+    const halfLeft = computePrintWindowRect(0, 0, 220, 300, {
+      ...DEFAULT_PRINT_WINDOW,
+      enabled: true,
+      align: 'left',
+      widthPct: 0.36,
+      heightPct: 0.8,
+    }, true);
+    expect(halfLeft.x).toBeGreaterThanOrEqual(220 * 0.04);
+    expect(halfLeft.x + halfLeft.width).toBeLessThanOrEqual(220 - 220 * 0.04 + 0.01);
+    const leftMargin = halfLeft.x;
+    const rightMargin = 220 - (halfLeft.x + halfLeft.width);
+    expect(Math.abs(leftMargin - rightMargin)).toBeLessThan(0.5);
+
+    const extremeHalf = computePrintWindowRect(220, 0, 220, 300, {
+      ...DEFAULT_PRINT_WINDOW,
+      enabled: true,
+      widthPct: 0.9,
+      offsetX: 0.5,
+      offsetY: -0.5,
+    }, true);
+    expect(extremeHalf.x).toBeGreaterThanOrEqual(220 + 220 * 0.04);
+    expect(extremeHalf.x + extremeHalf.width).toBeLessThanOrEqual(440);
+
+    const halfCrop = computeBoxCropFromSource(
+      800,
+      900,
+      2 / 3,
+      2 / 3,
+      { ...DEFAULT_PRINT_WINDOW, enabled: true, align: 'left', widthPct: 0.36, heightPct: 0.8 },
+      true,
+    );
+    const centerLeft = halfCrop.sx;
+    const centerRight = 800 - (halfCrop.sx + halfCrop.sw);
+    expect(Math.abs(centerLeft - centerRight)).toBeLessThan(2);
+
+    const splitGeo = computeStripGeometry(getLayoutPreset('4cut'), 1, 'half');
+    const leftSlot = splitGeo.slots[0]!;
+    const rightSlot = splitGeo.slots[1]!;
+    const cfg = { ...DEFAULT_PRINT_WINDOW, enabled: true };
+    const leftBox = computePrintWindowRect(leftSlot.x, leftSlot.y, leftSlot.width, leftSlot.height, cfg, true);
+    const rightBox = computePrintWindowRect(rightSlot.x, rightSlot.y, rightSlot.width, rightSlot.height, cfg, true);
+
+    expect(
+      hitTestPrintWindowTarget((leftBox.x + leftBox.width / 2) / splitGeo.width, (leftBox.y + leftBox.height / 2) / splitGeo.height, splitGeo, cfg)?.target,
+    ).toBe('box');
+    expect(
+      hitTestPrintWindowTarget((rightBox.x + rightBox.width / 2) / splitGeo.width, (rightBox.y + rightBox.height / 2) / splitGeo.height, splitGeo, cfg)?.target,
+    ).toBe('box');
+  });
 });

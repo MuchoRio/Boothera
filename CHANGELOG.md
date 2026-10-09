@@ -4,6 +4,11 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-12-03
+
+### Fixed
+- **Dual-Half Native `Print Window` & `Mood Light` in `Split L | R`**: Refactored both live viewfinder overlays and Canvas strip/PNG rendering so `Print Window (Cutout)` and `Mood Light` render independently per filled half (`01L` and `01R`) with strict clipping, zero center-seam bleed, centered `Box Only` crops, and zero overlay leakage onto empty `Partner half waiting` placeholders.
+
 ## [0.10.0] - 2026-12-03
 
 ### Added
