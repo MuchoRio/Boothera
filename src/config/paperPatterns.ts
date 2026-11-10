@@ -1,0 +1,90 @@
+import type { FramePreset, PaperBackgroundConfig, PaperPatternId } from '../types/booth';
+
+export interface PaperPatternSpec {
+  id: PaperPatternId;
+  label: string;
+}
+
+export const PAPER_PATTERN_PRESETS: readonly PaperPatternSpec[] = [
+  { id: 'polka', label: 'Polka Dot' },
+  { id: 'gingham', label: 'Gingham' },
+  { id: 'checker', label: 'Checker' },
+  { id: 'stripes', label: 'Pin Stripes' },
+  { id: 'grid', label: 'Grid' },
+  { id: 'stars', label: 'Micro Stars' },
+];
+
+export const DEFAULT_PAPER_BACKGROUND: PaperBackgroundConfig = {
+  mode: 'preset',
+  customColor: '#F3ECE0',
+  patternId: 'polka',
+  patternColor: '#D97B8A',
+  imageDataUrl: null,
+  imageFit: 'cover',
+};
+
+export function isValidHexColor(hex: string): boolean {
+  return /^#[0-9a-fA-F]{6}$/.test(hex.trim());
+}
+
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = isValidHexColor(hex) ? hex.trim() : '#F3ECE0';
+  return [
+    parseInt(clean.slice(1, 3), 16),
+    parseInt(clean.slice(3, 5), 16),
+    parseInt(clean.slice(5, 7), 16),
+  ];
+}
+
+export function computeRelativeLuminance(hex: string): number {
+  const [r, g, b] = parseHexRgb(hex).map((ch) => {
+    const c = ch / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function shiftChannel(val: number, delta: number): number {
+  return Math.max(0, Math.min(255, Math.round(val + delta)));
+}
+
+function rgbHex(r: number, g: number, b: number): string {
+  const toHex = (n: number) => shiftChannel(n, 0).toString(16).padStart(2, '0').toUpperCase();
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+export function deriveFrameColorsFromHex(hex: string, label = 'Custom Paper'): FramePreset {
+  const safeHex = isValidHexColor(hex) ? hex.trim().toUpperCase() : '#F3ECE0';
+  const [r, g, b] = parseHexRgb(safeHex);
+  const lum = computeRelativeLuminance(safeHex);
+  const isLight = lum > 0.34;
+  const slotShift = isLight ? -18 : 20;
+  const borderShift = isLight ? -34 : 36;
+
+  return {
+    id: 'white',
+    label,
+    bgColor: safeHex,
+    inkColor: isLight ? '#171615' : '#F4F1EA',
+    mutedInkColor: isLight ? '#4F4A43' : '#C2BBB0',
+    slotBgColor: rgbHex(r + slotShift, g + slotShift, b + slotShift),
+    borderColor: rgbHex(r + borderShift, g + borderShift, b + borderShift),
+  };
+}
+
+export function resolveEffectiveFrame(
+  basePreset: FramePreset,
+  paperBg?: PaperBackgroundConfig,
+): FramePreset {
+  if (!paperBg || paperBg.mode === 'preset') {
+    return basePreset;
+  }
+  if (paperBg.mode === 'custom-color' || paperBg.mode === 'pattern') {
+    const label = paperBg.mode === 'pattern' ? 'Pattern Paper' : 'Custom Color';
+    return {
+      ...deriveFrameColorsFromHex(paperBg.customColor, label),
+      id: basePreset.id,
+    };
+  }
+  return basePreset;
+}

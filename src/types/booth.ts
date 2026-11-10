@@ -11,7 +11,10 @@ export type FrameOverlayId =
   | 'shapes'
   | 'film'
   | 'polaroid'
-  | 'editorial';
+  | 'editorial'
+  | 'stamp'
+  | 'washi'
+  | 'vhs';
 
 export type CutShapeId = 'rect' | 'arch' | 'pill' | 'ticket';
 
@@ -32,6 +35,24 @@ export type FilterId =
   | 'sepia';
 
 export type FrameId = 'white' | 'obsidian' | 'cream' | 'blush' | 'sky' | 'matcha';
+
+export type PaperPatternId = 'polka' | 'gingham' | 'checker' | 'stripes' | 'grid' | 'stars';
+
+export interface PaperBackgroundConfig {
+  mode: 'preset' | 'custom-color' | 'pattern' | 'image';
+  customColor: string;
+  patternId: PaperPatternId;
+  patternColor: string;
+  imageDataUrl: string | null;
+  imageFit: 'cover' | 'tile';
+}
+
+export interface PoseCustomization {
+  couplePoses: string[];
+  soloGuides: string[];
+  showIdeaCard: boolean;
+  customRefImageUrl: string | null;
+}
 
 export type TimerSeconds = 3 | 5 | 10;
 
@@ -181,7 +202,9 @@ export interface StripRenderOptions {
   splitMode: SplitMode;
   filter: FilterPreset;
   frame: FramePreset;
+  paperBackground?: PaperBackgroundConfig;
   frameOverlay: FrameOverlayId;
+  cutPoseIds?: ReadonlyArray<string>;
   bakePoseOverlay: boolean;
   effects: EffectOptions;
   stickers: ReadonlyArray<StripSticker>;
