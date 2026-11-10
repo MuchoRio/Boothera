@@ -1,0 +1,155 @@
+import { computeRelativeLuminance } from '../config/paperPatterns';
+import type { FramePreset, PaperBackgroundConfig } from '../types/booth';
+import { computeCoverCropRect } from './layoutMath';
+
+function drawPatternTile(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  paperBg: PaperBackgroundConfig,
+  scale: number,
+): void {
+  const step = Math.round(28 * scale);
+  const accent = paperBg.patternColor || '#D97B8A';
+  ctx.save();
+  ctx.fillStyle = accent;
+  ctx.strokeStyle = accent;
+
+  if (paperBg.patternId === 'polka') {
+    const r = Math.max(2, 4.2 * scale);
+    ctx.globalAlpha = 0.72;
+    for (let row = 0; row * step < height + step; row += 1) {
+      const offsetX = row % 2 === 1 ? step * 0.5 : 0;
+      for (let col = -1; col * step < width + step; col += 1) {
+        ctx.beginPath();
+        ctx.arc(col * step + offsetX, row * step + step * 0.5, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (paperBg.patternId === 'checker') {
+    const half = step / 2;
+    ctx.globalAlpha = 0.24;
+    for (let y = 0; y < height; y += half) {
+      for (let x = 0; x < width; x += half) {
+        const odd = (Math.floor(x / half) + Math.floor(y / half)) % 2 === 0;
+        if (odd) ctx.fillRect(x, y, half, half);
+      }
+    }
+  } else if (paperBg.patternId === 'gingham') {
+    const band = Math.round(18 * scale);
+    ctx.globalAlpha = 0.16;
+    for (let x = 0; x < width; x += band * 2) ctx.fillRect(x, 0, band, height);
+    for (let y = 0; y < height; y += band * 2) ctx.fillRect(0, y, width, band);
+  } else if (paperBg.patternId === 'stripes') {
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = Math.max(1.5, 2.5 * scale);
+    const gap = Math.round(16 * scale);
+    for (let x = 0; x < width; x += gap) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+  } else if (paperBg.patternId === 'grid') {
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = Math.max(1, 1.2 * scale);
+    const gap = Math.round(22 * scale);
+    for (let x = 0; x < width; x += gap) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+    }
+    for (let y = 0; y < height; y += gap) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+    }
+  } else if (paperBg.patternId === 'stars') {
+    ctx.globalAlpha = 0.72;
+    const arm = 4.5 * scale;
+    const gap = Math.round(34 * scale);
+    ctx.lineWidth = Math.max(1.2, 1.6 * scale);
+    ctx.lineCap = 'round';
+    for (let row = 0; row * gap < height + gap; row += 1) {
+      const shift = row % 2 === 1 ? gap * 0.5 : 0;
+      for (let col = 0; col * gap < width + gap; col += 1) {
+        const sx = col * gap + shift + gap * 0.35;
+        const sy = row * gap + gap * 0.45;
+        ctx.beginPath();
+        ctx.moveTo(sx - arm, sy); ctx.lineTo(sx + arm, sy);
+        ctx.moveTo(sx, sy - arm); ctx.lineTo(sx, sy + arm);
+        ctx.moveTo(sx - arm * 0.55, sy - arm * 0.55); ctx.lineTo(sx + arm * 0.55, sy + arm * 0.55);
+        ctx.moveTo(sx + arm * 0.55, sy - arm * 0.55); ctx.lineTo(sx - arm * 0.55, sy + arm * 0.55);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+export function drawPaperBackground(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  frame: FramePreset,
+  paperBg: PaperBackgroundConfig | undefined,
+  bgImg: HTMLImageElement | null,
+  scale: number,
+): void {
+  ctx.fillStyle = frame.bgColor;
+  ctx.fillRect(0, 0, width, height);
+
+  if (paperBg?.mode === 'pattern') {
+    drawPatternTile(ctx, width, height, paperBg, scale);
+    return;
+  }
+
+  if (paperBg?.mode === 'image' && bgImg && bgImg.naturalWidth > 0 && bgImg.naturalHeight > 0) {
+    ctx.save();
+    if (paperBg.imageFit === 'tile') {
+      const tileW = Math.max(64, Math.round(180 * scale));
+      const tileH = Math.max(64, Math.round((tileW * bgImg.naturalHeight) / bgImg.naturalWidth));
+      const tileCanvas = document.createElement('canvas');
+      tileCanvas.width = tileW;
+      tileCanvas.height = tileH;
+      const tCtx = tileCanvas.getContext('2d');
+      if (tCtx) {
+        tCtx.drawImage(bgImg, 0, 0, tileW, tileH);
+        const pat = ctx.createPattern(tileCanvas, 'repeat');
+        if (pat) {
+          ctx.fillStyle = pat;
+          ctx.fillRect(0, 0, width, height);
+        }
+      }
+    } else {
+      const crop = computeCoverCropRect(bgImg.naturalWidth, bgImg.naturalHeight, width / height);
+      ctx.drawImage(bgImg, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
+    }
+    ctx.restore();
+  }
+}
+
+export function drawFooterReadabilityPill(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  footerY: number,
+  footerHeight: number,
+  frame: FramePreset,
+  paperBg: PaperBackgroundConfig | undefined,
+  scale: number,
+): void {
+  if (!paperBg || paperBg.mode === 'preset' || paperBg.mode === 'custom-color') return;
+  if (paperBg.mode === 'image' && !paperBg.imageDataUrl) return;
+
+  const isDarkInk = computeRelativeLuminance(frame.inkColor) < 0.35;
+  const pillW = Math.min(width - 28 * scale, Math.max(176 * scale, width * 0.56));
+  const pillH = Math.max(36 * scale, footerHeight * 0.72);
+  const pillX = (width - pillW) / 2;
+  const pillY = footerY + (footerHeight - pillH) / 2;
+
+  ctx.save();
+  ctx.fillStyle = isDarkInk ? 'rgba(255, 255, 255, 0.88)' : 'rgba(22, 20, 19, 0.84)';
+  ctx.strokeStyle = isDarkInk ? 'rgba(23, 22, 21, 0.14)' : 'rgba(255, 255, 255, 0.18)';
+  ctx.lineWidth = Math.max(1, scale);
+  ctx.beginPath();
+  ctx.roundRect(pillX, pillY, pillW, pillH, pillH / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}

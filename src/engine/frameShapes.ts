@@ -186,8 +186,9 @@ export function drawSoloGuideOnCanvas(
   cut: StripCutGroup,
   cutIndex: number,
   scale: number,
+  customIds?: ReadonlyArray<string>,
 ): void {
-  const guide = getSoloGuideForCut(cutIndex);
+  const guide = getSoloGuideForCut(cutIndex, customIds);
   const cx = cut.x + cut.width / 2;
   const cy = cut.y + cut.height / 2;
   const s = Math.min(cut.width, cut.height);
@@ -210,11 +211,13 @@ export function drawSoloGuideOnCanvas(
     ctx.lineTo(cut.x + cut.width * 0.84, cut.y + cut.height * 0.28);
     ctx.moveTo(cx, cut.y + cut.height * 0.16);
     ctx.lineTo(cx, cut.y + cut.height * 0.84);
-  } else if (guide.id === 'closeup') {
+  } else if (guide.id === 'closeup' || guide.id === 'goofy-blep') {
     ctx.arc(cx, cy, s * 0.26, 0, Math.PI * 2);
   } else if (guide.id === 'soft-tilt') {
     ctx.moveTo(cut.x + cut.width * 0.24, cut.y + cut.height * 0.24);
     ctx.lineTo(cut.x + cut.width * 0.78, cut.y + cut.height * 0.42);
+  } else if (guide.id === 'chin-rest') {
+    ctx.moveTo(cx - s * 0.24, cy + s * 0.14); ctx.lineTo(cx, cy + s * 0.34); ctx.lineTo(cx + s * 0.24, cy + s * 0.14);
   } else {
     ctx.rect(cut.x + cut.width * 0.12, cut.y + cut.height * 0.12, cut.width * 0.76, cut.height * 0.76);
   }
@@ -227,8 +230,9 @@ export function drawPoseOverlayOnCanvas(
   cut: StripCutGroup,
   cutIndex: number,
   scale: number,
+  customIds?: ReadonlyArray<string>,
 ): void {
-  const pose = getPoseForCut(cutIndex);
+  const pose = getPoseForCut(cutIndex, customIds);
   const cx = cut.x + cut.width / 2;
   const cy = cut.y + cut.height / 2;
   const s = Math.min(cut.width, cut.height) * 0.24;
@@ -246,22 +250,18 @@ export function drawPoseOverlayOnCanvas(
     ctx.bezierCurveTo(cx - hs * 0.55, cy - hs * 0.95, cx - hs * 1.25, cy - hs * 0.1, cx, cy + hs * 0.85);
     ctx.bezierCurveTo(cx + hs * 1.25, cy - hs * 0.1, cx + hs * 0.55, cy - hs * 0.95, cx, cy - hs * 0.28);
     ctx.stroke();
-  } else if (pose.id === 'cheek-lean') {
+  } else if (pose.id === 'cheek-lean' || pose.id === 'serious-blep' || pose.id === 'shy-smug' || pose.id === 'grumpy-prop' || pose.id === 'jealous-snack') {
     ctx.beginPath();
-    ctx.arc(cx - s * 0.5, cy - s * 0.1, s * 0.42, 0, Math.PI * 2);
-    ctx.moveTo(cx + s * 0.92, cy - s * 0.1);
-    ctx.arc(cx + s * 0.5, cy - s * 0.1, s * 0.42, 0, Math.PI * 2);
+    ctx.arc(cx - s * 0.52, cy - s * 0.08, s * 0.4, 0, Math.PI * 2);
+    ctx.moveTo(cx + s * 0.92, cy - s * 0.08);
+    ctx.arc(cx + s * 0.52, cy - s * 0.08, s * 0.4, 0, Math.PI * 2);
     ctx.stroke();
-  } else if (pose.id === 'side-peace') {
+  } else if (pose.id === 'side-peace' || pose.id === 'finger-gun') {
     ctx.beginPath();
-    ctx.moveTo(cx - s * 0.7, cy + s * 0.4);
-    ctx.lineTo(cx - s * 0.45, cy - s * 0.5);
-    ctx.moveTo(cx - s * 0.35, cy + s * 0.4);
-    ctx.lineTo(cx - s * 0.18, cy - s * 0.45);
-    ctx.moveTo(cx + s * 0.7, cy + s * 0.4);
-    ctx.lineTo(cx + s * 0.45, cy - s * 0.5);
-    ctx.moveTo(cx + s * 0.35, cy + s * 0.4);
-    ctx.lineTo(cx + s * 0.18, cy - s * 0.45);
+    ctx.moveTo(cx - s * 0.7, cy + s * 0.4); ctx.lineTo(cx - s * 0.45, cy - s * 0.5);
+    ctx.moveTo(cx - s * 0.35, cy + s * 0.4); ctx.lineTo(cx - s * 0.18, cy - s * 0.45);
+    ctx.moveTo(cx + s * 0.7, cy + s * 0.4); ctx.lineTo(cx + s * 0.45, cy - s * 0.5);
+    ctx.moveTo(cx + s * 0.35, cy + s * 0.4); ctx.lineTo(cx + s * 0.18, cy - s * 0.45);
     ctx.stroke();
   } else if (pose.id === 'shoulder-rest') {
     ctx.beginPath();
@@ -269,11 +269,15 @@ export function drawPoseOverlayOnCanvas(
     ctx.quadraticCurveTo(cx - s * 0.25, cy - s * 0.5, cx, cy + s * 0.1);
     ctx.quadraticCurveTo(cx + s * 0.25, cy - s * 0.5, cx + s * 0.9, cy + s * 0.45);
     ctx.stroke();
+  } else if (pose.id === 'crown-halo') {
+    ctx.beginPath();
+    ctx.ellipse(cx + s * 0.52, cy - s * 0.45, s * 0.38, s * 0.14, 0, 0, Math.PI * 2);
+    ctx.moveTo(cx - s * 0.85, cy - s * 0.25); ctx.lineTo(cx - s * 0.65, cy - s * 0.65); ctx.lineTo(cx - s * 0.42, cy - s * 0.28);
+    ctx.stroke();
   } else {
     ctx.beginPath();
     ctx.arc(cx, cy, s * 0.85, Math.PI * 0.15, Math.PI * 0.85);
-    ctx.moveTo(cx - s * 0.65, cy - s * 0.2);
-    ctx.lineTo(cx + s * 0.65, cy - s * 0.2);
+    ctx.moveTo(cx - s * 0.65, cy - s * 0.2); ctx.lineTo(cx + s * 0.65, cy - s * 0.2);
     ctx.stroke();
   }
   ctx.restore();

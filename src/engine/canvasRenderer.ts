@@ -1,15 +1,9 @@
 import { getCutShapeForIndex } from '../config/frameOverlays';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import type { CapturedShot, MoodLightConfig, SplitMode, StripCutGroup, StripRenderOptions, StripSlotRect } from '../types/booth';
+import { drawCutOverlayDecorations } from './cutDecorations';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
-import {
-  drawEditorialFrameDecorations,
-  drawFilmRollDecorations,
-  drawInstantBorderDecorations,
-  drawPoseOverlayOnCanvas,
-  drawSoloGuideOnCanvas,
-  traceCutShapePath,
-} from './frameShapes';
+import { traceCutShapePath } from './frameShapes';
 import {
   buildExportFilename,
   clampCaption,
@@ -19,6 +13,7 @@ import {
   formatLedDateStamp,
 } from './layoutMath';
 import { drawMoodLightOnCut } from './moodLightRenderer';
+import { drawFooterReadabilityPill, drawPaperBackground } from './paperRenderer';
 import {
   drawBoxOnlyPrintCut,
   drawPrintWindowOnCut,
@@ -102,9 +97,13 @@ export async function renderPhotoStrip(
     }),
   );
 
+  const loadedPaperBg =
+    options.paperBackground?.mode === 'image' && options.paperBackground.imageDataUrl
+      ? await loadCachedImage(options.paperBackground.imageDataUrl).catch(() => null)
+      : null;
+
   ctx.clearRect(0, 0, geometry.width, geometry.height);
-  ctx.fillStyle = options.frame.bgColor;
-  ctx.fillRect(0, 0, geometry.width, geometry.height);
+  drawPaperBackground(ctx, geometry.width, geometry.height, options.frame, options.paperBackground, loadedPaperBg, scale);
 
   for (const cut of geometry.cuts) {
     const cutShape = getCutShapeForIndex(cut.cutIndex, options.frameOverlay);
@@ -188,21 +187,7 @@ export async function renderPhotoStrip(
     if (options.effects.vignette && allFilled) {
       drawVignette(ctx, cut.x, cut.y, cut.width, cut.height);
     }
-    if (options.frameOverlay === 'film') {
-      drawFilmRollDecorations(ctx, cut, cut.cutIndex, scale, options.frame.mutedInkColor, allFilled);
-    }
-    if (options.frameOverlay === 'polaroid') {
-      drawInstantBorderDecorations(ctx, cut, cut.cutIndex, scale);
-    }
-    if (options.frameOverlay === 'editorial') {
-      drawEditorialFrameDecorations(ctx, cut, cut.cutIndex, scale);
-    }
-    if (options.frameOverlay === 'poses' && options.splitMode === 'half' && options.bakePoseOverlay) {
-      drawPoseOverlayOnCanvas(ctx, cut, cut.cutIndex, scale);
-    }
-    if (options.frameOverlay === 'solo-guides' && options.splitMode === 'full' && options.bakePoseOverlay) {
-      drawSoloGuideOnCanvas(ctx, cut, cut.cutIndex, scale);
-    }
+    drawCutOverlayDecorations(ctx, cut, options, scale, allFilled);
     if (options.effects.ledDateStamp && allFilled) {
       ctx.font = `600 ${Math.max(10, Math.round(12 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
       ctx.textAlign = 'right';
@@ -234,6 +219,7 @@ export async function renderPhotoStrip(
   }
 
   if (geometry.footerHeight > 0) {
+    drawFooterReadabilityPill(ctx, geometry.width, geometry.footerY, geometry.footerHeight, options.frame, options.paperBackground, scale);
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
