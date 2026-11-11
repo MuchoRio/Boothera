@@ -82,7 +82,13 @@ export function App() {
             onChangeGhostOpacity={session.setGhostOpacity}
             ghostFlip={session.ghostFlip}
             onToggleGhostFlip={() => session.setGhostFlip((prev) => !prev)}
-            frameOverlay={session.frameOverlay}
+            frameOverlay={session.frameConfig.frameOverlay}
+            customPoseIds={session.cutPoseIds}
+            showIdeaCard={session.frameConfig.poseCustomization.showIdeaCard}
+            customRefImageUrl={session.frameConfig.poseCustomization.customRefImageUrl}
+            onCycleCutPose={(cutIdx, delta) => session.frameConfig.cycleCutPose(session.splitMode, cutIdx, delta)}
+            onToggleIdeaCard={session.frameConfig.toggleIdeaCard}
+            onClearPoseRefImage={session.frameConfig.clearPoseRefImage}
             filter={session.filter}
             effects={session.effects}
             timerSeconds={session.timerSeconds}
@@ -106,9 +112,11 @@ export function App() {
             layout={session.layout}
             splitMode={session.splitMode}
             filter={session.filter}
-            frame={session.frame}
-            frameOverlay={session.frameOverlay}
-            bakePoseOverlay={session.bakePoseOverlay}
+            frame={session.frameConfig.resolvedFrame}
+            paperBackground={session.frameConfig.paperBackground}
+            frameOverlay={session.frameConfig.frameOverlay}
+            cutPoseIds={session.cutPoseIds}
+            bakePoseOverlay={session.frameConfig.bakePoseOverlay}
             effects={session.effects}
             stickers={session.stickers}
             selectedStickerId={session.selectedStickerId}
@@ -147,12 +155,7 @@ export function App() {
         onSelectFilter={session.setFilterId}
         effects={session.effects}
         onChangeEffects={session.setEffects}
-        frameId={session.frameId}
-        onSelectFrame={session.setFrameId}
-        frameOverlay={session.frameOverlay}
-        onSelectFrameOverlay={session.setFrameOverlay}
-        bakePoseOverlay={session.bakePoseOverlay}
-        onToggleBakePoseOverlay={() => session.setBakePoseOverlay((prev) => !prev)}
+        frameConfig={session.frameConfig}
         stickers={session.stickers}
         selectedStickerId={session.selectedStickerId}
         onAddSticker={session.addSticker}

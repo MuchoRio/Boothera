@@ -2,12 +2,11 @@ import { useRef } from 'react';
 import { Calendar, Type } from 'lucide-react';
 import { LAYOUT_PRESETS, MAX_CAPTION_LENGTH } from '../config/presets';
 import { CAPTION_EMOJI_CHIPS } from '../config/stickers';
+import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
 import type {
   CapturedShot,
   EffectOptions,
   FilterId,
-  FrameId,
-  FrameOverlayId,
   LayoutId,
   SplitMode,
   StripCutGroup,
@@ -32,12 +31,7 @@ export interface StudioControlsProps {
   onSelectFilter: (id: FilterId) => void;
   effects: EffectOptions;
   onChangeEffects: (next: EffectOptions) => void;
-  frameId: FrameId;
-  onSelectFrame: (id: FrameId) => void;
-  frameOverlay: FrameOverlayId;
-  onSelectFrameOverlay: (id: FrameOverlayId) => void;
-  bakePoseOverlay: boolean;
-  onToggleBakePoseOverlay: () => void;
+  frameConfig: FrameCustomizationState;
   stickers: ReadonlyArray<StripSticker>;
   selectedStickerId: string | null;
   onAddSticker: (content: string) => void;
@@ -63,9 +57,7 @@ export interface StudioControlsProps {
 export function StudioControls(props: StudioControlsProps) {
   const {
     activeTab, layoutId, onSelectLayout, slotCount, splitMode, onChangeSplitMode,
-    filterId, onSelectFilter, effects, onChangeEffects,
-    frameId, onSelectFrame, frameOverlay, onSelectFrameOverlay,
-    bakePoseOverlay, onToggleBakePoseOverlay,
+    filterId, onSelectFilter, effects, onChangeEffects, frameConfig,
     stickers, selectedStickerId, onAddSticker, onUpdateSticker, onRemoveSticker, onClearStickers,
     caption, onChangeCaption, showDateStamp, onToggleDateStamp,
     cuts, slots, shots, isCameraReady, isCapturing, activeSlotIndex,
@@ -180,12 +172,7 @@ export function StudioControls(props: StudioControlsProps) {
 
       {activeTab === 'frame' && (
         <FrameControls
-          frameId={frameId}
-          onSelectFrame={onSelectFrame}
-          frameOverlay={frameOverlay}
-          onSelectFrameOverlay={onSelectFrameOverlay}
-          bakePoseOverlay={bakePoseOverlay}
-          onToggleBakePoseOverlay={onToggleBakePoseOverlay}
+          frameConfig={frameConfig}
           slotCount={slotCount}
           splitMode={splitMode}
         />

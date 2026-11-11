@@ -12,6 +12,7 @@ import type {
   FrameOverlayId,
   FramePreset,
   LayoutPreset,
+  PaperBackgroundConfig,
   SplitMode,
   StripSticker,
 } from '../types/booth';
@@ -23,7 +24,9 @@ interface StripPreviewPanelProps {
   splitMode: SplitMode;
   filter: FilterPreset;
   frame: FramePreset;
+  paperBackground: PaperBackgroundConfig;
   frameOverlay: FrameOverlayId;
+  cutPoseIds: ReadonlyArray<string>;
   bakePoseOverlay: boolean;
   effects: EffectOptions;
   stickers: ReadonlyArray<StripSticker>;
@@ -46,7 +49,7 @@ interface StripPreviewPanelProps {
 
 export function StripPreviewPanel(props: StripPreviewPanelProps) {
   const {
-    shots, layout, splitMode, filter, frame, frameOverlay, bakePoseOverlay,
+    shots, layout, splitMode, filter, frame, paperBackground, frameOverlay, cutPoseIds, bakePoseOverlay,
     effects, stickers, selectedStickerId, caption, showDateStamp, soundEnabled,
     filledCount, canUndo, isCapturing, isExporting, statusNotice,
     onSelectSticker, onMoveSticker, onChangeEffects, onUndo, onResetSession, onDownloadStrip,
@@ -130,12 +133,12 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     renderPhotoStrip(canvas, shots, {
-      layout, splitMode, filter, frame, frameOverlay, bakePoseOverlay,
+      layout, splitMode, filter, frame, paperBackground, frameOverlay, cutPoseIds, bakePoseOverlay,
       effects, stickers, selectedStickerId, caption, showDateStamp, scale: 1,
     }).catch(() => undefined);
   }, [
-    bakePoseOverlay, caption, effects, filter, fontsReadyTick, frame, frameOverlay,
-    layout, selectedStickerId, shots, showDateStamp, splitMode, stickers,
+    bakePoseOverlay, caption, cutPoseIds, effects, filter, fontsReadyTick, frame, frameOverlay,
+    layout, paperBackground, selectedStickerId, shots, showDateStamp, splitMode, stickers,
   ]);
 
   return (

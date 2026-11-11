@@ -1,73 +1,39 @@
-import {
-  CUT_POSES,
-  SOLO_GUIDES,
-  getFrameOverlaysForMode,
-} from '../config/frameOverlays';
-import { FRAME_PRESETS } from '../config/presets';
-import type { FrameId, FrameOverlayId, SplitMode } from '../types/booth';
+import { getFrameOverlaysForMode } from '../config/frameOverlays';
+import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
+import type { SplitMode } from '../types/booth';
+import { PaperControls } from './PaperControls';
+import { PosePackControls } from './PosePackControls';
 
 interface FrameControlsProps {
-  frameId: FrameId;
-  onSelectFrame: (id: FrameId) => void;
-  frameOverlay: FrameOverlayId;
-  onSelectFrameOverlay: (id: FrameOverlayId) => void;
-  bakePoseOverlay: boolean;
-  onToggleBakePoseOverlay: () => void;
+  frameConfig: FrameCustomizationState;
   slotCount: number;
   splitMode: SplitMode;
 }
 
-export function FrameControls({
-  frameId,
-  onSelectFrame,
-  frameOverlay,
-  onSelectFrameOverlay,
-  bakePoseOverlay,
-  onToggleBakePoseOverlay,
-  slotCount,
-  splitMode,
-}: FrameControlsProps) {
+export function FrameControls({ frameConfig, slotCount, splitMode }: FrameControlsProps) {
+  const {
+    frameId, selectPresetFrame, paperBackground, setPaperBackground,
+    frameOverlay, setFrameOverlay, bakePoseOverlay, toggleBakePoseOverlay,
+    poseCustomization, setCutPose, applyPosePack, shufflePoses, toggleIdeaCard,
+    uploadPaperImage, clearPaperImage, uploadPoseRefImage, clearPoseRefImage,
+  } = frameConfig;
+
   const visibleOverlays = getFrameOverlaysForMode(splitMode);
-  const activeOverlay =
-    visibleOverlays.find((o) => o.id === frameOverlay) ?? visibleOverlays[0]!;
+  const activeOverlay = visibleOverlays.find((o) => o.id === frameOverlay) ?? visibleOverlays[0]!;
   const isGuideOverlay =
     (splitMode === 'half' && frameOverlay === 'poses') ||
     (splitMode === 'full' && frameOverlay === 'solo-guides');
-  const activeGuideList = splitMode === 'half' ? CUT_POSES : SOLO_GUIDES;
 
   return (
     <div className="space-y-3">
-      <div>
-        <p className="mb-1.5 text-xs font-semibold" style={{ color: 'var(--hb-muted)' }}>
-          Paper Color
-        </p>
-        <div className="grid grid-cols-2 gap-2">
-          {FRAME_PRESETS.map((preset) => {
-            const active = preset.id === frameId;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelectFrame(preset.id)}
-                className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3 text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
-                  borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
-                  color: active ? 'var(--hb-surface)' : 'var(--hb-ink)',
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-4 w-4 shrink-0 rounded-sm border"
-                  style={{ backgroundColor: preset.bgColor, borderColor: preset.borderColor }}
-                />
-                <span className="truncate">{preset.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <PaperControls
+        frameId={frameId}
+        onSelectPresetFrame={selectPresetFrame}
+        paperBackground={paperBackground}
+        onChangePaperBackground={setPaperBackground}
+        onUploadPaperImage={uploadPaperImage}
+        onClearPaperImage={clearPaperImage}
+      />
 
       <div>
         <p className="mb-1.5 text-xs font-semibold" style={{ color: 'var(--hb-muted)' }}>
@@ -81,7 +47,7 @@ export function FrameControls({
                 key={preset.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => onSelectFrameOverlay(preset.id)}
+                onClick={() => setFrameOverlay(preset.id)}
                 className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border px-3 text-xs font-semibold transition-colors"
                 style={{
                   backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
@@ -100,37 +66,19 @@ export function FrameControls({
       </div>
 
       {isGuideOverlay && (
-        <div
-          className="space-y-2 rounded-xl border p-3"
-          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
-        >
-          <button
-            type="button"
-            aria-pressed={bakePoseOverlay}
-            onClick={onToggleBakePoseOverlay}
-            className="flex h-10 w-full items-center justify-between whitespace-nowrap shrink-0 rounded-lg border px-3 text-xs font-semibold"
-            style={{
-              backgroundColor: 'var(--hb-surface)',
-              borderColor: 'var(--hb-border)',
-              color: 'var(--hb-ink)',
-            }}
-          >
-            <span>{splitMode === 'half' ? 'Pose Line Art' : 'Guide Overlay'}</span>
-            <span className="font-mono-tabular">{bakePoseOverlay ? 'On Strip' : 'Guide Only'}</span>
-          </button>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            {activeGuideList.slice(0, slotCount).map((pose, idx) => (
-              <div
-                key={pose.id}
-                className="font-mono-tabular rounded-md border px-2 py-1 text-[11px]"
-                style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-muted)' }}
-              >
-                {String(idx + 1).padStart(2, '0')} {pose.label}
-              </div>
-            ))}
-          </div>
-        </div>
+        <PosePackControls
+          splitMode={splitMode}
+          slotCount={slotCount}
+          bakePoseOverlay={bakePoseOverlay}
+          onToggleBakePoseOverlay={toggleBakePoseOverlay}
+          poseCustomization={poseCustomization}
+          onSetCutPose={(cutIdx, poseId) => setCutPose(splitMode, cutIdx, poseId)}
+          onApplyPosePack={(ids) => applyPosePack(splitMode, ids)}
+          onShufflePoses={() => shufflePoses(splitMode)}
+          onToggleIdeaCard={toggleIdeaCard}
+          onUploadPoseRefImage={uploadPoseRefImage}
+          onClearPoseRefImage={clearPoseRefImage}
+        />
       )}
     </div>
   );

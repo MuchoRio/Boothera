@@ -15,6 +15,7 @@ import { HalfModeBar } from './HalfModeBar';
 import { ViewfinderFooter } from './ViewfinderFooter';
 import { ViewfinderGuides } from './ViewfinderGuides';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
+import { ViewfinderPoseCard } from './ViewfinderPoseCard';
 import { ViewfinderPrintWindow } from './ViewfinderPrintWindow';
 import { ViewfinderToolbar } from './ViewfinderToolbar';
 
@@ -39,6 +40,12 @@ interface CameraViewfinderProps {
   ghostFlip: boolean;
   onToggleGhostFlip: () => void;
   frameOverlay: FrameOverlayId;
+  customPoseIds: ReadonlyArray<string>;
+  showIdeaCard: boolean;
+  customRefImageUrl: string | null;
+  onCycleCutPose: (cutIndex: number, delta: 1 | -1) => void;
+  onToggleIdeaCard: () => void;
+  onClearPoseRefImage: () => void;
   filter: FilterPreset;
   effects: EffectOptions;
   timerSeconds: TimerSeconds;
@@ -63,7 +70,9 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
     videoRef, cameraStatus, cameraError, devices, selectedDeviceId, onStartCamera,
     mirror, onToggleMirror, splitMode, captureSide, onChangeCaptureSide,
     showSplitLine, onToggleSplitLine, ghostOverlay, onToggleGhostOverlay,
-    ghostOpacity, onChangeGhostOpacity, ghostFlip, onToggleGhostFlip, frameOverlay, filter, effects,
+    ghostOpacity, onChangeGhostOpacity, ghostFlip, onToggleGhostFlip, frameOverlay,
+    customPoseIds, showIdeaCard, customRefImageUrl, onCycleCutPose, onToggleIdeaCard, onClearPoseRefImage,
+    filter, effects,
     timerSeconds, onChangeTimer, activeCountdown, activeSlotIndex, nextTargetIndex,
     shots, totalSlots, isCapturing, flashActive, layoutAspect, layoutShortLabel,
     onStartCapture, onCancelCapture, onUploadFiles,
@@ -213,6 +222,18 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
               frameOverlay={frameOverlay}
               cutIndex={cutIndex}
               activeSide={activeHalfSide}
+              customPoseIds={customPoseIds}
+            />
+            <ViewfinderPoseCard
+              splitMode={splitMode}
+              cutIndex={cutIndex}
+              customPoseIds={customPoseIds}
+              showIdeaCard={showIdeaCard}
+              isGuideActive={frameOverlay === 'poses' || frameOverlay === 'solo-guides'}
+              customRefImageUrl={customRefImageUrl}
+              onCyclePose={(delta) => onCycleCutPose(cutIndex, delta)}
+              onToggleCard={onToggleIdeaCard}
+              onClearCustomRef={onClearPoseRefImage}
             />
           </>
         )}
