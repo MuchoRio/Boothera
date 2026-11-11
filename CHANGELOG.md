@@ -4,6 +4,14 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-12-03
+
+### Added
+- **3 New Cut Styles (`Stamp Perf`, `Washi Tape`, `Retro VHS`)**: Expanded frame overlays to 10 studio styles compatible with both `Solo Frame` and `Split L | R`.
+- **Per-Cut Custom Pose Picker & Preset Packs**: Expanded `Couple Poses` to 12 options (including `Serious vs Blep`, `Shy vs Smug`, `Grumpy vs Prop Hat`, `Jealous vs Snacking`, `Finger Gun`, `Crown & Halo`) and `Solo Guides` to 10 options, with per-cut dropdown selection (`CUT 01..06`), pack presets, and `Shuffle`.
+- **Floating Viewfinder Pose Idea Card (`ViewfinderPoseCard`)**: Non-printed top-right studio card displaying custom vector character mood illustrations and `L/R` or `Solo` prompts per cut, quick `< / >` pose cycling, and user-uploaded reference sample photo support.
+- **Custom Paper Color, 6 Studio Patterns & Image Import**: Added custom solid color picker with automatic WCAG AA footer ink contrast, 6 Canvas patterns (`Polka Dot`, `Gingham`, `Checker`, `Pin Stripes`, `Grid`, `Micro Stars`), custom image upload (`Cover` / `Tile`), and footer readability pills.
+
 ## [0.11.0] - 2026-12-03
 
 ### Fixed
