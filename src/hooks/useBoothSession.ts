@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { sanitizeFrameOverlayForMode } from '../config/frameOverlays';
 import {
   DEFAULT_CAPTION,
   getFilterPreset,
-  getFramePreset,
   getLayoutPreset,
 } from '../config/presets';
 import { captureVideoFrame, loadImageFileAsShot } from '../engine/captureFrame';
@@ -22,12 +20,11 @@ import type {
   CapturedShot,
   EffectOptions,
   FilterId,
-  FrameId,
-  FrameOverlayId,
   LayoutId,
   SplitMode,
   TimerSeconds,
 } from '../types/booth';
+import { useFrameCustomization } from './useFrameCustomization';
 import { useShotSlots } from './useShotSlots';
 import { useStickerState } from './useStickerState';
 
@@ -43,9 +40,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
   const [ghostFlip, setGhostFlip] = useState<boolean>(true);
 
   const [filterId, setFilterId] = useState<FilterId>('seongsu');
-  const [frameId, setFrameId] = useState<FrameId>('white');
-  const [frameOverlay, setFrameOverlay] = useState<FrameOverlayId>('none');
-  const [bakePoseOverlay, setBakePoseOverlay] = useState<boolean>(false);
+  const frameConfig = useFrameCustomization();
   const [effects, setEffects] = useState<EffectOptions>({
     vignette: false,
     grainLevel: 'off',
@@ -62,7 +57,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
 
   const layout = useMemo(() => getLayoutPreset(layoutId), [layoutId]);
   const filter = useMemo(() => getFilterPreset(filterId), [filterId]);
-  const frame = useMemo(() => getFramePreset(frameId), [frameId]);
+  const cutPoseIds = splitMode === 'half' ? frameConfig.poseCustomization.couplePoses : frameConfig.poseCustomization.soloGuides;
   const totalSlots = useMemo(() => getTotalSlotCount(layout, splitMode), [layout, splitMode]);
   const slotAspect = useMemo(() => getSlotAspect(layout, splitMode), [layout, splitMode]);
 
@@ -108,11 +103,11 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
       const nextPreset = getLayoutPreset(nextLayoutId);
       setLayoutIdState(nextLayoutId);
       setSplitModeState(nextSplitMode);
-      setFrameOverlay((prev) => sanitizeFrameOverlayForMode(prev, nextSplitMode));
+      frameConfig.sanitizeOverlayForMode(nextSplitMode);
       slotState.resizeForMode(getTotalSlotCount(nextPreset, nextSplitMode));
       setStatusNotice(null);
     },
-    [slotState],
+    [frameConfig, slotState],
   );
 
   const setLayoutId = useCallback(
@@ -246,8 +241,18 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
     setStatusNotice(null);
     try {
       const { blob, filename } = await exportStripPng(slotState.shots, {
-        layout, splitMode, filter, frame, frameOverlay, bakePoseOverlay,
-        effects, stickers: stickerState.stickers, caption, showDateStamp,
+        layout,
+        splitMode,
+        filter,
+        frame: frameConfig.resolvedFrame,
+        paperBackground: frameConfig.paperBackground,
+        frameOverlay: frameConfig.frameOverlay,
+        cutPoseIds,
+        bakePoseOverlay: frameConfig.bakePoseOverlay,
+        effects,
+        stickers: stickerState.stickers,
+        caption,
+        showDateStamp,
       });
       triggerBlobDownload(blob, filename);
       setStatusNotice(`Saved ${filename}`);
@@ -257,15 +262,15 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
       if (mountedRef.current) setIsExporting(false);
     }
   }, [
-    bakePoseOverlay, caption, effects, filledCount, filter, frame,
-    frameOverlay, isExporting, layout, showDateStamp, slotState.shots, splitMode, stickerState.stickers,
+    caption, cutPoseIds, effects, filledCount, filter, frameConfig.bakePoseOverlay,
+    frameConfig.frameOverlay, frameConfig.paperBackground, frameConfig.resolvedFrame,
+    isExporting, layout, showDateStamp, slotState.shots, splitMode, stickerState.stickers,
   ]);
 
   return {
     layoutId, setLayoutId, layout, splitMode, setSplitMode, captureSide, setCaptureSide,
     showSplitLine, setShowSplitLine, ghostOverlay, setGhostOverlay, ghostOpacity, setGhostOpacity, ghostFlip, setGhostFlip,
-    filterId, setFilterId, filter, frameId, setFrameId, frame, frameOverlay, setFrameOverlay,
-    bakePoseOverlay, setBakePoseOverlay, effects, setEffects, timerSeconds, setTimerSeconds,
+    filterId, setFilterId, filter, frameConfig, cutPoseIds, effects, setEffects, timerSeconds, setTimerSeconds,
     mirror, setMirror, soundEnabled, setSoundEnabled, showDateStamp, setShowDateStamp,
     caption, setCaption, totalSlots, filledCount, nextTargetIndex, targetPlan,
     shots: slotState.shots, canUndo: slotState.canUndo, swapCut: slotState.swapCut,
