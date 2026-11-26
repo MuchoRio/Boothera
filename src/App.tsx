@@ -17,8 +17,21 @@ export function App() {
   const [hasEnteredBooth, setHasEnteredBooth] = useState(false);
 
   const effectiveLayout = useMemo(
-    () => resolveEffectiveLayout(session.layout, session.effects.printWindow, session.splitMode),
-    [session.effects.printWindow, session.layout, session.splitMode],
+    () =>
+      resolveEffectiveLayout(
+        session.layout,
+        session.effects.printWindow,
+        session.splitMode,
+        session.frameConfig.paperBackground,
+        session.frameConfig.frameId,
+      ),
+    [
+      session.effects.printWindow,
+      session.frameConfig.frameId,
+      session.frameConfig.paperBackground,
+      session.layout,
+      session.splitMode,
+    ],
   );
   const cutGeometry = useMemo(
     () => computeStripGeometry(effectiveLayout, 1, session.splitMode),

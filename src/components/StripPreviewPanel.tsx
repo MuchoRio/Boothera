@@ -65,10 +65,12 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   const [justDelivered, setJustDelivered] = useState(false);
 
   const effectiveLayout = useMemo(
-    () => resolveEffectiveLayout(layout, effects.printWindow, splitMode),
-    [effects.printWindow, layout, splitMode],
+    () => resolveEffectiveLayout(layout, effects.printWindow, splitMode, paperBackground, frame.id),
+    [effects.printWindow, frame.id, layout, paperBackground, splitMode],
   );
   const geometry = useMemo(() => computeStripGeometry(effectiveLayout, 1, splitMode), [effectiveLayout, splitMode]);
+  const maxPreviewHeight = layout.id === '6cut' ? 340 : 420;
+  const maxPreviewWidth = Math.max(120, Math.round((maxPreviewHeight * geometry.width) / Math.max(1, geometry.height)));
 
   const triggerDelivery = () => {
     if (deliveryTimerRef.current !== null) {
@@ -204,10 +206,15 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`h-auto w-auto max-w-full rounded-[2px] shadow-md ${
+          className={`block rounded-[2px] shadow-md ${
             stickers.length > 0 || effects.printWindow.enabled ? 'touch-none cursor-grab active:cursor-grabbing' : ''
           }`}
-          style={{ maxHeight: layout.id === '6cut' ? '340px' : '420px' }}
+          style={{
+            width: '100%',
+            maxWidth: `min(100%, ${maxPreviewWidth}px)`,
+            height: 'auto',
+            aspectRatio: `${geometry.width} / ${geometry.height}`,
+          }}
         />
       </DispenserChute>
 

@@ -39,7 +39,7 @@ export function DispenserChute({ isDelivering, children }: DispenserChuteProps) 
       <div className="flex min-h-[210px] items-start justify-center overflow-hidden rounded-lg bg-[#161514] px-3 pt-2 pb-5">
         <div
           data-delivering={isDelivering ? 'true' : 'false'}
-          className={`flex w-full justify-center ${isDelivering ? 'hb-strip-deliver' : ''}`}
+          className={`flex w-full items-center justify-center ${isDelivering ? 'hb-strip-deliver' : ''}`}
         >
           {children}
         </div>
