@@ -1,12 +1,47 @@
+import { isOneCutFramed } from '../config/effectTargets';
 import { DEFAULT_CAPTION, MAX_CAPTION_LENGTH } from '../config/presets';
 import type {
+  FrameId,
   LayoutId,
   LayoutPreset,
+  PaperBackgroundConfig,
+  PrintWindowConfig,
   SplitMode,
   StripCutGroup,
   StripGeometry,
   StripSlotRect,
 } from '../types/booth';
+
+export function resolveEffectiveLayout(
+  layout: LayoutPreset,
+  printWindow: PrintWindowConfig,
+  splitMode: SplitMode,
+  paperBackground?: PaperBackgroundConfig,
+  frameId?: FrameId,
+): LayoutPreset {
+  const oneCutFramed = layout.id === '1cut' && isOneCutFramed(paperBackground, frameId);
+  if (printWindow.enabled && printWindow.outputMode === 'box-only' && splitMode === 'full') {
+    const safeW = Number.isFinite(printWindow.widthPct) ? printWindow.widthPct || 0.36 : 0.36;
+    const safeH = Number.isFinite(printWindow.heightPct) ? printWindow.heightPct || 0.80 : 0.80;
+    const wPct = Math.min(0.56, Math.max(0.28, safeW));
+    const hPct = Math.min(0.90, Math.max(0.62, safeH));
+    const isSingle = layout.id === '1cut';
+    return {
+      ...layout,
+      baseWidth: isSingle ? 540 : layout.columns === 1 ? 340 : 620,
+      paddingX: isSingle ? (oneCutFramed ? 28 : 0) : layout.columns === 1 ? 22 : 28,
+      paddingTop: isSingle ? (oneCutFramed ? 28 : 0) : 22,
+      gap: isSingle ? 0 : 14,
+      footerHeight: isSingle ? (oneCutFramed ? 72 : 0) : 72,
+      slotRadius: isSingle ? (oneCutFramed ? 8 : 0) : layout.slotRadius,
+      slotAspect: (layout.slotAspect * wPct) / hPct,
+    };
+  }
+  if (oneCutFramed) {
+    return { ...layout, paddingX: 38, paddingTop: 38, footerHeight: 82, slotRadius: 8 };
+  }
+  return layout;
+}
 
 export interface CropRect {
   sx: number;

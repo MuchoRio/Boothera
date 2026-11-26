@@ -38,6 +38,8 @@ export type FrameId = 'white' | 'obsidian' | 'cream' | 'blush' | 'sky' | 'matcha
 
 export type PaperPatternId = 'polka' | 'gingham' | 'checker' | 'stripes' | 'grid' | 'stars';
 
+export type EffectTargetSide = 'both' | 'left' | 'right';
+
 export interface PaperBackgroundConfig {
   mode: 'preset' | 'custom-color' | 'pattern' | 'image';
   customColor: string;
@@ -45,6 +47,7 @@ export interface PaperBackgroundConfig {
   patternColor: string;
   imageDataUrl: string | null;
   imageFit: 'cover' | 'tile';
+  framed1Cut?: boolean;
 }
 
 export interface PoseCustomization {
@@ -91,6 +94,8 @@ export interface PrintWindowConfig {
   noteOffsetX: number;
   noteOffsetY: number;
   staggeredNote: boolean;
+  targetSide?: EffectTargetSide;
+  targetCuts?: number[] | null;
 }
 
 export type MoodLightPresetId = 'red-flash' | 'infrared' | 'sunset' | 'midnight';
@@ -102,6 +107,8 @@ export interface MoodLightConfig {
   preset: MoodLightPresetId;
   spot: MoodLightSpotId;
   intensity: number;
+  targetSide?: EffectTargetSide;
+  targetCuts?: number[] | null;
 }
 
 export interface EffectOptions {

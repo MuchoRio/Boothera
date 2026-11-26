@@ -1,14 +1,14 @@
-import { type CropRect, computeCoverCropRect } from '../engine/layoutMath';
+import { type CropRect, computeCoverCropRect, resolveEffectiveLayout } from '../engine/layoutMath';
 import type {
-  LayoutPreset,
   PrintWindowAlign,
   PrintWindowConfig,
   PrintWindowFontId,
   PrintWindowOutputMode,
   PrintWindowTone,
-  SplitMode,
   StripGeometry,
 } from '../types/booth';
+
+export { resolveEffectiveLayout };
 
 export interface PrintWindowToneSpec {
   id: PrintWindowTone;
@@ -187,28 +187,6 @@ export function computePrintWindowRect(
 
   const fontSize = Math.round(Math.max(12, Math.min(cutW * 0.048, cutH * 0.088)) * fontSpec.sizeScale);
   return { x, y, width, height, noteSide, noteX, noteMaxWidth, noteStartY, fontSize, lineHeight: fontSize * 1.38 };
-}
-
-export function resolveEffectiveLayout(
-  layout: LayoutPreset,
-  printWindow: PrintWindowConfig,
-  splitMode: SplitMode,
-): LayoutPreset {
-  if (!printWindow.enabled || printWindow.outputMode !== 'box-only' || splitMode !== 'full') {
-    return layout;
-  }
-  const wPct = clampPrintOffset(printWindow.widthPct || 0.36, 0.28, 0.56);
-  const hPct = clampPrintOffset(printWindow.heightPct || 0.80, 0.62, 0.90);
-  const isSingle = layout.id === '1cut';
-  return {
-    ...layout,
-    baseWidth: isSingle ? 540 : layout.columns === 1 ? 340 : 620,
-    paddingX: isSingle ? 0 : layout.columns === 1 ? 22 : 28,
-    paddingTop: isSingle ? 0 : 22,
-    gap: isSingle ? 0 : 14,
-    footerHeight: isSingle ? 0 : 72,
-    slotAspect: (layout.slotAspect * wPct) / hPct,
-  };
 }
 
 export function computeBoxCropFromSource(
