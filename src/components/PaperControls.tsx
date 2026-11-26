@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
+import { isOneCutFramed } from '../config/effectTargets';
 import { PAPER_PATTERN_PRESETS, isValidHexColor } from '../config/paperPatterns';
 import { FRAME_PRESETS } from '../config/presets';
-import type { FrameId, PaperBackgroundConfig, PaperPatternId } from '../types/booth';
+import type { FrameId, LayoutId, PaperBackgroundConfig, PaperPatternId } from '../types/booth';
 
 interface PaperControlsProps {
+  layoutId: LayoutId;
   frameId: FrameId;
   onSelectPresetFrame: (id: FrameId) => void;
   paperBackground: PaperBackgroundConfig;
@@ -16,6 +18,7 @@ interface PaperControlsProps {
 type PaperTab = 'presets' | 'pattern' | 'import';
 
 export function PaperControls({
+  layoutId,
   frameId,
   onSelectPresetFrame,
   paperBackground,
@@ -31,9 +34,10 @@ export function PaperControls({
         ? 'pattern'
         : 'presets';
   const [tab, setTab] = useState<PaperTab>(initialTab);
+  const oneCutFramed = isOneCutFramed(paperBackground, frameId);
 
   const selectPattern = (patternId: PaperPatternId) => {
-    onChangePaperBackground((prev) => ({ ...prev, mode: 'pattern', patternId }));
+    onChangePaperBackground((prev) => ({ ...prev, mode: 'pattern', patternId, framed1Cut: undefined }));
   };
 
   return (
@@ -117,6 +121,7 @@ export function PaperControls({
                     ...prev,
                     mode: prev.mode === 'pattern' ? 'pattern' : 'custom-color',
                     customColor: e.target.value.toUpperCase(),
+                    framed1Cut: undefined,
                   }))
                 }
                 className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0.5"
@@ -132,7 +137,7 @@ export function PaperControls({
             <button
               type="button"
               aria-pressed={paperBackground.mode === 'custom-color'}
-              onClick={() => onChangePaperBackground((prev) => ({ ...prev, mode: 'custom-color' }))}
+              onClick={() => onChangePaperBackground((prev) => ({ ...prev, mode: 'custom-color', framed1Cut: undefined }))}
               className="h-9 shrink-0 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold"
               style={{
                 backgroundColor: paperBackground.mode === 'custom-color' ? 'var(--hb-ink)' : 'var(--hb-surface)',
@@ -257,6 +262,19 @@ export function PaperControls({
             </>
           )}
         </div>
+      )}
+
+      {layoutId === '1cut' && (
+        <button
+          type="button"
+          aria-pressed={oneCutFramed}
+          onClick={() => onChangePaperBackground((prev) => ({ ...prev, framed1Cut: !oneCutFramed }))}
+          className="mt-2 flex h-9 w-full items-center justify-between rounded-lg border px-3 text-[11px] font-semibold"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+        >
+          <span>1-Cut Frame Border</span>
+          <span className="font-mono-tabular">{oneCutFramed ? 'Paper Frame' : 'Full Bleed'}</span>
+        </button>
       )}
     </div>
   );

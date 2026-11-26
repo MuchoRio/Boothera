@@ -1,3 +1,4 @@
+import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import {
   DEFAULT_PRINT_WINDOW,
   MAX_PRINT_NOTE_LENGTH,
@@ -133,6 +134,7 @@ export function drawPrintWindowOnCut(
       const slot = slots[slotIdx];
       const img = loadedImages[slotIdx];
       if (!slot || !img || !shots[slotIdx] || img.naturalWidth <= 0 || img.naturalHeight <= 0) continue;
+      if (!shouldApplyEffectToSlot(config.targetSide, config.targetCuts, slot.side, cut.cutIndex)) continue;
 
       const box = computePrintWindowRect(slot.x, slot.y, slot.width, slot.height, config, true);
       if (!firstFilled) firstFilled = { slot, box };
@@ -233,13 +235,19 @@ export function drawBoxOnlyPrintCut(
     ctx.clip();
 
     if (img && shots[slotIdx] && img.naturalWidth > 0 && img.naturalHeight > 0) {
-      if (!firstFilledSlot) firstFilledSlot = slot;
-      const srcAspect = slot.side === 'full' ? sourceLayoutAspect : sourceLayoutAspect / 2;
-      const crop = computeBoxCropFromSource(img.naturalWidth, img.naturalHeight, srcAspect, slot.width / slot.height, config, slot.side !== 'full');
-      ctx.filter = spec.insetFilter;
-      ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, slot.x, slot.y, slot.width, slot.height);
-      ctx.filter = 'none';
-      if (isSplitCut) drawPrintFinishEdges(ctx, slot.x, slot.y, slot.width, slot.height, spec, scale, seed + slotIdx);
+      const slotTargeted = shouldApplyEffectToSlot(config.targetSide, config.targetCuts, slot.side, cut.cutIndex);
+      if (isSplitCut && !slotTargeted) {
+        const normalCrop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, slot.width / slot.height);
+        ctx.drawImage(img, normalCrop.sx, normalCrop.sy, normalCrop.sw, normalCrop.sh, slot.x, slot.y, slot.width, slot.height);
+      } else {
+        if (!firstFilledSlot) firstFilledSlot = slot;
+        const srcAspect = slot.side === 'full' ? sourceLayoutAspect : sourceLayoutAspect / 2;
+        const crop = computeBoxCropFromSource(img.naturalWidth, img.naturalHeight, srcAspect, slot.width / slot.height, config, slot.side !== 'full');
+        ctx.filter = spec.insetFilter;
+        ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, slot.x, slot.y, slot.width, slot.height);
+        ctx.filter = 'none';
+        if (isSplitCut) drawPrintFinishEdges(ctx, slot.x, slot.y, slot.width, slot.height, spec, scale, seed + slotIdx);
+      }
     } else {
       ctx.fillStyle = frame.slotBgColor;
       ctx.fillRect(slot.x, slot.y, slot.width, slot.height);

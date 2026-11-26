@@ -1,16 +1,17 @@
 import { getFrameOverlaysForMode } from '../config/frameOverlays';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
-import type { SplitMode } from '../types/booth';
+import type { LayoutId, SplitMode } from '../types/booth';
 import { PaperControls } from './PaperControls';
 import { PosePackControls } from './PosePackControls';
 
 interface FrameControlsProps {
   frameConfig: FrameCustomizationState;
+  layoutId: LayoutId;
   slotCount: number;
   splitMode: SplitMode;
 }
 
-export function FrameControls({ frameConfig, slotCount, splitMode }: FrameControlsProps) {
+export function FrameControls({ frameConfig, layoutId, slotCount, splitMode }: FrameControlsProps) {
   const {
     frameId, selectPresetFrame, paperBackground, setPaperBackground,
     frameOverlay, setFrameOverlay, bakePoseOverlay, toggleBakePoseOverlay,
@@ -27,6 +28,7 @@ export function FrameControls({ frameConfig, slotCount, splitMode }: FrameContro
   return (
     <div className="space-y-3">
       <PaperControls
+        layoutId={layoutId}
         frameId={frameId}
         onSelectPresetFrame={selectPresetFrame}
         paperBackground={paperBackground}

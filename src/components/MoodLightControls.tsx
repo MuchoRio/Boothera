@@ -1,12 +1,15 @@
 import { MOOD_LIGHT_PRESETS, MOOD_LIGHT_SPOTS } from '../engine/moodLightRenderer';
-import type { MoodLightConfig } from '../types/booth';
+import type { MoodLightConfig, SplitMode } from '../types/booth';
+import { EffectTargetControls } from './EffectTargetControls';
 
 interface MoodLightControlsProps {
   config: MoodLightConfig;
   onChange: (next: MoodLightConfig) => void;
+  splitMode: SplitMode;
+  slotCount: number;
 }
 
-export function MoodLightControls({ config, onChange }: MoodLightControlsProps) {
+export function MoodLightControls({ config, onChange, splitMode, slotCount }: MoodLightControlsProps) {
   return (
     <div
       className="space-y-2.5 rounded-xl border p-3"
@@ -102,6 +105,15 @@ export function MoodLightControls({ config, onChange }: MoodLightControlsProps) 
               className="w-36 sm:w-44"
             />
           </label>
+
+          <EffectTargetControls
+            splitMode={splitMode}
+            slotCount={slotCount}
+            targetSide={config.targetSide}
+            targetCuts={config.targetCuts}
+            onChangeSide={(targetSide) => onChange({ ...config, targetSide })}
+            onChangeCuts={(targetCuts) => onChange({ ...config, targetCuts })}
+          />
         </div>
       )}
     </div>

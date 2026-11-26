@@ -162,6 +162,7 @@ export function StudioControls(props: StudioControlsProps) {
           effects={effects}
           onChangeEffects={onChangeEffects}
           layoutId={layoutId}
+          slotCount={slotCount}
           splitMode={splitMode}
           onUseWideSingle={() => {
             onSelectLayout('1cut');
@@ -173,6 +174,7 @@ export function StudioControls(props: StudioControlsProps) {
       {activeTab === 'frame' && (
         <FrameControls
           frameConfig={frameConfig}
+          layoutId={layoutId}
           slotCount={slotCount}
           splitMode={splitMode}
         />

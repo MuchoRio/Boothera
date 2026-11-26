@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
 import type {
   CameraStatus,
@@ -88,9 +89,14 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
       ? `CUT ${String(cutNum).padStart(2, '0')}${activeHalfSide === 'left' ? 'L' : 'R'}`
       : `FRAME ${String(cutNum).padStart(2, '0')} / ${String(totalSlots).padStart(2, '0')}`;
 
+  const partnerSide: 'left' | 'right' = activeHalfSide === 'left' ? 'right' : 'left';
   const partnerIndex = activeHalfSide === 'left' ? focusSlot + 1 : focusSlot - 1;
   const partnerShot = splitMode === 'half' && partnerIndex >= 0 ? (shots[partnerIndex] ?? null) : null;
   const partnerLabel = `${String(cutNum).padStart(2, '0')}${activeHalfSide === 'left' ? 'R' : 'L'}`;
+  const showActiveMood = shouldApplyEffectToSlot(effects.moodLight.targetSide, effects.moodLight.targetCuts, splitMode === 'half' ? activeHalfSide : 'full', cutIndex);
+  const showActivePrint = shouldApplyEffectToSlot(effects.printWindow.targetSide, effects.printWindow.targetCuts, splitMode === 'half' ? activeHalfSide : 'full', cutIndex);
+  const showPartnerMood = shouldApplyEffectToSlot(effects.moodLight.targetSide, effects.moodLight.targetCuts, partnerSide, cutIndex);
+  const showPartnerPrint = shouldApplyEffectToSlot(effects.printWindow.targetSide, effects.printWindow.targetCuts, partnerSide, cutIndex);
 
   const shutterLabel =
     splitMode === 'half' && captureSide !== 'all'
@@ -169,8 +175,10 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
           )}
           {splitMode === 'half' && isCameraReady && (
             <>
-              <ViewfinderMoodLight moodLight={effects.moodLight} />
-              <ViewfinderPrintWindow printWindow={effects.printWindow} isHalfSlot showNote={activeHalfSide === 'left' || !partnerShot} />
+              {showActiveMood && <ViewfinderMoodLight moodLight={effects.moodLight} />}
+              {showActivePrint && (
+                <ViewfinderPrintWindow printWindow={effects.printWindow} isHalfSlot showNote={activeHalfSide === 'left' || !partnerShot} />
+              )}
             </>
           )}
         </div>
@@ -188,8 +196,10 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
                   className="h-full w-full object-cover"
                   style={{ filter: filter.cssFilter }}
                 />
-                <ViewfinderMoodLight moodLight={effects.moodLight} />
-                <ViewfinderPrintWindow printWindow={effects.printWindow} isHalfSlot showNote={activeHalfSide === 'right'} />
+                {showPartnerMood && <ViewfinderMoodLight moodLight={effects.moodLight} />}
+                {showPartnerPrint && (
+                  <ViewfinderPrintWindow printWindow={effects.printWindow} isHalfSlot showNote={activeHalfSide === 'right'} />
+                )}
               </>
             ) : (
               <div className="px-3 text-center">
@@ -212,8 +222,8 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
           <>
             {splitMode === 'full' && (
               <>
-                <ViewfinderMoodLight moodLight={effects.moodLight} />
-                <ViewfinderPrintWindow printWindow={effects.printWindow} />
+                {showActiveMood && <ViewfinderMoodLight moodLight={effects.moodLight} />}
+                {showActivePrint && <ViewfinderPrintWindow printWindow={effects.printWindow} />}
               </>
             )}
             <ViewfinderGuides

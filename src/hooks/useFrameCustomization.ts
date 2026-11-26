@@ -70,17 +70,17 @@ export function useFrameCustomization(): FrameCustomizationState {
 
   const selectPresetFrame = useCallback((id: FrameId) => {
     setFrameId(id);
-    setPaperBackground((prev) => ({ ...prev, mode: 'preset' }));
+    setPaperBackground((prev) => ({ ...prev, mode: 'preset', framed1Cut: undefined }));
   }, []);
 
   const uploadPaperImage = useCallback((file: File) => {
     readFileAsDataUrl(file, (url) => {
-      setPaperBackground((prev) => ({ ...prev, mode: 'image', imageDataUrl: url }));
+      setPaperBackground((prev) => ({ ...prev, mode: 'image', imageDataUrl: url, framed1Cut: undefined }));
     });
   }, []);
 
   const clearPaperImage = useCallback(() => {
-    setPaperBackground((prev) => ({ ...prev, mode: 'preset', imageDataUrl: null }));
+    setPaperBackground((prev) => ({ ...prev, mode: 'preset', imageDataUrl: null, framed1Cut: undefined }));
   }, []);
 
   const setCutPose = useCallback((splitMode: SplitMode, cutIndex: number, poseId: string) => {

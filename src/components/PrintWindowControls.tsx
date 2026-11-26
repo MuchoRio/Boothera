@@ -8,11 +8,13 @@ import {
   PRINT_WINDOW_TONES,
 } from '../config/printWindowConfig';
 import type { LayoutId, PrintWindowConfig, SplitMode } from '../types/booth';
+import { EffectTargetControls } from './EffectTargetControls';
 
 interface PrintWindowControlsProps {
   config: PrintWindowConfig;
   onChange: (next: PrintWindowConfig) => void;
   layoutId: LayoutId;
+  slotCount: number;
   splitMode: SplitMode;
   onUseWideSingle: () => void;
 }
@@ -21,6 +23,7 @@ export function PrintWindowControls({
   config,
   onChange,
   layoutId,
+  slotCount,
   splitMode,
   onUseWideSingle,
 }: PrintWindowControlsProps) {
@@ -275,6 +278,15 @@ export function PrintWindowControls({
               Drag the inset box or handwritten note directly on the strip preview to adjust placement.
             </p>
           </div>
+
+          <EffectTargetControls
+            splitMode={splitMode}
+            slotCount={slotCount}
+            targetSide={config.targetSide}
+            targetCuts={config.targetCuts}
+            onChangeSide={(targetSide) => onChange({ ...config, targetSide })}
+            onChangeCuts={(targetCuts) => onChange({ ...config, targetCuts })}
+          />
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import { getCutShapeForIndex } from '../config/frameOverlays';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import type { CapturedShot, MoodLightConfig, SplitMode, StripCutGroup, StripRenderOptions, StripSlotRect } from '../types/booth';
@@ -66,11 +67,16 @@ function applyMoodLightForCut(
   if (splitMode === 'half') {
     for (const slotIdx of cut.slotIndices) {
       const slot = slots[slotIdx];
-      if (slot && loadedImages[slotIdx]) drawMoodLightOnCut(ctx, slot, config);
+      if (slot && loadedImages[slotIdx] && shouldApplyEffectToSlot(config.targetSide, config.targetCuts, slot.side, cut.cutIndex)) {
+        drawMoodLightOnCut(ctx, slot, config);
+      }
     }
     return;
   }
-  if (cut.slotIndices.some((idx) => Boolean(loadedImages[idx]))) {
+  if (
+    cut.slotIndices.some((idx) => Boolean(loadedImages[idx])) &&
+    shouldApplyEffectToSlot(config.targetSide, config.targetCuts, 'full', cut.cutIndex)
+  ) {
     drawMoodLightOnCut(ctx, cut, config);
   }
 }
@@ -81,7 +87,13 @@ export async function renderPhotoStrip(
   options: StripRenderOptions,
 ): Promise<void> {
   const scale = options.scale ?? 1;
-  const effectiveLayout = resolveEffectiveLayout(options.layout, options.effects.printWindow, options.splitMode);
+  const effectiveLayout = resolveEffectiveLayout(
+    options.layout,
+    options.effects.printWindow,
+    options.splitMode,
+    options.paperBackground,
+    options.frame.id,
+  );
   const geometry = computeStripGeometry(effectiveLayout, scale, options.splitMode);
 
   if (canvas.width !== geometry.width) canvas.width = geometry.width;
@@ -108,11 +120,12 @@ export async function renderPhotoStrip(
   for (const cut of geometry.cuts) {
     const cutShape = getCutShapeForIndex(cut.cutIndex, options.frameOverlay);
     const allFilled = cut.slotIndices.every((idx) => Boolean(loadedImages[idx]));
-    const hasCutImage = cut.slotIndices.some((idx) => Boolean(loadedImages[idx]));
-    const isBoxOnlyPrint =
-      options.effects.printWindow.enabled &&
-      options.effects.printWindow.outputMode === 'box-only' &&
-      hasCutImage;
+    const pw = options.effects.printWindow;
+    const printTargetsCut = cut.slotIndices.some((idx) => {
+      const s = geometry.slots[idx];
+      return Boolean(s && loadedImages[idx] && shouldApplyEffectToSlot(pw.targetSide, pw.targetCuts, s.side, cut.cutIndex));
+    });
+    const isBoxOnlyPrint = pw.enabled && pw.outputMode === 'box-only' && printTargetsCut;
 
     ctx.save();
     traceCutShapePath(ctx, cut.x, cut.y, cut.width, cut.height, cut.radius, cutShape);
@@ -145,9 +158,8 @@ export async function renderPhotoStrip(
 
         if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
           const crop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, slot.width / slot.height);
-          const outerOverride = options.effects.printWindow.enabled
-            ? getPrintWindowToneSpec(options.effects.printWindow.tone).outerFilter
-            : null;
+          const pwAppliesHere = pw.enabled && shouldApplyEffectToSlot(pw.targetSide, pw.targetCuts, slot.side, cut.cutIndex);
+          const outerOverride = pwAppliesHere ? getPrintWindowToneSpec(pw.tone).outerFilter : null;
           ctx.filter = outerOverride ?? options.filter.cssFilter;
           ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, slot.x, slot.y, slot.width, slot.height);
           ctx.filter = 'none';
@@ -171,7 +183,7 @@ export async function renderPhotoStrip(
       }
 
       applyMoodLightForCut(ctx, cut, geometry.slots, loadedImages, options.splitMode, options.effects.moodLight);
-      if (options.effects.printWindow.enabled && hasCutImage) {
+      if (pw.enabled && printTargetsCut) {
         drawPrintWindowOnCut(
           ctx,
           cut,

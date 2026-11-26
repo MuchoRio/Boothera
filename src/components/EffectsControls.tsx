@@ -9,6 +9,7 @@ interface EffectsControlsProps {
   effects: EffectOptions;
   onChangeEffects: (next: EffectOptions) => void;
   layoutId: LayoutId;
+  slotCount: number;
   splitMode: SplitMode;
   onUseWideSingle: () => void;
 }
@@ -25,6 +26,7 @@ export function EffectsControls({
   effects,
   onChangeEffects,
   layoutId,
+  slotCount,
   splitMode,
   onUseWideSingle,
 }: EffectsControlsProps) {
@@ -33,12 +35,15 @@ export function EffectsControls({
       <MoodLightControls
         config={effects.moodLight}
         onChange={(nextMoodLight) => onChangeEffects({ ...effects, moodLight: nextMoodLight })}
+        splitMode={splitMode}
+        slotCount={slotCount}
       />
 
       <PrintWindowControls
         config={effects.printWindow}
         onChange={(nextPrintWindow) => onChangeEffects({ ...effects, printWindow: nextPrintWindow })}
         layoutId={layoutId}
+        slotCount={slotCount}
         splitMode={splitMode}
         onUseWideSingle={onUseWideSingle}
       />
