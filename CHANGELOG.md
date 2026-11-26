@@ -4,6 +4,15 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - 2026-12-03
+
+### Fixed
+- **`1-Cut` Paper Margins & Patterns Support**: Automatically activates framed studio borders and footer on `1-Cut` whenever any pattern (`Polka Dot`, `Gingham`, etc.), custom color, imported image, or non-white preset is active, paired with a manual `Paper Frame` / `Full Bleed` toggle.
+- **Exact Proportional Dispenser Preview**: Locked `<canvas>` aspect ratio inside `DispenserChute` and `StripPreviewPanel` so `1-Cut` and multi-cut strips never compress or look squished horizontally.
+
+### Added
+- **Independent Side & Cut Effect Targeting (`Both` / `Left (L)` / `Right (R)` + Custom Cuts)**: Both `Mood Light` and `Print Window (Cutout)` now expose `Apply Side` and `Apply Cuts` controls so each half or individual cut can carry different effects simultaneously without forced mirroring.
+
 ## [0.12.0] - 2026-12-03
 
 ### Added
