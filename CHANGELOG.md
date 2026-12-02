@@ -4,6 +4,11 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [0.13.1] - 2026-12-03
+
+### Fixed
+- **12 Distinct Couple Pose Vector Guides (`poseVectors.ts`)**: Replaced shared placeholder circles (`Cheek Lean`, `Serious vs Blep`, `Shy vs Smug`, `Grumpy vs Prop Hat`, `Jealous vs Snacking`) and diagonal slashes (`Side Peace`, `Finger Gun`) with bespoke V-sign hands, finger-gun + dodge shock, upside-down prop cup hat, soft-serve ice cream cone, comic anger vein, shy blush, `:3` smug smirk, crown & halo silhouettes shared 1:1 between live viewfinder and 2x PNG export.
+
 ## [0.13.0] - 2026-12-03
 
 ### Fixed

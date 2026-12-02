@@ -13,6 +13,7 @@ import {
   SOLO_GUIDE_LIBRARY,
   shufflePoseIds,
 } from '../config/poseLibrary';
+import { COUPLE_POSE_VECTORS } from '../config/poseVectors';
 
 describe('frameOverlays', () => {
   it('defines 10 unique overlay presets and filters cleanly per Solo Frame vs Split L|R mode', () => {
@@ -53,6 +54,15 @@ describe('frameOverlays', () => {
     const shuffled = shufflePoseIds(COUPLE_POSE_LIBRARY, 6);
     expect(shuffled).toHaveLength(6);
     expect(new Set(shuffled).size).toBe(6);
+
+    const vectorSignatures = COUPLE_POSE_LIBRARY.map((pose) => {
+      const vec = COUPLE_POSE_VECTORS[pose.id];
+      expect(vec).toBeDefined();
+      expect(vec!.leftPaths.length).toBeGreaterThan(0);
+      expect(vec!.rightPaths.length).toBeGreaterThan(0);
+      return JSON.stringify([vec!.leftPaths, vec!.rightPaths]);
+    });
+    expect(new Set(vectorSignatures).size).toBe(12);
   });
 
   it('cycles through distinct couple pose, solo guide, shape, and film leak variations per cut', () => {
