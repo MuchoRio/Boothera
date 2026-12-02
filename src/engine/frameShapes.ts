@@ -3,6 +3,7 @@ import {
   getPoseForCut,
   getSoloGuideForCut,
 } from '../config/frameOverlays';
+import { getCouplePoseVector } from '../config/poseVectors';
 import type { CutShapeId, StripCutGroup } from '../types/booth';
 
 export function traceCutShapePath(
@@ -233,52 +234,26 @@ export function drawPoseOverlayOnCanvas(
   customIds?: ReadonlyArray<string>,
 ): void {
   const pose = getPoseForCut(cutIndex, customIds);
-  const cx = cut.x + cut.width / 2;
-  const cy = cut.y + cut.height / 2;
-  const s = Math.min(cut.width, cut.height) * 0.24;
+  const vector = getCouplePoseVector(pose.id);
+  const s = Math.min(cut.width / 400, cut.height / 300);
+  const offsetX = cut.x + (cut.width - 400 * s) / 2;
+  const offsetY = cut.y + (cut.height - 300 * s) / 2;
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-  ctx.lineWidth = Math.max(2, 2.2 * scale);
+  ctx.translate(offsetX, offsetY);
+  ctx.scale(s, s);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.lineWidth = 2.6;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = 4 * scale;
 
-  if (pose.id === 'big-heart' || pose.id === 'mini-heart') {
-    const hs = pose.id === 'mini-heart' ? s * 0.65 : s;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - hs * 0.28);
-    ctx.bezierCurveTo(cx - hs * 0.55, cy - hs * 0.95, cx - hs * 1.25, cy - hs * 0.1, cx, cy + hs * 0.85);
-    ctx.bezierCurveTo(cx + hs * 1.25, cy - hs * 0.1, cx + hs * 0.55, cy - hs * 0.95, cx, cy - hs * 0.28);
-    ctx.stroke();
-  } else if (pose.id === 'cheek-lean' || pose.id === 'serious-blep' || pose.id === 'shy-smug' || pose.id === 'grumpy-prop' || pose.id === 'jealous-snack') {
-    ctx.beginPath();
-    ctx.arc(cx - s * 0.52, cy - s * 0.08, s * 0.4, 0, Math.PI * 2);
-    ctx.moveTo(cx + s * 0.92, cy - s * 0.08);
-    ctx.arc(cx + s * 0.52, cy - s * 0.08, s * 0.4, 0, Math.PI * 2);
-    ctx.stroke();
-  } else if (pose.id === 'side-peace' || pose.id === 'finger-gun') {
-    ctx.beginPath();
-    ctx.moveTo(cx - s * 0.7, cy + s * 0.4); ctx.lineTo(cx - s * 0.45, cy - s * 0.5);
-    ctx.moveTo(cx - s * 0.35, cy + s * 0.4); ctx.lineTo(cx - s * 0.18, cy - s * 0.45);
-    ctx.moveTo(cx + s * 0.7, cy + s * 0.4); ctx.lineTo(cx + s * 0.45, cy - s * 0.5);
-    ctx.moveTo(cx + s * 0.35, cy + s * 0.4); ctx.lineTo(cx + s * 0.18, cy - s * 0.45);
-    ctx.stroke();
-  } else if (pose.id === 'shoulder-rest') {
-    ctx.beginPath();
-    ctx.moveTo(cx - s * 0.9, cy + s * 0.45);
-    ctx.quadraticCurveTo(cx - s * 0.25, cy - s * 0.5, cx, cy + s * 0.1);
-    ctx.quadraticCurveTo(cx + s * 0.25, cy - s * 0.5, cx + s * 0.9, cy + s * 0.45);
-    ctx.stroke();
-  } else if (pose.id === 'crown-halo') {
-    ctx.beginPath();
-    ctx.ellipse(cx + s * 0.52, cy - s * 0.45, s * 0.38, s * 0.14, 0, 0, Math.PI * 2);
-    ctx.moveTo(cx - s * 0.85, cy - s * 0.25); ctx.lineTo(cx - s * 0.65, cy - s * 0.65); ctx.lineTo(cx - s * 0.42, cy - s * 0.28);
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.arc(cx, cy, s * 0.85, Math.PI * 0.15, Math.PI * 0.85);
-    ctx.moveTo(cx - s * 0.65, cy - s * 0.2); ctx.lineTo(cx + s * 0.65, cy - s * 0.2);
-    ctx.stroke();
+  const allPaths = [...vector.leftPaths, ...vector.rightPaths, ...(vector.accentPaths ?? [])];
+  if (typeof Path2D !== 'undefined') {
+    for (const d of allPaths) {
+      ctx.stroke(new Path2D(d));
+    }
   }
   ctx.restore();
 }

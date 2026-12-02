@@ -1,4 +1,5 @@
 import { getPoseForCut, getSoloGuideForCut } from '../config/frameOverlays';
+import { getCouplePoseVector } from '../config/poseVectors';
 import type { FrameOverlayId, SplitMode } from '../types/booth';
 
 interface ViewfinderGuidesProps {
@@ -28,24 +29,27 @@ export function ViewfinderGuides({
   }
 
   const couplePose = getPoseForCut(cutIndex, customPoseIds);
+  const poseVector = getCouplePoseVector(couplePose.id);
   const soloGuide = getSoloGuideForCut(cutIndex, customPoseIds);
-  const leftOpacity = activeSide === 'left' || splitMode === 'full' ? 0.92 : 0.48;
-  const rightOpacity = activeSide === 'right' || splitMode === 'full' ? 0.92 : 0.48;
+  const leftOpacity = activeSide === 'left' || splitMode === 'full' ? 0.94 : 0.52;
+  const rightOpacity = activeSide === 'right' || splitMode === 'full' ? 0.94 : 0.52;
   const activeLabel = showCouplePose ? couplePose.label : showSoloGuide ? soloGuide.label : null;
-  const isTwoFaceMood =
-    couplePose.id === 'cheek-lean' ||
-    couplePose.id === 'serious-blep' ||
-    couplePose.id === 'shy-smug' ||
-    couplePose.id === 'grumpy-prop' ||
-    couplePose.id === 'jealous-snack';
 
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-      <svg viewBox="0 0 400 300" preserveAspectRatio="none" className="h-full w-full">
-        {showLine && (
-          <line x1="200" y1="0" x2="200" y2="300" stroke="rgba(255, 255, 255, 0.85)" strokeWidth="1.5" strokeDasharray="6 5" />
-        )}
+      {showLine && (
+        <div
+          className="absolute inset-y-0 left-1/2 -translate-x-1/2 border-l-[1.5px] border-dashed border-white/85"
+          style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.45))' }}
+        />
+      )}
 
+      <svg
+        viewBox="0 0 400 300"
+        preserveAspectRatio="xMidYMid meet"
+        className="h-full w-full"
+        style={{ filter: 'drop-shadow(0 1px 3px rgba(0, 0, 0, 0.72))' }}
+      >
         {showCorners && (
           <g fill="none" stroke="rgba(255, 255, 255, 0.85)" strokeWidth="2" strokeLinecap="square">
             <path d="M 18 42 L 18 18 L 42 18" />
@@ -55,55 +59,25 @@ export function ViewfinderGuides({
           </g>
         )}
 
-        {showCouplePose && (couplePose.id === 'big-heart' || couplePose.id === 'mini-heart') && (
-          <g>
-            <path
-              d={couplePose.id === 'mini-heart'
-                ? 'M 200 128 C 188 108, 156 108, 156 134 C 156 158, 184 176, 200 192'
-                : 'M 200 108 C 180 74, 128 74, 128 118 C 128 158, 174 186, 200 212'}
-              fill="none" stroke={`rgba(255, 255, 255, ${leftOpacity})`} strokeWidth="2.5" strokeLinecap="round"
-            />
-            <path
-              d={couplePose.id === 'mini-heart'
-                ? 'M 200 128 C 212 108, 244 108, 244 134 C 244 158, 216 176, 200 192'
-                : 'M 200 108 C 220 74, 272 74, 272 118 C 272 158, 226 186, 200 212'}
-              fill="none" stroke={`rgba(255, 255, 255, ${rightOpacity})`} strokeWidth="2.5" strokeLinecap="round"
-            />
-          </g>
-        )}
-
-        {showCouplePose && isTwoFaceMood && (
-          <g fill="none" strokeWidth="2.5">
-            <circle cx="145" cy="140" r="34" stroke={`rgba(255, 255, 255, ${leftOpacity})`} />
-            <circle cx="255" cy="140" r="34" stroke={`rgba(255, 255, 255, ${rightOpacity})`} />
-          </g>
-        )}
-
-        {showCouplePose && (couplePose.id === 'side-peace' || couplePose.id === 'finger-gun') && (
-          <g fill="none" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M 130 185 L 150 115 M 162 185 L 172 118" stroke={`rgba(255, 255, 255, ${leftOpacity})`} />
-            <path d="M 270 185 L 250 115 M 238 185 L 228 118" stroke={`rgba(255, 255, 255, ${rightOpacity})`} />
-          </g>
-        )}
-
-        {showCouplePose && couplePose.id === 'shoulder-rest' && (
-          <g fill="none" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M 120 190 Q 170 110 200 160" stroke={`rgba(255, 255, 255, ${leftOpacity})`} />
-            <path d="M 280 190 Q 230 110 200 160" stroke={`rgba(255, 255, 255, ${rightOpacity})`} />
-          </g>
-        )}
-
-        {showCouplePose && couplePose.id === 'crown-halo' && (
-          <g fill="none" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M 118 118 L 135 84 L 154 114" stroke={`rgba(255, 255, 255, ${leftOpacity})`} />
-            <ellipse cx="254" cy="96" rx="34" ry="12" stroke={`rgba(255, 255, 255, ${rightOpacity})`} />
-          </g>
-        )}
-
-        {showCouplePose && couplePose.id === 'frame-hug' && (
-          <g fill="none" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M 120 120 Q 150 95 200 125" stroke={`rgba(255, 255, 255, ${leftOpacity})`} />
-            <path d="M 280 120 Q 250 95 200 125" stroke={`rgba(255, 255, 255, ${rightOpacity})`} />
+        {showCouplePose && (
+          <g fill="none" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+            <g stroke={`rgba(255, 255, 255, ${leftOpacity})`}>
+              {poseVector.leftPaths.map((d, idx) => (
+                <path key={`l-${idx}`} d={d} />
+              ))}
+            </g>
+            <g stroke={`rgba(255, 255, 255, ${rightOpacity})`}>
+              {poseVector.rightPaths.map((d, idx) => (
+                <path key={`r-${idx}`} d={d} />
+              ))}
+            </g>
+            {poseVector.accentPaths && (
+              <g stroke="rgba(255, 255, 255, 0.92)">
+                {poseVector.accentPaths.map((d, idx) => (
+                  <path key={`a-${idx}`} d={d} />
+                ))}
+              </g>
+            )}
           </g>
         )}
 
