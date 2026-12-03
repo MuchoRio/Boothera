@@ -1,5 +1,11 @@
 # Half-Booth
 
+[![CI](https://github.com/MuchoRio/Half-Booth/actions/workflows/ci.yml/badge.svg)](https://github.com/MuchoRio/Half-Booth/actions/workflows/ci.yml)
+[![Deploy GitHub Pages](https://github.com/MuchoRio/Half-Booth/actions/workflows/pages.yml/badge.svg)](https://muchorio.github.io/Half-Booth/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Live Studio:** [muchorio.github.io/Half-Booth](https://muchorio.github.io/Half-Booth/)
+
 **Browser-only Korean self-photo studio photobooth** with Half-Split (L | R) heart-pose cuts, 12 color & film effects, draggable emoji stickers, live WebRTC countdown, and high-resolution 2x PNG export.
 
 All camera frames and uploaded photos are processed locally on HTML5 Canvas inside your browser. Zero images are uploaded or stored on any server.
