@@ -4,6 +4,14 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-04
+
+### Changed
+- **Streamlined 3-Button Floating Bottom Dock**: Replaced the single `Options` pill and 6-tab drawer with 3 focused studio capsules (`Layout`, `Filter`, `Pose`) along the bottom edge.
+- **Unified `Layout & Frame` Drawer**: Placed grid presets (`Grid`) and paper customization (`Frame` colors, patterns, and image import) inside the `Layout` sheet without repeating the header's `Split L | R` switch.
+- **Dedicated `Pose` Sheet**: Surfaced `Cut Style & Pose Pack` directly from the bottom dock instead of nesting it under `Frame`.
+- **Contextual `Edit Strip` Sheet in `Photo Dispenser`**: Added an `Edit` pill alongside `Undo` and `Reset` to open a focused finishing drawer containing `Stickers`, `Stamp` (caption, date stamp, `Replay Print Delivery`), and `Cuts` (slot retake/replace/swap/clear).
+
 ## [1.1.1] - 2026-12-04
 
 ### Changed
