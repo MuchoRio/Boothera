@@ -4,6 +4,11 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.1] - 2026-12-04
+
+### Added
+- **Group Sample Asset**: Added `src/assets/samples/group/monkey-squad-huddle.jpg` (`Monkey Squad Huddle`) so the `Group` category tab comes populated out of the box alongside `Solo` and `Duo`.
+
 ## [1.7.0] - 2026-12-04
 
 ### Added
