@@ -1,6 +1,9 @@
 import type { CSSProperties } from 'react';
+import { getFilterPreset } from '../config/presets';
+import { resolveFilterIdForSlot } from '../config/slotStyleOverrides';
 import type {
   CapturedShot,
+  FilterId,
   FilterPreset,
   FramePreset,
   PaperBackgroundConfig,
@@ -15,6 +18,7 @@ interface InlineMiniStripProps {
   shots: ReadonlyArray<CapturedShot | null>;
   splitMode: SplitMode;
   filter: FilterPreset;
+  slotFilterOverrides?: Readonly<Record<number, FilterId>>;
   frame: FramePreset;
   paperBackground: PaperBackgroundConfig;
   focusCutIndex: number;
@@ -73,6 +77,7 @@ export function InlineMiniStrip({
   shots,
   splitMode,
   filter,
+  slotFilterOverrides,
   frame,
   paperBackground,
   focusCutIndex,
@@ -109,6 +114,7 @@ export function InlineMiniStrip({
                 if (!slot) return null;
                 const shot = shots[slot.index] ?? null;
                 const isTarget = slot.index === focusSlotIndex;
+                const slotFilter = getFilterPreset(resolveFilterIdForSlot(slot.index, filter.id, slotFilterOverrides));
                 return (
                   <button
                     key={slot.index}
@@ -125,12 +131,17 @@ export function InlineMiniStrip({
                     }}
                   >
                     {shot ? (
-                      <img
-                        src={shot.dataUrl}
-                        alt={slot.label}
-                        className="h-full w-full object-cover"
-                        style={{ filter: filter.cssFilter }}
-                      />
+                      <>
+                        <img
+                          src={shot.dataUrl}
+                          alt={slot.label}
+                          className="h-full w-full object-cover"
+                          style={{ filter: slotFilter.cssFilter }}
+                        />
+                        {slotFilter.overlayRgba && (
+                          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: slotFilter.overlayRgba }} />
+                        )}
+                      </>
                     ) : (
                       <span
                         className="font-mono-tabular text-[11px] font-bold"

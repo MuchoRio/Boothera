@@ -95,8 +95,24 @@ export function StudioOptionPanel(props: StudioOptionPanelProps) {
 
         {activeSheet === 'filter' && (
           <EffectsControls
-            filterId={filterId} onSelectFilter={onSelectFilter} effects={effects} onChangeEffects={onChangeEffects}
-            layoutId={layoutId} slotCount={slotCount} splitMode={splitMode}
+            filterId={filterId}
+            slotFilterOverrides={frameConfig.slotFilterOverrides}
+            onApplyFilterScope={(scope, nextId) =>
+              frameConfig.applyFilterOverride(
+                scope,
+                nextId,
+                filterId,
+                splitMode === 'half' ? slotCount * 2 : slotCount,
+                splitMode,
+                onSelectFilter,
+              )
+            }
+            onClearFilterOverrides={frameConfig.clearSlotFilterOverrides}
+            effects={effects}
+            onChangeEffects={onChangeEffects}
+            layoutId={layoutId}
+            slotCount={slotCount}
+            splitMode={splitMode}
             onUseWideSingle={() => {
               onSelectLayout('1cut');
               onChangeSplitMode('full');

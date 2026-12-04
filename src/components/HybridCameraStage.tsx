@@ -1,9 +1,9 @@
 import { composeVideoFilter, composeVideoTransform } from '../config/cameraOptics';
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
-import type { CameraDeviceOption } from '../hooks/useCameraStream';
+import { getFilterPreset } from '../config/presets';
+import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
 import type {
   CameraStatus,
-  CaptureSide,
   CapturedShot,
   EffectOptions,
   FilterPreset,
@@ -13,54 +13,9 @@ import type {
   SplitMode,
   StripCutGroup,
   StripSlotRect,
-  TimerSeconds,
+  StyleOverridesMap,
 } from '../types/booth';
-
-export interface InlineCameraProps {
-  isOpen: boolean;
-  viewMode: 'hybrid' | 'slot';
-  onToggleViewMode: () => void;
-  onClose: () => void;
-  videoRef: React.RefObject<HTMLVideoElement | null>;
-  cameraStatus: CameraStatus;
-  cameraError: string | null;
-  devices: CameraDeviceOption[];
-  selectedDeviceId: string;
-  onStartCamera: (deviceId?: string) => void;
-  onReattachStream: () => void;
-  mirror: boolean;
-  onToggleMirror: () => void;
-  cameraZoom: number;
-  onChangeCameraZoom: (val: number) => void;
-  cameraBrightness: number;
-  onChangeCameraBrightness: (val: number) => void;
-  showCompositionGrid: boolean;
-  onToggleCompositionGrid: () => void;
-  captureSide: CaptureSide;
-  onChangeCaptureSide: (side: CaptureSide) => void;
-  showSplitLine: boolean;
-  onToggleSplitLine: () => void;
-  ghostOverlay: boolean;
-  onToggleGhostOverlay: () => void;
-  ghostOpacity: number;
-  onChangeGhostOpacity: (val: number) => void;
-  ghostFlip: boolean;
-  onToggleGhostFlip: () => void;
-  showIdeaCard: boolean;
-  customRefImageUrl: string | null;
-  onCycleCutPose: (cutIndex: number, delta: 1 | -1) => void;
-  onToggleIdeaCard: () => void;
-  onClearPoseRefImage: () => void;
-  timerSeconds: TimerSeconds;
-  onChangeTimer: (seconds: TimerSeconds) => void;
-  activeCountdown: number | null;
-  focusSlot: number;
-  isSlotTargeted: boolean;
-  onSelectSlot: (slotIndex: number) => void;
-  flashActive: boolean;
-  onStartCapture: () => void;
-  onCancelCapture: () => void;
-}
+export type { InlineCameraProps } from '../types/inlineCamera';
 import { CameraEmptyState } from './CameraEmptyState';
 import { CameraZoomPill, CompositionGridLines } from './CameraZoomPill';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
@@ -93,6 +48,7 @@ interface HybridCameraStageProps {
   onToggleIdeaCard: () => void;
   onClearPoseRefImage: () => void;
   filter: FilterPreset;
+  styleOverrides?: StyleOverridesMap;
   effects: EffectOptions;
   frame: FramePreset;
   paperBackground: PaperBackgroundConfig;
@@ -115,7 +71,7 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
     splitMode, showSplitLine, ghostOverlay, ghostOpacity, ghostFlip,
     frameOverlay, customPoseIds, showIdeaCard, customRefImageUrl,
     onCycleCutPose, onToggleIdeaCard, onClearPoseRefImage,
-    filter, effects, frame, paperBackground,
+    filter, styleOverrides, effects, frame, paperBackground,
     activeCountdown, focusSlot, shots, cuts, slots,
     isCapturing, flashActive, layoutAspect, onSelectSlot, onTriggerUpload,
   } = props;
@@ -128,6 +84,12 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
   const partnerIndex = activeHalfSide === 'left' ? focusSlot + 1 : focusSlot - 1;
   const partnerShot = splitMode === 'half' && partnerIndex >= 0 ? (shots[partnerIndex] ?? null) : null;
   const partnerLabel = `${String(cutNum).padStart(2, '0')}${activeHalfSide === 'left' ? 'R' : 'L'}`;
+
+  const activeFilter = getFilterPreset(resolveFilterIdForSlot(focusSlot, filter.id, styleOverrides?.slotFilters));
+  const partnerFilter = partnerIndex >= 0
+    ? getFilterPreset(resolveFilterIdForSlot(partnerIndex, filter.id, styleOverrides?.slotFilters))
+    : activeFilter;
+  const activeCutOverlay = resolveOverlayForCut(cutIndex, frameOverlay, styleOverrides?.cutOverlays, splitMode);
 
   const targetSide = splitMode === 'half' ? activeHalfSide : 'full';
   const showActiveMood = shouldApplyEffectToSlot(effects.moodLight.targetSide, effects.moodLight.targetCuts, targetSide, cutIndex);
@@ -159,7 +121,7 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
             style={{
               transform: composeVideoTransform(mirror, cameraZoom),
               transformOrigin: '50% 50%',
-              filter: composeVideoFilter(filter.cssFilter, cameraBrightness),
+              filter: composeVideoFilter(activeFilter.cssFilter, cameraBrightness),
             }}
           />
           {isCameraReady && showCompositionGrid && <CompositionGridLines />}
@@ -168,11 +130,11 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
               src={partnerShot.dataUrl}
               alt={`Ghost overlay ${partnerLabel}`}
               className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-              style={{ opacity: ghostOpacity, filter: filter.cssFilter, transform: ghostFlip ? 'scaleX(-1)' : 'none' }}
+              style={{ opacity: ghostOpacity, filter: partnerFilter.cssFilter, transform: ghostFlip ? 'scaleX(-1)' : 'none' }}
             />
           )}
-          {isCameraReady && filter.overlayRgba && (
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: filter.overlayRgba }} />
+          {isCameraReady && activeFilter.overlayRgba && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: activeFilter.overlayRgba }} />
           )}
           {splitMode === 'half' && isCameraReady && (
             <>
@@ -191,7 +153,10 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
           >
             {partnerShot ? (
               <>
-                <img src={partnerShot.dataUrl} alt={`Partner pose ${partnerLabel}`} className="h-full w-full object-cover" style={{ filter: filter.cssFilter }} />
+                <img src={partnerShot.dataUrl} alt={`Partner pose ${partnerLabel}`} className="h-full w-full object-cover" style={{ filter: partnerFilter.cssFilter }} />
+                {partnerFilter.overlayRgba && (
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: partnerFilter.overlayRgba }} />
+                )}
                 {showPartnerMood && <ViewfinderMoodLight moodLight={effects.moodLight} />}
                 {showPartnerPrint && <ViewfinderPrintWindow printWindow={effects.printWindow} isHalfSlot showNote={activeHalfSide === 'right'} />}
               </>
@@ -220,18 +185,18 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
                 {showActivePrint && <ViewfinderPrintWindow printWindow={effects.printWindow} />}
               </>
             )}
-            {frameOverlay !== 'none' && frameOverlay !== 'poses' && frameOverlay !== 'solo-guides' && (
+            {activeCutOverlay !== 'none' && activeCutOverlay !== 'poses' && activeCutOverlay !== 'solo-guides' && (
               <CutStyleLiveCanvas
                 width={480} height={Math.round(480 / Math.max(0.5, layoutAspect))}
                 cut={{ cutIndex, x: 0, y: 0, width: 480, height: Math.round(480 / Math.max(0.5, layoutAspect)), radius: 0, slotIndices: [] }}
-                frameOverlay={frameOverlay} splitMode={splitMode} frame={frame}
+                frameOverlay={activeCutOverlay} splitMode={splitMode} frame={frame}
                 paperBackground={paperBackground} cutPoseIds={customPoseIds} drawPoses={false} maskColor="#161514"
               />
             )}
             <ViewfinderGuides
               splitMode={splitMode}
               showSplitLine={showSplitLine}
-              frameOverlay={frameOverlay}
+              frameOverlay={activeCutOverlay}
               cutIndex={cutIndex}
               activeSide={activeHalfSide}
               customPoseIds={customPoseIds}
@@ -241,7 +206,7 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
               cutIndex={cutIndex}
               customPoseIds={customPoseIds}
               showIdeaCard={showIdeaCard}
-              isGuideActive={frameOverlay === 'poses' || frameOverlay === 'solo-guides'}
+              isGuideActive={activeCutOverlay === 'poses' || activeCutOverlay === 'solo-guides'}
               customRefImageUrl={customRefImageUrl}
               onCyclePose={(delta) => onCycleCutPose(cutIndex, delta)}
               onToggleCard={onToggleIdeaCard}
@@ -279,6 +244,7 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
         shots={shots}
         splitMode={splitMode}
         filter={filter}
+        slotFilterOverrides={styleOverrides?.slotFilters}
         frame={frame}
         paperBackground={paperBackground}
         focusCutIndex={cutIndex}

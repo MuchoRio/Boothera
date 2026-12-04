@@ -1,5 +1,7 @@
 import { composeVideoFilter, composeVideoTransform } from '../config/cameraOptics';
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
+import { getFilterPreset } from '../config/presets';
+import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
 import type {
   CameraStatus,
   CapturedShot,
@@ -10,6 +12,7 @@ import type {
   PaperBackgroundConfig,
   SplitMode,
   StripGeometry,
+  StyleOverridesMap,
 } from '../types/booth';
 import { CompositionGridLines } from './CameraZoomPill';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
@@ -31,6 +34,7 @@ interface SlotLiveCameraOverlayProps {
   ghostOpacity: number;
   ghostFlip: boolean;
   filter: FilterPreset;
+  styleOverrides?: StyleOverridesMap;
   frame: FramePreset;
   paperBackground: PaperBackgroundConfig;
   frameOverlay: FrameOverlayId;
@@ -46,7 +50,7 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
   const {
     geometry, focusSlot, shots, splitMode, videoRef, cameraStatus,
     mirror, cameraZoom, cameraBrightness, showCompositionGrid,
-    ghostOverlay, ghostOpacity, ghostFlip, filter,
+    ghostOverlay, ghostOpacity, ghostFlip, filter, styleOverrides,
     frame, paperBackground, frameOverlay, cutPoseIds,
     effects, activeCountdown, flashActive, isCapturing, onSelectSlot,
   } = props;
@@ -60,6 +64,11 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
     ? (activeSlot.side === 'left' ? activeSlot.index + 1 : activeSlot.index - 1)
     : -1;
   const partnerShot = partnerIndex >= 0 ? (shots[partnerIndex] ?? null) : null;
+  const activeFilter = getFilterPreset(resolveFilterIdForSlot(activeSlot.index, filter.id, styleOverrides?.slotFilters));
+  const partnerFilter = partnerIndex >= 0
+    ? getFilterPreset(resolveFilterIdForSlot(partnerIndex, filter.id, styleOverrides?.slotFilters))
+    : activeFilter;
+  const activeCutOverlay = resolveOverlayForCut(activeSlot.cutIndex, frameOverlay, styleOverrides?.cutOverlays, splitMode);
   const slotSide = splitMode === 'half' ? activeSlot.side : 'full';
   const showMood = shouldApplyEffectToSlot(effects.moodLight.targetSide, effects.moodLight.targetCuts, slotSide, activeSlot.cutIndex);
   const showPrint = shouldApplyEffectToSlot(effects.printWindow.targetSide, effects.printWindow.targetCuts, slotSide, activeSlot.cutIndex);
@@ -86,7 +95,7 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
           style={{
             transform: composeVideoTransform(mirror, cameraZoom),
             transformOrigin: '50% 50%',
-            filter: composeVideoFilter(filter.cssFilter, cameraBrightness),
+            filter: composeVideoFilter(activeFilter.cssFilter, cameraBrightness),
           }}
         />
         {isCameraReady && showCompositionGrid && <CompositionGridLines />}
@@ -95,11 +104,11 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
             src={partnerShot.dataUrl}
             alt="Ghost overlay"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-            style={{ opacity: ghostOpacity, filter: filter.cssFilter, transform: ghostFlip ? 'scaleX(-1)' : 'none' }}
+            style={{ opacity: ghostOpacity, filter: partnerFilter.cssFilter, transform: ghostFlip ? 'scaleX(-1)' : 'none' }}
           />
         )}
-        {isCameraReady && filter.overlayRgba && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: filter.overlayRgba }} />
+        {isCameraReady && activeFilter.overlayRgba && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: activeFilter.overlayRgba }} />
         )}
         {isCameraReady && showMood && <ViewfinderMoodLight moodLight={effects.moodLight} />}
         {isCameraReady && showPrint && <ViewfinderPrintWindow printWindow={effects.printWindow} isHalfSlot={splitMode === 'half'} />}
@@ -116,7 +125,7 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
           width={geometry.width}
           height={geometry.height}
           cut={activeCut}
-          frameOverlay={frameOverlay}
+          frameOverlay={activeCutOverlay}
           splitMode={splitMode}
           frame={frame}
           paperBackground={paperBackground}

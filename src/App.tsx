@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { stepCameraZoom } from './config/cameraOptics';
+import { resolveEffectiveLayout } from './config/printWindowConfig';
+import { hasCustomFilterOverrides, hasCustomOverlayOverrides } from './config/slotStyleOverrides';
 import { BoothHeader } from './components/BoothHeader';
 import { FloatingStudioDock, StudioOptionPanel, type DockSheetId } from './components/FloatingStudioDock';
 import { StripEditSheet } from './components/StripEditSheet';
 import { StripPreviewPanel } from './components/StripPreviewPanel';
 import { WelcomeCover } from './components/WelcomeCover';
-import { resolveEffectiveLayout } from './config/printWindowConfig';
 import { computeStripGeometry } from './engine/layoutMath';
 import { useBoothSession } from './hooks/useBoothSession';
 import { useCameraStream } from './hooks/useCameraStream';
@@ -143,6 +144,7 @@ export function App() {
           layout={session.layout}
           splitMode={session.splitMode}
           filter={session.filter}
+          styleOverrides={session.frameConfig.styleOverrides}
           frame={session.frameConfig.resolvedFrame}
           paperBackground={session.frameConfig.paperBackground}
           frameOverlay={session.frameConfig.frameOverlay}
@@ -275,8 +277,16 @@ export function App() {
         activeSheet={activeSheet === 'strip-edit' ? null : activeSheet}
         onToggleSheet={(sheet) => setActiveSheet((prev) => (prev === sheet ? null : sheet))}
         layoutCustomActive={session.frameConfig.paperBackground.mode !== 'preset'}
-        filterCustomActive={session.filterId !== 'original' || session.effects.moodLight.enabled || session.effects.printWindow.enabled}
-        poseCustomActive={session.frameConfig.frameOverlay !== 'none'}
+        filterCustomActive={
+          session.filterId !== 'original' ||
+          hasCustomFilterOverrides(session.frameConfig.slotFilterOverrides) ||
+          session.effects.moodLight.enabled ||
+          session.effects.printWindow.enabled
+        }
+        poseCustomActive={
+          session.frameConfig.frameOverlay !== 'none' ||
+          hasCustomOverlayOverrides(session.frameConfig.cutOverlayOverrides)
+        }
       />
     </div>
   );

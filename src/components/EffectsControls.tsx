@@ -1,13 +1,22 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { FILTER_PRESETS } from '../config/presets';
+import {
+  getActiveFilterForScope,
+  hasCustomFilterOverrides,
+  hasScopeFilterOverride,
+  type FilterTargetScope,
+} from '../config/slotStyleOverrides';
 import type { EffectOptions, FilterId, GrainLevel, LayoutId, SplitMode } from '../types/booth';
 import { MoodLightControls } from './MoodLightControls';
 import { PrintWindowControls } from './PrintWindowControls';
+import { StyleTargetSelector } from './StyleTargetSelector';
 
 interface EffectsControlsProps {
   filterId: FilterId;
-  onSelectFilter: (id: FilterId) => void;
+  slotFilterOverrides: Readonly<Record<number, FilterId>>;
+  onApplyFilterScope: (scope: FilterTargetScope, nextId: FilterId) => void;
+  onClearFilterOverrides: () => void;
   effects: EffectOptions;
   onChangeEffects: (next: EffectOptions) => void;
   layoutId: LayoutId;
@@ -24,7 +33,9 @@ const GRAIN_LEVELS: ReadonlyArray<{ id: GrainLevel; label: string }> = [
 
 export function EffectsControls({
   filterId,
-  onSelectFilter,
+  slotFilterOverrides,
+  onApplyFilterScope,
+  onClearFilterOverrides,
   effects,
   onChangeEffects,
   layoutId,
@@ -32,21 +43,81 @@ export function EffectsControls({
   splitMode,
   onUseWideSingle,
 }: EffectsControlsProps) {
+  const [targetScope, setTargetScope] = useState<FilterTargetScope>({ kind: 'all' });
   const proActiveCount =
     (effects.moodLight.enabled ? 1 : 0) + (effects.printWindow.enabled ? 1 : 0);
   const [proOpen, setProOpen] = useState(proActiveCount > 0);
 
+  const totalSlots = splitMode === 'half' ? slotCount * 2 : slotCount;
+  const effectiveScope: FilterTargetScope = useMemo(() => {
+    if (targetScope.kind === 'side' && splitMode !== 'half') return { kind: 'all' };
+    if (targetScope.kind === 'cut' && targetScope.cutIndex >= slotCount) return { kind: 'all' };
+    return targetScope;
+  }, [slotCount, splitMode, targetScope]);
+
+  const selectedKey =
+    effectiveScope.kind === 'all'
+      ? 'all'
+      : effectiveScope.kind === 'side'
+        ? effectiveScope.side
+        : `cut-${effectiveScope.cutIndex}`;
+
+  const activeFilterId = getActiveFilterForScope(
+    effectiveScope,
+    filterId,
+    slotFilterOverrides,
+    totalSlots,
+    splitMode,
+  );
+  const customKeys = useMemo(() => {
+    const keys = new Set<string>();
+    if (splitMode === 'half') {
+      if (hasScopeFilterOverride({ kind: 'side', side: 'left' }, filterId, slotFilterOverrides, totalSlots, splitMode)) {
+        keys.add('left');
+      }
+      if (hasScopeFilterOverride({ kind: 'side', side: 'right' }, filterId, slotFilterOverrides, totalSlots, splitMode)) {
+        keys.add('right');
+      }
+    }
+    for (let i = 0; i < slotCount; i += 1) {
+      if (hasScopeFilterOverride({ kind: 'cut', cutIndex: i }, filterId, slotFilterOverrides, totalSlots, splitMode)) {
+        keys.add(`cut-${i}`);
+      }
+    }
+    return keys;
+  }, [filterId, slotCount, slotFilterOverrides, splitMode, totalSlots]);
+
+  const handleSelectTargetKey = (key: string) => {
+    if (key === 'all') setTargetScope({ kind: 'all' });
+    else if (key === 'left' || key === 'right') setTargetScope({ kind: 'side', side: key });
+    else if (key.startsWith('cut-')) setTargetScope({ kind: 'cut', cutIndex: Number(key.slice(4)) || 0 });
+  };
+
   return (
     <div className="space-y-3">
+      {(splitMode === 'half' || slotCount > 1) && (
+        <StyleTargetSelector
+          label="Apply Filter To"
+          cutCount={slotCount}
+          splitMode={splitMode}
+          allowSides
+          selectedKey={selectedKey}
+          onSelectKey={handleSelectTargetKey}
+          customKeys={customKeys}
+          hasOverrides={hasCustomFilterOverrides(slotFilterOverrides)}
+          onReset={onClearFilterOverrides}
+        />
+      )}
+
       <div className="grid grid-cols-2 gap-2">
         {FILTER_PRESETS.map((preset) => {
-          const active = preset.id === filterId;
+          const active = preset.id === activeFilterId;
           return (
             <button
               key={preset.id}
               type="button"
               aria-pressed={active}
-              onClick={() => onSelectFilter(preset.id)}
+              onClick={() => onApplyFilterScope(effectiveScope, preset.id)}
               className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-2.5 text-xs font-semibold transition-colors"
               style={{
                 backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
@@ -64,6 +135,11 @@ export function EffectsControls({
           );
         })}
       </div>
+      {activeFilterId === null && (
+        <p className="text-xs" style={{ color: 'var(--hb-muted)' }}>
+          Mixed filters active across slots. Pick a preset to unify this target.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <button

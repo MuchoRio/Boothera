@@ -1,61 +1,43 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { getFilterPreset } from '../config/presets';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
+import { resolveFilterIdForSlot } from '../config/slotStyleOverrides';
 import { renderPhotoStrip } from '../engine/canvasRenderer';
 import { computeStripGeometry } from '../engine/layoutMath';
 import { playPrintDeliver } from '../engine/shutterAudio';
 import { useCanvasDrag } from '../hooks/useCanvasDrag';
 import type {
   CapturedShot, EffectOptions, FilterPreset, FrameOverlayId, FramePreset,
-  LayoutPreset, PaperBackgroundConfig, SplitMode, StripSticker,
+  LayoutPreset, PaperBackgroundConfig, SplitMode, StripSticker, StyleOverridesMap,
 } from '../types/booth';
+import type { InlineCameraProps } from '../types/inlineCamera';
 import { CameraEmptyState } from './CameraEmptyState';
 import { CameraZoomPill } from './CameraZoomPill';
 import { DispenserActionsFooter, DispenserHeader } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
-import { HybridCameraStage, type InlineCameraProps } from './HybridCameraStage';
+import { HybridCameraStage } from './HybridCameraStage';
 import { SlotLiveCameraOverlay } from './SlotLiveCameraOverlay';
 import { ViewfinderFooter } from './ViewfinderFooter';
 import { ViewfinderToolbar } from './ViewfinderToolbar';
 
 interface StripPreviewPanelProps {
-  shots: ReadonlyArray<CapturedShot | null>;
-  layout: LayoutPreset;
-  splitMode: SplitMode;
-  filter: FilterPreset;
-  frame: FramePreset;
-  paperBackground: PaperBackgroundConfig;
-  frameOverlay: FrameOverlayId;
-  cutPoseIds: ReadonlyArray<string>;
-  bakePoseOverlay: boolean;
-  effects: EffectOptions;
-  stickers: ReadonlyArray<StripSticker>;
-  selectedStickerId: string | null;
-  caption: string;
-  showDateStamp: boolean;
-  soundEnabled: boolean;
-  filledCount: number;
-  canUndo: boolean;
-  isCapturing: boolean;
-  isExporting: boolean;
-  statusNotice: string | null;
-  replaySignal?: number;
-  isEditStripOpen: boolean;
-  hasStripDecor: boolean;
-  onToggleEditStrip: () => void;
-  onSelectSticker: (id: string | null) => void;
+  shots: ReadonlyArray<CapturedShot | null>; layout: LayoutPreset; splitMode: SplitMode;
+  filter: FilterPreset; styleOverrides?: StyleOverridesMap; frame: FramePreset;
+  paperBackground: PaperBackgroundConfig; frameOverlay: FrameOverlayId; cutPoseIds: ReadonlyArray<string>;
+  bakePoseOverlay: boolean; effects: EffectOptions; stickers: ReadonlyArray<StripSticker>;
+  selectedStickerId: string | null; caption: string; showDateStamp: boolean; soundEnabled: boolean;
+  filledCount: number; canUndo: boolean; isCapturing: boolean; isExporting: boolean;
+  statusNotice: string | null; replaySignal?: number; isEditStripOpen: boolean; hasStripDecor: boolean;
+  onToggleEditStrip: () => void; onSelectSticker: (id: string | null) => void;
   onMoveSticker: (id: string, xPct: number, yPct: number) => void;
-  onChangeEffects: (next: EffectOptions) => void;
-  onUndo: () => void;
-  onResetSession: () => void;
-  onDownloadStrip: () => void;
-  onOpenCamera: () => void;
-  onUploadFiles: (files: FileList) => void;
+  onChangeEffects: (next: EffectOptions) => void; onUndo: () => void; onResetSession: () => void;
+  onDownloadStrip: () => void; onOpenCamera: () => void; onUploadFiles: (files: FileList) => void;
   inlineCamera: InlineCameraProps;
 }
 
 export function StripPreviewPanel(props: StripPreviewPanelProps) {
   const {
-    shots, layout, splitMode, filter, frame, paperBackground, frameOverlay, cutPoseIds, bakePoseOverlay,
+    shots, layout, splitMode, filter, styleOverrides, frame, paperBackground, frameOverlay, cutPoseIds, bakePoseOverlay,
     effects, stickers, selectedStickerId, caption, showDateStamp, soundEnabled,
     filledCount, canUndo, isCapturing, isExporting, statusNotice, replaySignal,
     isEditStripOpen, hasStripDecor, onToggleEditStrip,
@@ -148,16 +130,21 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     const canvas = canvasRef.current;
     if (!canvas || (inlineCamera.isOpen && inlineCamera.viewMode === 'hybrid')) return;
     renderPhotoStrip(canvas, shots, {
-      layout, splitMode, filter, frame, paperBackground, frameOverlay, cutPoseIds, bakePoseOverlay,
-      effects, stickers, selectedStickerId, caption, showDateStamp, scale: 1,
+      layout, splitMode, filter, slotFilterOverrides: styleOverrides?.slotFilters,
+      frame, paperBackground, frameOverlay, cutOverlayOverrides: styleOverrides?.cutOverlays,
+      cutPoseIds, bakePoseOverlay, effects, stickers, selectedStickerId, caption, showDateStamp, scale: 1,
     }).catch(() => undefined);
   }, [
     bakePoseOverlay, caption, cutPoseIds, effects, filter, fontsReadyTick, frame, frameOverlay,
-    inlineCamera.isOpen, inlineCamera.viewMode, layout, paperBackground, selectedStickerId, shots, showDateStamp, splitMode, stickers,
+    inlineCamera.isOpen, inlineCamera.viewMode, layout, paperBackground, selectedStickerId, shots,
+    showDateStamp, splitMode, stickers, styleOverrides,
   ]);
 
   const activeSlotObj = geometry.slots[inlineCamera.focusSlot];
   const cutIndex = splitMode === 'half' ? Math.floor(inlineCamera.focusSlot / 2) : inlineCamera.focusSlot;
+  const activeSlotFilter = getFilterPreset(
+    resolveFilterIdForSlot(inlineCamera.focusSlot, filter.id, styleOverrides?.slotFilters),
+  );
   const frameTag = activeSlotObj
     ? (splitMode === 'half' ? `CUT ${activeSlotObj.label}` : `FRAME ${String(cutIndex + 1).padStart(2, '0')} / ${String(geometry.slots.length).padStart(2, '0')}`)
     : 'CUT 01L';
@@ -188,7 +175,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
         toolbar={inlineCamera.isOpen ? (
           <ViewfinderToolbar
             cameraViewMode={inlineCamera.viewMode} onToggleCameraViewMode={inlineCamera.onToggleViewMode}
-            frameTag={frameTag} filterLabel={filter.label}
+            frameTag={frameTag} filterLabel={activeSlotFilter.label}
             devices={inlineCamera.devices} selectedDeviceId={inlineCamera.selectedDeviceId}
             onStartCamera={(id) => inlineCamera.onStartCamera(id)}
             splitMode={splitMode} captureSide={inlineCamera.captureSide}
@@ -231,7 +218,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
             customPoseIds={cutPoseIds} showIdeaCard={inlineCamera.showIdeaCard}
             customRefImageUrl={inlineCamera.customRefImageUrl} onCycleCutPose={inlineCamera.onCycleCutPose}
             onToggleIdeaCard={inlineCamera.onToggleIdeaCard} onClearPoseRefImage={inlineCamera.onClearPoseRefImage}
-            filter={filter} effects={effects} frame={frame} paperBackground={paperBackground}
+            filter={filter} styleOverrides={styleOverrides} effects={effects} frame={frame} paperBackground={paperBackground}
             activeCountdown={inlineCamera.activeCountdown} focusSlot={inlineCamera.focusSlot}
             shots={shots} cuts={geometry.cuts} slots={geometry.slots} isCapturing={isCapturing}
             flashActive={inlineCamera.flashActive} layoutAspect={layout.slotAspect}
@@ -253,7 +240,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
                 videoRef={inlineCamera.videoRef} cameraStatus={inlineCamera.cameraStatus} mirror={inlineCamera.mirror}
                 cameraZoom={inlineCamera.cameraZoom} cameraBrightness={inlineCamera.cameraBrightness}
                 showCompositionGrid={inlineCamera.showCompositionGrid} ghostOverlay={inlineCamera.ghostOverlay}
-                ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip} filter={filter}
+                ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip} filter={filter} styleOverrides={styleOverrides}
                 frame={frame} paperBackground={paperBackground} frameOverlay={frameOverlay} cutPoseIds={cutPoseIds}
                 effects={effects} activeCountdown={inlineCamera.activeCountdown} flashActive={inlineCamera.flashActive}
                 isCapturing={isCapturing} onSelectSlot={inlineCamera.onSelectSlot}
