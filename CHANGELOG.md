@@ -4,6 +4,12 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-04
+
+### Fixed
+- **Target Half Right Synchronization**: Changing `Target Half` (`Left (L)` / `Right (R)` / `All`), layout preset, or split mode now clears any previously pinned slot index (`selectedSlotIndex`), immediately moving the live camera and shutter target to the selected half.
+- **Persistent Video Element in `Slot View`**: Kept the active `<video>` node mounted across slot switches (`01L` <-> `01R`) in `SlotLiveCameraOverlay` so switching target halves never drops the camera `srcObject` stream, and raised active-button contrast on `Target Half`.
+
 ## [1.3.0] - 2026-12-04
 
 ### Changed
