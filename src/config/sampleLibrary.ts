@@ -14,6 +14,15 @@ const RAW_SAMPLE_MODULES = import.meta.glob<string>(
 );
 
 export const SAMPLE_PANEL_ASPECT = 3 / 2;
+export const MIN_SAMPLE_ASPECT = 0.62;
+export const MAX_SAMPLE_ASPECT = 2.1;
+
+export function clampSamplePanelAspect(rawAspect: number | undefined): number {
+  if (typeof rawAspect !== 'number' || !Number.isFinite(rawAspect) || rawAspect <= 0) {
+    return SAMPLE_PANEL_ASPECT;
+  }
+  return Math.min(MAX_SAMPLE_ASPECT, Math.max(MIN_SAMPLE_ASPECT, rawAspect));
+}
 
 export const SAMPLE_CATEGORY_LABELS: Record<SampleCategoryFilter, string> = {
   all: 'All',

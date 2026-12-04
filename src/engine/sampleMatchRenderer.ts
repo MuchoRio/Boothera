@@ -1,4 +1,4 @@
-import { buildSampleMatchPanels, SAMPLE_PANEL_ASPECT } from '../config/sampleLibrary';
+import { buildSampleMatchPanels, clampSamplePanelAspect } from '../config/sampleLibrary';
 import type {
   CapturedShot,
   FilterPreset,
@@ -31,6 +31,7 @@ export interface SampleMatchGeometry {
 export interface SampleMatchRenderOptions {
   config: SampleMatchConfig;
   pairSampleUrls: ReadonlyArray<string | null>;
+  pairAspects?: ReadonlyArray<number>;
   userShots: ReadonlyArray<CapturedShot | null>;
   filter: FilterPreset;
   frame: FramePreset;
@@ -74,7 +75,11 @@ function drawVignette(ctx: CanvasRenderingContext2D, x: number, y: number, w: nu
   ctx.fillRect(x, y, w, h);
 }
 
-export function computeSampleMatchGeometry(config: SampleMatchConfig, scale = 1): SampleMatchGeometry {
+export function computeSampleMatchGeometry(
+  config: SampleMatchConfig,
+  scale = 1,
+  pairAspects?: ReadonlyArray<number>,
+): SampleMatchGeometry {
   const safeScale = Math.max(0.25, scale);
   const framed = config.frameStyle === 'framed';
   const width = Math.round(720 * safeScale);
@@ -86,11 +91,12 @@ export function computeSampleMatchGeometry(config: SampleMatchConfig, scale = 1)
   const panelRadius = framed ? Math.round(8 * safeScale) : 0;
 
   const panelWidth = width - paddingX * 2;
-  const panelHeight = Math.round(panelWidth / SAMPLE_PANEL_ASPECT);
   const specs = buildSampleMatchPanels(config.pairCount, config.samplePosition);
 
   let cursorY = paddingTop;
   const panels: SampleMatchPanelRect[] = specs.map((spec, idx) => {
+    const aspect = clampSamplePanelAspect(pairAspects?.[spec.pairIndex]);
+    const panelHeight = Math.round(panelWidth / aspect);
     if (idx > 0) {
       const prevPair = specs[idx - 1]?.pairIndex ?? 0;
       cursorY += spec.pairIndex !== prevPair ? interPairGap : intraGap;
@@ -117,13 +123,6 @@ export async function renderSampleMatchCanvas(
   options: SampleMatchRenderOptions,
 ): Promise<void> {
   const scale = options.scale ?? 1;
-  const geometry = computeSampleMatchGeometry(options.config, scale);
-  if (canvas.width !== geometry.width) canvas.width = geometry.width;
-  if (canvas.height !== geometry.height) canvas.height = geometry.height;
-
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
   const [sampleImgs, userImgs, loadedPaper] = await Promise.all([
     Promise.all(
       options.pairSampleUrls.map((url) =>
@@ -139,6 +138,21 @@ export async function renderSampleMatchCanvas(
       ? loadCachedSampleImage(options.paperBackground.imageDataUrl).catch(() => null)
       : Promise.resolve(null),
   ]);
+
+  const resolvedAspects = Array.from({ length: options.config.pairCount }, (_, idx) => {
+    const img = sampleImgs[idx];
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      return clampSamplePanelAspect(img.naturalWidth / img.naturalHeight);
+    }
+    return clampSamplePanelAspect(options.pairAspects?.[idx]);
+  });
+
+  const geometry = computeSampleMatchGeometry(options.config, scale, resolvedAspects);
+  if (canvas.width !== geometry.width) canvas.width = geometry.width;
+  if (canvas.height !== geometry.height) canvas.height = geometry.height;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
 
   ctx.clearRect(0, 0, geometry.width, geometry.height);
   if (options.config.frameStyle === 'framed') {

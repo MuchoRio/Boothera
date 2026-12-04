@@ -154,8 +154,8 @@ export function SampleGalleryPicker({
                   boxShadow: active ? '0 0 0 2px var(--hb-accent)' : undefined,
                 }}
               >
-                <div className="relative aspect-[3/2] w-full overflow-hidden bg-[#161514]">
-                  <img src={sample.url} alt={sample.label} className="h-full w-full object-cover" />
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#161514]">
+                  <img src={sample.url} alt={sample.label} className="h-full w-full object-contain" />
                   <span className="font-mono-tabular absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
                     {sample.isCustom ? 'Custom' : sample.category}
                   </span>

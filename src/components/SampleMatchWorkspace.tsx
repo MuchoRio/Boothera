@@ -43,6 +43,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
         <SampleMatchStage
           config={sampleMatch.config}
           pairSamples={sampleMatch.pairSamples}
+          pairAspects={sampleMatch.pairAspects}
           userShots={sampleMatch.userShots}
           userSlotCount={sampleMatch.userSlotCount}
           filledCount={sampleMatch.filledCount}

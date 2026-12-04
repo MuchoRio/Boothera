@@ -3,6 +3,7 @@ import {
   BUILTIN_SAMPLE_ASSETS,
   DEFAULT_SAMPLE_MATCH_CONFIG,
   SAMPLE_PANEL_ASPECT,
+  clampSamplePanelAspect,
   getUserSlotCountForSampleMatch,
   resolveSampleForPair,
 } from '../config/sampleLibrary';
@@ -40,6 +41,7 @@ export function useSampleMatch(
   const [enabled, setEnabled] = useState(false);
   const [config, setConfig] = useState<SampleMatchConfig>(DEFAULT_SAMPLE_MATCH_CONFIG);
   const [customSamples, setCustomSamples] = useState<SampleAssetItem[]>([]);
+  const [aspectByUrl, setAspectByUrl] = useState<Record<string, number>>({});
   const [userShots, setUserShots] = useState<Array<CapturedShot | null>>(() => createEmptySlots(1));
   const [activePairIndex, setActivePairIndex] = useState<number>(0);
   const [selectedUserSlot, setSelectedUserSlot] = useState<number | null>(null);
@@ -69,6 +71,24 @@ export function useSampleMatch(
   const pairSamples = useMemo(
     () => Array.from({ length: config.pairCount }, (_, idx) => resolveSampleForPair(idx, config, allSamples)),
     [allSamples, config],
+  );
+  useEffect(() => {
+    let cancelled = false;
+    pairSamples.forEach((sample) => {
+      if (!sample || aspectByUrl[sample.url] !== undefined) return;
+      const img = new Image();
+      img.onload = () => {
+        if (cancelled || img.naturalWidth <= 0 || img.naturalHeight <= 0) return;
+        const clamped = clampSamplePanelAspect(img.naturalWidth / img.naturalHeight);
+        setAspectByUrl((prev) => (prev[sample.url] === clamped ? prev : { ...prev, [sample.url]: clamped }));
+      };
+      img.src = sample.url;
+    });
+    return () => { cancelled = true; };
+  }, [aspectByUrl, pairSamples]);
+  const pairAspects = useMemo(
+    () => pairSamples.map((s) => clampSamplePanelAspect(s ? aspectByUrl[s.url] : undefined)),
+    [aspectByUrl, pairSamples],
   );
   const safePairIndex = Math.min(activePairIndex, config.pairCount - 1);
   const userSlotCount = getUserSlotCountForSampleMatch(config.pairCount);
@@ -147,7 +167,8 @@ export function useSampleMatch(
     window.setTimeout(() => { if (mountedRef.current) setFlashActive(false); }, 240);
 
     try {
-      const shot = captureVideoFrame(video, settings.mirror, SAMPLE_PANEL_ASPECT, settings.cameraZoom, settings.cameraBrightness);
+      const targetAspect = pairAspects[slotIdx] ?? SAMPLE_PANEL_ASPECT;
+      const shot = captureVideoFrame(video, settings.mirror, targetAspect, settings.cameraZoom, settings.cameraBrightness);
       setUserShots((prev) => {
         const next = [...prev];
         next[slotIdx] = shot;
@@ -158,7 +179,7 @@ export function useSampleMatch(
       setStatusNotice(err instanceof Error ? err.message : 'Failed to capture frame.');
       return false;
     }
-  }, [settings.cameraBrightness, settings.cameraZoom, settings.mirror, settings.soundEnabled, settings.timerSeconds, videoRef]);
+  }, [pairAspects, settings.cameraBrightness, settings.cameraZoom, settings.mirror, settings.soundEnabled, settings.timerSeconds, videoRef]);
 
   const startCapture = useCallback(async () => {
     if (isCapturing) return;
@@ -197,9 +218,10 @@ export function useSampleMatch(
     if (list.length === 0) return;
     setStatusNotice(null);
     try {
+      const targetAspect = pairAspects[targetIdx ?? nextEmptySlot] ?? SAMPLE_PANEL_ASPECT;
       const decoded: CapturedShot[] = [];
       for (const file of list.slice(0, userSlotCount)) {
-        decoded.push(await loadImageFileAsShot(file, SAMPLE_PANEL_ASPECT));
+        decoded.push(await loadImageFileAsShot(file, targetAspect));
       }
       setUserShots((prev) => {
         const next = [...prev];
@@ -219,7 +241,7 @@ export function useSampleMatch(
     } catch (err) {
       setStatusNotice(err instanceof Error ? err.message : 'Could not import selected photo.');
     }
-  }, [userSlotCount]);
+  }, [nextEmptySlot, pairAspects, userSlotCount]);
 
   const clearUserShots = useCallback(() => {
     cancelCapture();
@@ -235,6 +257,7 @@ export function useSampleMatch(
       const { blob, filename } = await exportSampleMatchPng({
         config,
         pairSampleUrls: pairSamples.map((s) => s?.url ?? null),
+        pairAspects,
         userShots,
         filter: settings.filter,
         frame: settings.frame,
@@ -253,13 +276,13 @@ export function useSampleMatch(
       if (mountedRef.current) setIsExporting(false);
     }
   }, [
-    config, filledCount, isExporting, pairSamples, settings.caption,
+    config, filledCount, isExporting, pairAspects, pairSamples, settings.caption,
     settings.effects.grainLevel, settings.effects.ledDateStamp, settings.effects.vignette,
     settings.filter, settings.frame, settings.paperBackground, settings.showDateStamp, userShots,
   ]);
 
   return {
-    enabled, setEnabled, config, allSamples, pairSamples, activePairIndex: safePairIndex,
+    enabled, setEnabled, config, allSamples, pairSamples, pairAspects, activePairIndex: safePairIndex,
     setActivePairIndex, userShots, userSlotCount, filledCount, focusUserSlot,
     isCameraOpen, setIsCameraOpen, isCapturing, activeCountdown, flashActive, isExporting,
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition,

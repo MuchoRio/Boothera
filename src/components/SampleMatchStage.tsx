@@ -20,6 +20,7 @@ import { ViewfinderFooter } from './ViewfinderFooter';
 interface SampleMatchStageProps {
   config: SampleMatchConfig;
   pairSamples: ReadonlyArray<SampleAssetItem | null>;
+  pairAspects: ReadonlyArray<number>;
   userShots: ReadonlyArray<CapturedShot | null>;
   userSlotCount: number;
   filledCount: number;
@@ -63,7 +64,7 @@ interface SampleMatchStageProps {
 
 export function SampleMatchStage(props: SampleMatchStageProps) {
   const {
-    config, pairSamples, userShots, userSlotCount, filledCount, focusUserSlot,
+    config, pairSamples, pairAspects, userShots, userSlotCount, filledCount, focusUserSlot,
     filter, effects, frame, paperBackground, caption, showDateStamp,
     videoRef, cameraStatus, cameraError, isCameraOpen, isCapturing, isExporting,
     activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness,
@@ -79,8 +80,9 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     () => buildSampleMatchPanels(config.pairCount, config.samplePosition),
     [config.pairCount, config.samplePosition],
   );
-  const geometry = useMemo(() => computeSampleMatchGeometry(config, 1), [config]);
-  const isCameraReady = cameraStatus === 'ready';
+  const geometry = useMemo(() => computeSampleMatchGeometry(config, 1, pairAspects), [config, pairAspects]);
+  const isTallStack = config.pairCount > 1 || geometry.height / Math.max(1, geometry.width) > 1.45;
+  const maxStageWidth = geometry.height / Math.max(1, geometry.width) > 1.55 ? 'max-w-[300px]' : 'max-w-[380px]';
   const framed = config.frameStyle === 'framed';
 
   useEffect(() => {
@@ -94,6 +96,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     renderSampleMatchCanvas(canvasRef.current, {
       config,
       pairSampleUrls: pairSamples.map((s) => s?.url ?? null),
+      pairAspects,
       userShots,
       filter,
       frame,
@@ -107,7 +110,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     }).catch(() => undefined);
   }, [
     caption, config, effects.grainLevel, effects.ledDateStamp, effects.vignette,
-    filter, frame, isCameraOpen, pairSamples, paperBackground, showDateStamp, userShots,
+    filter, frame, isCameraOpen, pairAspects, pairSamples, paperBackground, showDateStamp, userShots,
   ]);
 
   const activeUserPanel = panels.find((p) => p.role === 'user' && p.userShotIndex === focusUserSlot);
@@ -158,7 +161,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       <DispenserChute
         isDelivering={false}
         isLive={isCameraOpen}
-        scrollableViewport={config.pairCount > 1}
+        scrollableViewport={isTallStack}
         statusText={statusText}
         toolbar={isCameraOpen ? (
           <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5">
@@ -207,7 +210,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       >
         {isCameraOpen ? (
           <SampleMatchLiveStack
-            config={config} panels={panels} pairSamples={pairSamples} userShots={userShots}
+            config={config} panels={panels} pairSamples={pairSamples} pairAspects={pairAspects} userShots={userShots}
             userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} frame={frame}
             caption={caption} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
             mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness}
@@ -217,7 +220,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
             onSelectUserSlot={onSelectUserSlot}
           />
         ) : (
-          <div className="relative inline-block w-full max-w-[380px]">
+          <div className={`relative inline-block w-full ${maxStageWidth}`}>
             <canvas
               ref={canvasRef}
               className="block w-full rounded-[2px] shadow-md"
@@ -232,7 +235,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
           timerSeconds={timerSeconds}
           onChangeTimer={onChangeTimer}
           isCapturing={isCapturing}
-          isCameraReady={isCameraReady}
+          isCameraReady={cameraStatus === 'ready'}
           shutterLabel={shutterLabel}
           onCloseCamera={onCloseCamera}
           onStartCapture={onStartCapture}

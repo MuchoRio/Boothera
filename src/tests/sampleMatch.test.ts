@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_SAMPLE_ASSETS,
   DEFAULT_SAMPLE_MATCH_CONFIG,
+  MAX_SAMPLE_ASPECT,
+  MIN_SAMPLE_ASPECT,
+  SAMPLE_PANEL_ASPECT,
   buildSampleMatchPanels,
+  clampSamplePanelAspect,
   extractSampleCategoryFromPath,
   filterSamplesByCategory,
   formatSampleLabelFromPath,
@@ -86,5 +90,22 @@ describe('sampleMatch', () => {
     const interPairGap = framed.panels[2]!.y - (framed.panels[1]!.y + framed.panels[1]!.height);
     expect(intraGap).toBeGreaterThan(0);
     expect(interPairGap).toBeGreaterThan(intraGap);
+  });
+
+  it('clamps sample aspect ratios and sizes portrait vs wide pairs dynamically', () => {
+    expect(clampSamplePanelAspect(undefined)).toBe(SAMPLE_PANEL_ASPECT);
+    expect(clampSamplePanelAspect(0.3)).toBe(MIN_SAMPLE_ASPECT);
+    expect(clampSamplePanelAspect(3.5)).toBe(MAX_SAMPLE_ASPECT);
+    expect(clampSamplePanelAspect(0.75)).toBe(0.75);
+
+    const geom = computeSampleMatchGeometry(
+      { ...DEFAULT_SAMPLE_MATCH_CONFIG, frameStyle: 'seamless', pairCount: 2 },
+      1,
+      [0.7, 1.8],
+    );
+    expect(geom.panels[0]!.height).toBeGreaterThan(geom.panels[0]!.width);
+    expect(geom.panels[1]!.height).toBe(geom.panels[0]!.height);
+    expect(geom.panels[2]!.height).toBeLessThan(geom.panels[2]!.width);
+    expect(geom.panels[3]!.height).toBe(geom.panels[2]!.height);
   });
 });

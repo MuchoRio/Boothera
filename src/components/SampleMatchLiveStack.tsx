@@ -9,6 +9,7 @@ interface SampleMatchLiveStackProps {
   config: SampleMatchConfig;
   panels: ReadonlyArray<SampleMatchPanelSpec>;
   pairSamples: ReadonlyArray<SampleAssetItem | null>;
+  pairAspects: ReadonlyArray<number>;
   userShots: ReadonlyArray<CapturedShot | null>;
   userSlotCount: number;
   focusUserSlot: number;
@@ -32,7 +33,7 @@ interface SampleMatchLiveStackProps {
 }
 
 export function SampleMatchLiveStack({
-  config, panels, pairSamples, userShots, userSlotCount, focusUserSlot,
+  config, panels, pairSamples, pairAspects, userShots, userSlotCount, focusUserSlot,
   filter, frame, caption, videoRef, cameraStatus, cameraError, mirror,
   cameraZoom, cameraBrightness, showCompositionGrid, isCapturing,
   activeCountdown, flashActive, onStartCamera, onTriggerUpload,
@@ -40,23 +41,25 @@ export function SampleMatchLiveStack({
 }: SampleMatchLiveStackProps) {
   const isCameraReady = cameraStatus === 'ready';
   const framed = config.frameStyle === 'framed';
+  const isPortraitLead = (pairAspects[0] ?? SAMPLE_PANEL_ASPECT) < 1;
 
   return (
     <div
-      className={`relative mx-auto w-full max-w-[380px] overflow-hidden shadow-md ${framed ? 'rounded-sm p-3' : 'rounded-sm bg-[#161514] p-0'}`}
+      className={`relative mx-auto w-full ${isPortraitLead ? 'max-w-[300px]' : 'max-w-[380px]'} overflow-hidden shadow-md ${framed ? 'rounded-sm p-3' : 'rounded-sm bg-[#161514] p-0'}`}
       style={framed ? { backgroundColor: frame.bgColor } : undefined}
     >
       <div className={`flex flex-col ${framed ? 'gap-1.5' : 'gap-0'}`}>
         {panels.map((panel, idx) => {
           const prevPair = idx > 0 ? panels[idx - 1]?.pairIndex : panel.pairIndex;
           const pairGapClass = framed && idx > 0 && prevPair !== panel.pairIndex ? 'mt-2.5' : '';
+          const panelAspect = pairAspects[panel.pairIndex] ?? SAMPLE_PANEL_ASPECT;
           if (panel.role === 'sample') {
             const pairSample = pairSamples[panel.pairIndex] ?? pairSamples[0] ?? null;
             return (
               <div
                 key={`sample-${panel.pairIndex}`}
                 className={`relative w-full overflow-hidden bg-[#161514] ${framed ? 'rounded-[4px]' : ''} ${pairGapClass}`}
-                style={{ aspectRatio: String(SAMPLE_PANEL_ASPECT) }}
+                style={{ aspectRatio: String(panelAspect) }}
               >
                 {pairSample ? (
                   <img
@@ -80,7 +83,7 @@ export function SampleMatchLiveStack({
               key={`user-${panel.userShotIndex}`}
               className={`relative w-full overflow-hidden bg-[#201E1C] ${framed ? 'rounded-[4px]' : ''} ${pairGapClass}`}
               style={{
-                aspectRatio: String(SAMPLE_PANEL_ASPECT),
+                aspectRatio: String(panelAspect),
                 boxShadow: isActiveTarget && userSlotCount > 1 ? 'inset 0 0 0 2px var(--hb-accent)' : undefined,
               }}
             >
