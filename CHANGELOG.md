@@ -4,6 +4,13 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-04
+
+### Changed
+- **Unified Single-Card `Photo Dispenser` UI**: After passing the `WelcomeCover`, Studio opens directly on one centered `Photo Dispenser` card where the live camera embeds cleanly inside the same booth flow and auto-transitions back to the tray on capture completion.
+- **Decluttered Camera Controls (`Cam Opts` & Cycle Timer)**: Moved secondary controls (`Target Half`, `Split Line`, `Ghost`, `Ghost Flip`, device selector) into one compact `Cam Opts` popover and unified the `3s / 5s / 10s` buttons into a single tap-cycle timer button alongside `Shoot` and `Upload`.
+- **Single `Options` Pill & Collapsible Pro Effects**: Replaced the 6-icon bottom dock bar with one centered `Options` pill opening a tabbed drawer (`Layout`, `Frame`, `Effects`, `Stickers`, `Stamp`, `Cuts`), and folded `Mood Light` + `Print Window (Cutout)` inside a collapsible `Pro Studio Effects` section.
+
 ## [1.0.0] - 2026-12-03
 
 ### Added
