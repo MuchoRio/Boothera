@@ -4,6 +4,11 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] - 2026-12-04
+
+### Fixed
+- **Non-Blocking Adaptive Studio Panels**: Moved `StudioOptionPanel` (`Layout`, `Filter`, `Pose`) and `StripEditSheet` (`Edit Strip`) to dock cleanly beside `Photo Dispenser` on desktop (`>= 1024px`) and as compact bottom half-sheets (`38dvh`) on mobile so live camera, live paper updates, and the `Shoot` button are never blocked while customizing.
+
 ## [1.4.0] - 2026-12-04
 
 ### Added
