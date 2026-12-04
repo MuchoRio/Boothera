@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { stepCameraZoom } from './config/cameraOptics';
+import { FEATURE_FLAGS } from './config/featureFlags';
 import { resolveEffectiveLayout } from './config/printWindowConfig';
 import { hasCustomFilterOverrides, hasCustomOverlayOverrides } from './config/slotStyleOverrides';
 import { BoothHeader } from './components/BoothHeader';
@@ -107,8 +108,9 @@ export function App() {
         onToggleSound={() => session.setSoundEnabled((prev) => !prev)}
         splitMode={session.splitMode}
         onChangeSplitMode={session.setSplitMode}
-        filledCount={session.filledCount}
+        filledCount={sampleMatch.enabled ? sampleMatch.filledCount : session.filledCount}
         onEnterBooth={() => setHasEnteredBooth(true)}
+        showClassicModes={FEATURE_FLAGS.showClassicStripModes}
       />
     );
   }
@@ -130,6 +132,7 @@ export function App() {
           session.setSplitMode(nextMode);
         }}
         isSampleMatch={sampleMatch.enabled}
+        showClassicModes={FEATURE_FLAGS.showClassicStripModes}
         onSelectSampleMatch={() => {
           session.cancelCapture();
           setIsCameraOpen(false);

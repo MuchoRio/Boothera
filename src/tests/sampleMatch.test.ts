@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FEATURE_FLAGS } from '../config/featureFlags';
 import {
   BUILTIN_SAMPLE_ASSETS,
   DEFAULT_SAMPLE_MATCH_CONFIG,
@@ -125,5 +126,9 @@ describe('sampleMatch', () => {
     expect(portraitW).toBeGreaterThanOrEqual(150);
     expect(portraitW).toBeLessThan(wideW);
     expect(wideW).toBeLessThanOrEqual(380);
+  });
+
+  it('defaults to focused Sample Match mode with Solo Frame and Split L | R hidden via feature flag', () => {
+    expect(FEATURE_FLAGS.showClassicStripModes).toBe(false);
   });
 });

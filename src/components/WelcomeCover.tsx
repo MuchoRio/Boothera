@@ -1,7 +1,10 @@
 import { ArrowRight, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import { FEATURE_FLAGS } from '../config/featureFlags';
+import { BUILTIN_SAMPLE_ASSETS } from '../config/sampleLibrary';
 import type { SplitMode, StudioPaletteId, ThemeMode } from '../types/booth';
 import { AccentSwitcher } from './AccentSwitcher';
 import { DispenserChute } from './DispenserChute';
+import { SampleMatchCoverCard, SampleStripCard, pickCoverSamples } from './WelcomeCoverCards';
 
 interface WelcomeCoverProps {
   theme: ThemeMode;
@@ -14,52 +17,10 @@ interface WelcomeCoverProps {
   onChangeSplitMode: (mode: SplitMode) => void;
   filledCount: number;
   onEnterBooth: () => void;
+  showClassicModes?: boolean;
 }
 
-const SAMPLE_FRAMES = ['01', '02', '03', '04'] as const;
-
-function SampleStripCard({
-  isSplit,
-  footerLabel,
-  rotateClass,
-}: {
-  isSplit: boolean;
-  footerLabel: string;
-  rotateClass: string;
-}) {
-  return (
-    <div className={`w-[116px] shrink-0 rounded-[2px] bg-[#F7F4EB] p-2 shadow-lg space-y-1.5 ${rotateClass}`}>
-      {SAMPLE_FRAMES.map((num, idx) => {
-        const tone = idx % 2 === 0 ? '#32302E' : '#43403C';
-        return isSplit ? (
-          <div
-            key={num}
-            className="grid h-10 grid-cols-2 overflow-hidden rounded-[2px]"
-            style={{ backgroundColor: tone }}
-          >
-            <span className="font-mono-tabular flex items-center justify-center border-r border-white/25 text-[10px] font-semibold text-white/90">
-              {num}L
-            </span>
-            <span className="font-mono-tabular flex items-center justify-center text-[10px] font-semibold text-white/90">
-              {num}R
-            </span>
-          </div>
-        ) : (
-          <div
-            key={num}
-            className="font-mono-tabular flex h-10 items-center justify-center rounded-[2px] text-[10px] font-semibold text-white/90"
-            style={{ backgroundColor: tone }}
-          >
-            {num}
-          </div>
-        );
-      })}
-      <p className="font-mono-tabular pt-0.5 text-center text-[8px] font-bold tracking-wider text-[#1C1A17]">
-        {footerLabel}
-      </p>
-    </div>
-  );
-}
+const SAMPLE_HIGHLIGHT_CHIPS = ['Solo · Duo · Group', 'Top / Bottom Swap', '2x PNG'] as const;
 
 export function WelcomeCover({
   theme,
@@ -72,8 +33,10 @@ export function WelcomeCover({
   onChangeSplitMode,
   filledCount,
   onEnterBooth,
+  showClassicModes = FEATURE_FLAGS.showClassicStripModes,
 }: WelcomeCoverProps) {
   const isSplit = splitMode === 'half';
+  const [firstSample, secondSample] = pickCoverSamples();
 
   return (
     <div className="hb-stage-in flex min-h-[100dvh] flex-col px-4 py-4 sm:px-6 sm:py-5">
@@ -128,7 +91,7 @@ export function WelcomeCover({
           >
             <span>NO. 01</span>
             <span>·</span>
-            <span>HALF-FRAME STUDIO</span>
+            <span>{showClassicModes ? 'HALF-FRAME STUDIO' : 'SAMPLE MATCH STUDIO'}</span>
           </div>
 
           <div className="inline-flex items-stretch gap-3.5">
@@ -141,47 +104,67 @@ export function WelcomeCover({
               className="font-mono-tabular flex flex-col justify-between py-1 text-[11px] font-semibold"
               style={{ color: 'var(--hb-muted)' }}
             >
-              <span>24×36MM</span>
+              <span>{showClassicModes ? '24×36MM' : 'SAMPLE MATCH'}</span>
               <span>1:1 BROWSER</span>
             </div>
           </div>
 
           <p className="max-w-md text-sm leading-relaxed sm:text-base" style={{ color: 'var(--hb-muted)' }}>
-            Two halves, one frame. Shoot solo or connect poses side by side privately in your browser.
+            {showClassicModes
+              ? 'Two halves, one frame. Shoot solo or connect poses side by side privately in your browser.'
+              : `Match iconic poses with your camera. Pick from ${BUILTIN_SAMPLE_ASSETS.length} Solo, Duo, and Group samples or upload your own, privately in your browser.`}
           </p>
 
-          <div
-            role="group"
-            aria-label="Booth mode selector"
-            className="inline-flex items-center gap-1 rounded-xl border p-1"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
-          >
-            <button
-              type="button"
-              aria-pressed={!isSplit}
-              onClick={() => onChangeSplitMode('full')}
-              className="h-10 shrink-0 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-colors"
-              style={{
-                backgroundColor: !isSplit ? 'var(--hb-accent)' : 'transparent',
-                color: !isSplit ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
-              }}
+          {showClassicModes ? (
+            <div
+              role="group"
+              aria-label="Booth mode selector"
+              className="inline-flex items-center gap-1 rounded-xl border p-1"
+              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
             >
-              Solo Frame
-            </button>
+              <button
+                type="button"
+                aria-pressed={!isSplit}
+                onClick={() => onChangeSplitMode('full')}
+                className="h-10 shrink-0 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-colors"
+                style={{
+                  backgroundColor: !isSplit ? 'var(--hb-accent)' : 'transparent',
+                  color: !isSplit ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+                }}
+              >
+                Solo Frame
+              </button>
 
-            <button
-              type="button"
-              aria-pressed={isSplit}
-              onClick={() => onChangeSplitMode('half')}
-              className="h-10 shrink-0 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-colors"
-              style={{
-                backgroundColor: isSplit ? 'var(--hb-accent)' : 'transparent',
-                color: isSplit ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
-              }}
-            >
-              Split L | R
-            </button>
-          </div>
+              <button
+                type="button"
+                aria-pressed={isSplit}
+                onClick={() => onChangeSplitMode('half')}
+                className="h-10 shrink-0 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-colors"
+                style={{
+                  backgroundColor: isSplit ? 'var(--hb-accent)' : 'transparent',
+                  color: isSplit ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+                }}
+              >
+                Split L | R
+              </button>
+            </div>
+          ) : (
+            <div aria-label="Sample Match highlights" className="flex flex-wrap items-center gap-2">
+              {SAMPLE_HIGHLIGHT_CHIPS.map((chip) => (
+                <span
+                  key={chip}
+                  className="font-mono-tabular inline-flex h-8 items-center rounded-lg border px-3 text-[11px] font-semibold"
+                  style={{
+                    backgroundColor: 'var(--hb-surface-alt)',
+                    borderColor: 'var(--hb-border)',
+                    color: 'var(--hb-ink)',
+                  }}
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+          )}
 
           <button
             type="button"
@@ -199,20 +182,39 @@ export function WelcomeCover({
           className="w-full cursor-pointer transition-transform hover:-translate-y-0.5"
         >
           <DispenserChute isDelivering={true}>
-            <div className="flex items-center justify-center gap-3.5 py-1">
-              <SampleStripCard
-                isSplit={isSplit}
-                footerLabel="HALF-BOOTH"
-                rotateClass="-rotate-[2.5deg]"
-              />
-              <div className="hidden sm:block">
+            {showClassicModes ? (
+              <div className="flex items-center justify-center gap-3.5 py-1">
                 <SampleStripCard
                   isSplit={isSplit}
-                  footerLabel={isSplit ? 'SPLIT L | R' : 'SOLO CUT'}
-                  rotateClass="rotate-[2deg]"
+                  footerLabel="HALF-BOOTH"
+                  rotateClass="-rotate-[2.5deg]"
                 />
+                <div className="hidden sm:block">
+                  <SampleStripCard
+                    isSplit={isSplit}
+                    footerLabel={isSplit ? 'SPLIT L | R' : 'SOLO CUT'}
+                    rotateClass="rotate-[2deg]"
+                  />
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-center justify-center gap-3.5 py-1">
+                <SampleMatchCoverCard
+                  sample={firstSample}
+                  slotLabel="YOU 01"
+                  footerLabel="SAMPLE MATCH"
+                  rotateClass="-rotate-[2.5deg]"
+                />
+                <div className="hidden sm:block">
+                  <SampleMatchCoverCard
+                    sample={secondSample}
+                    slotLabel="YOU 02"
+                    footerLabel="TOP · BOTTOM"
+                    rotateClass="rotate-[2deg]"
+                  />
+                </div>
+              </div>
+            )}
           </DispenserChute>
         </div>
       </main>

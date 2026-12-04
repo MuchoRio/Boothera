@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FEATURE_FLAGS } from '../config/featureFlags';
 import {
   BUILTIN_SAMPLE_ASSETS,
   DEFAULT_SAMPLE_MATCH_CONFIG,
@@ -38,7 +39,7 @@ export function useSampleMatch(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   settings: SharedSampleSettings,
 ) {
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState(!FEATURE_FLAGS.showClassicStripModes);
   const [config, setConfig] = useState<SampleMatchConfig>(DEFAULT_SAMPLE_MATCH_CONFIG);
   const [customSamples, setCustomSamples] = useState<SampleAssetItem[]>([]);
   const [aspectByUrl, setAspectByUrl] = useState<Record<string, number>>({});
