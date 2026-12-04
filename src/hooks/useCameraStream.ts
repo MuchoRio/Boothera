@@ -51,6 +51,10 @@ export function useCameraStream() {
     }
   }, []);
 
+  const reattachStream = useCallback(() => {
+    attachStream(streamRef.current);
+  }, [attachStream]);
+
   const startCamera = useCallback(
     async (deviceId?: string) => {
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -122,6 +126,7 @@ export function useCameraStream() {
     devices,
     selectedDeviceId,
     startCamera,
+    reattachStream,
     stopCamera,
   };
 }

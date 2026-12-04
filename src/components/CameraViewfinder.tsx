@@ -12,7 +12,6 @@ import type {
   TimerSeconds,
 } from '../types/booth';
 import { CameraEmptyState } from './CameraEmptyState';
-import { HalfModeBar } from './HalfModeBar';
 import { ViewfinderFooter } from './ViewfinderFooter';
 import { ViewfinderGuides } from './ViewfinderGuides';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
@@ -60,6 +59,7 @@ interface CameraViewfinderProps {
   flashActive: boolean;
   layoutAspect: number;
   layoutShortLabel: string;
+  onShowStrip: () => void;
   onStartCapture: () => void;
   onCancelCapture: () => void;
   onUploadFiles: (files: FileList) => void;
@@ -76,10 +76,11 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
     filter, effects,
     timerSeconds, onChangeTimer, activeCountdown, activeSlotIndex, nextTargetIndex,
     shots, totalSlots, isCapturing, flashActive, layoutAspect, layoutShortLabel,
-    onStartCapture, onCancelCapture, onUploadFiles,
+    onShowStrip, onStartCapture, onCancelCapture, onUploadFiles,
   } = props;
 
   const isCameraReady = cameraStatus === 'ready';
+  const filledCount = shots.filter(Boolean).length;
   const focusSlot = activeSlotIndex ?? nextTargetIndex;
   const activeHalfSide: 'left' | 'right' = focusSlot % 2 === 1 ? 'right' : 'left';
   const cutIndex = splitMode === 'half' ? Math.floor(focusSlot / 2) : focusSlot;
@@ -110,32 +111,29 @@ export function CameraViewfinder(props: CameraViewfinderProps) {
       style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
     >
       <ViewfinderToolbar
+        onShowStrip={onShowStrip}
+        filledCount={filledCount}
+        slotCount={totalSlots}
         frameTag={frameTag}
         filterLabel={filter.label}
         devices={devices}
         selectedDeviceId={selectedDeviceId}
         onStartCamera={(id) => onStartCamera(id)}
         splitMode={splitMode}
+        captureSide={captureSide}
+        onChangeCaptureSide={onChangeCaptureSide}
+        isCapturing={isCapturing}
         showSplitLine={showSplitLine}
         onToggleSplitLine={onToggleSplitLine}
         ghostOverlay={ghostOverlay}
         onToggleGhostOverlay={onToggleGhostOverlay}
+        ghostOpacity={ghostOpacity}
+        onChangeGhostOpacity={onChangeGhostOpacity}
+        ghostFlip={ghostFlip}
+        onToggleGhostFlip={onToggleGhostFlip}
         mirror={mirror}
         onToggleMirror={onToggleMirror}
       />
-
-      {splitMode === 'half' && (
-        <HalfModeBar
-          captureSide={captureSide}
-          onChangeCaptureSide={onChangeCaptureSide}
-          isCapturing={isCapturing}
-          ghostOverlay={ghostOverlay}
-          ghostOpacity={ghostOpacity}
-          onChangeGhostOpacity={onChangeGhostOpacity}
-          ghostFlip={ghostFlip}
-          onToggleGhostFlip={onToggleGhostFlip}
-        />
-      )}
 
       <div
         className="relative w-full overflow-hidden rounded-xl border"

@@ -1,117 +1,202 @@
-import { FlipHorizontal2, Ghost, SplitSquareHorizontal } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  FlipHorizontal2,
+  Ghost,
+  SlidersHorizontal,
+  SplitSquareHorizontal,
+} from 'lucide-react';
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
-import type { SplitMode } from '../types/booth';
+import type { CaptureSide, SplitMode } from '../types/booth';
+import { HalfModeBar } from './HalfModeBar';
 
 interface ViewfinderToolbarProps {
+  onShowStrip: () => void;
+  filledCount: number;
+  slotCount: number;
   frameTag: string;
   filterLabel: string;
   devices: CameraDeviceOption[];
   selectedDeviceId: string;
   onStartCamera: (deviceId: string) => void;
   splitMode: SplitMode;
+  captureSide: CaptureSide;
+  onChangeCaptureSide: (side: CaptureSide) => void;
+  isCapturing: boolean;
   showSplitLine: boolean;
   onToggleSplitLine: () => void;
   ghostOverlay: boolean;
   onToggleGhostOverlay: () => void;
+  ghostOpacity: number;
+  onChangeGhostOpacity: (val: number) => void;
+  ghostFlip: boolean;
+  onToggleGhostFlip: () => void;
   mirror: boolean;
   onToggleMirror: () => void;
 }
 
-export function ViewfinderToolbar({
-  frameTag,
-  filterLabel,
-  devices,
-  selectedDeviceId,
-  onStartCamera,
-  splitMode,
-  showSplitLine,
-  onToggleSplitLine,
-  ghostOverlay,
-  onToggleGhostOverlay,
-  mirror,
-  onToggleMirror,
-}: ViewfinderToolbarProps) {
+export function ViewfinderToolbar(props: ViewfinderToolbarProps) {
+  const {
+    onShowStrip, filledCount, slotCount, frameTag, filterLabel,
+    devices, selectedDeviceId, onStartCamera, splitMode, captureSide,
+    onChangeCaptureSide, isCapturing, showSplitLine, onToggleSplitLine,
+    ghostOverlay, onToggleGhostOverlay, ghostOpacity, onChangeGhostOpacity,
+    ghostFlip, onToggleGhostFlip, mirror, onToggleMirror,
+  } = props;
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const popRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    const handlePointer = (e: MouseEvent) => {
+      if (popRef.current && !popRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    window.addEventListener('mousedown', handlePointer);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('mousedown', handlePointer);
+    };
+  }, [menuOpen]);
+
   return (
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <div className="flex items-center gap-2">
+    <div ref={popRef} className="relative mb-3 flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={onShowStrip}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span className="font-mono-tabular">Strip ({filledCount}/{slotCount})</span>
+        </button>
+
         <span
-          className="font-mono-tabular whitespace-nowrap shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold"
-          style={{ backgroundColor: 'var(--hb-surface-alt)', color: 'var(--hb-ink)' }}
+          className="font-mono-tabular hidden shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold sm:inline-block"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', color: 'var(--hb-muted)' }}
         >
           {frameTag}
         </span>
-        <span className="whitespace-nowrap shrink-0 text-xs font-medium" style={{ color: 'var(--hb-muted)' }}>
-          {filterLabel}
-        </span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {devices.length > 1 && (
-          <>
-            <label className="sr-only" htmlFor="hb-camera-select">Select camera device</label>
-            <select
-              id="hb-camera-select"
-              value={selectedDeviceId}
-              onChange={(e) => onStartCamera(e.target.value)}
-              className="h-11 max-w-[140px] rounded-lg border px-2 text-xs font-medium"
-              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-            >
-              {devices.map((dev) => (
-                <option key={dev.deviceId} value={dev.deviceId}>{dev.label}</option>
-              ))}
-            </select>
-          </>
-        )}
-
-        {splitMode === 'half' && (
-          <>
-            <button
-              type="button"
-              aria-pressed={showSplitLine}
-              onClick={onToggleSplitLine}
-              className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold"
-              style={{
-                backgroundColor: showSplitLine ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
-                borderColor: 'var(--hb-border)',
-                color: showSplitLine ? 'var(--hb-surface)' : 'var(--hb-ink)',
-              }}
-            >
-              <SplitSquareHorizontal className="h-4 w-4" />
-              <span>Split Line</span>
-            </button>
-
-            <button
-              type="button"
-              aria-pressed={ghostOverlay}
-              onClick={onToggleGhostOverlay}
-              className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold"
-              style={{
-                backgroundColor: ghostOverlay ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
-                borderColor: 'var(--hb-border)',
-                color: ghostOverlay ? 'var(--hb-surface)' : 'var(--hb-ink)',
-              }}
-            >
-              <Ghost className="h-4 w-4" />
-              <span>Ghost</span>
-            </button>
-          </>
-        )}
-
+      <div className="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
           onClick={onToggleMirror}
           aria-pressed={mirror}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-xs font-semibold"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
           style={{
             backgroundColor: mirror ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
             borderColor: 'var(--hb-border)',
             color: mirror ? 'var(--hb-surface)' : 'var(--hb-ink)',
           }}
         >
-          <FlipHorizontal2 className="h-4 w-4" />
+          <FlipHorizontal2 className="h-3.5 w-3.5" />
           <span>Mirror</span>
         </button>
+
+        <button
+          type="button"
+          aria-expanded={menuOpen}
+          aria-haspopup="dialog"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
+          style={{
+            backgroundColor: menuOpen ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
+            borderColor: 'var(--hb-border)',
+            color: menuOpen ? 'var(--hb-surface)' : 'var(--hb-ink)',
+          }}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          <span>Cam Opts</span>
+        </button>
       </div>
+
+      {menuOpen && (
+        <div
+          role="dialog"
+          aria-label="Camera options"
+          className="hb-drawer-in absolute top-12 right-0 z-30 w-[min(calc(100vw-2.5rem),300px)] space-y-2.5 rounded-2xl border p-3 shadow-2xl"
+          style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
+        >
+          <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--hb-muted)' }}>
+            <span className="font-mono-tabular font-semibold">{frameTag}</span>
+            <span>{filterLabel}</span>
+          </div>
+
+          {splitMode === 'half' && (
+            <>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  aria-pressed={showSplitLine}
+                  onClick={onToggleSplitLine}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: showSplitLine ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
+                    borderColor: 'var(--hb-border)',
+                    color: showSplitLine ? 'var(--hb-surface)' : 'var(--hb-ink)',
+                  }}
+                >
+                  <SplitSquareHorizontal className="h-3.5 w-3.5" />
+                  <span>Split Line</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={ghostOverlay}
+                  onClick={onToggleGhostOverlay}
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: ghostOverlay ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
+                    borderColor: 'var(--hb-border)',
+                    color: ghostOverlay ? 'var(--hb-surface)' : 'var(--hb-ink)',
+                  }}
+                >
+                  <Ghost className="h-3.5 w-3.5" />
+                  <span>Ghost</span>
+                </button>
+              </div>
+
+              <HalfModeBar
+                captureSide={captureSide}
+                onChangeCaptureSide={onChangeCaptureSide}
+                isCapturing={isCapturing}
+                ghostOverlay={ghostOverlay}
+                ghostOpacity={ghostOpacity}
+                onChangeGhostOpacity={onChangeGhostOpacity}
+                ghostFlip={ghostFlip}
+                onToggleGhostFlip={onToggleGhostFlip}
+              />
+            </>
+          )}
+
+          {devices.length > 1 && (
+            <div>
+              <label htmlFor="hb-camera-select" className="mb-1 block text-[11px] font-medium" style={{ color: 'var(--hb-muted)' }}>
+                Camera Device
+              </label>
+              <select
+                id="hb-camera-select"
+                value={selectedDeviceId}
+                onChange={(e) => onStartCamera(e.target.value)}
+                className="h-9 w-full rounded-lg border px-2 text-xs font-medium"
+                style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+              >
+                {devices.map((dev) => (
+                  <option key={dev.deviceId} value={dev.deviceId}>{dev.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
