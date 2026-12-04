@@ -4,6 +4,13 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-04
+
+### Added
+- **Per-Side & Per-Cut Filter Overrides (`Filter` tab)**: Added a compact `Apply Filter To` selector (`All`, `Left (L)`, `Right (R)` in Split mode, and per-cut `01`..`0N` buttons) so each side or frame can carry its own film filter (e.g. `Seongsu` on Left vs `Noir B&W` on Right) both before shooting and after capture.
+- **Per-Cut Cut Style Overrides (`Pose` tab)**: Added an `Apply Cut Style To` selector (`All` and per-cut `01`..`0N`) to mix distinct cut styles (such as `Instant Border`, `Stamp Perf`, `Washi Tape`, `Shape Mix`, `Film Roll`, and `Couple Poses` / `Solo Guides`) across frames on the same strip.
+- **Live Sync Across All Previews & 2x Export**: Reflected per-slot filter and per-cut overlay overrides consistently across `Hybrid` live video + partner preview, `InlineMiniStrip`, `Slot View` canvas + `CutStyleLiveCanvas`, and `2x` PNG strip exports, with indicator dots and a one-tap `Reset` button.
+
 ## [1.4.2] - 2026-12-04
 
 ### Fixed
