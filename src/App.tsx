@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BoothHeader } from './components/BoothHeader';
 import { CameraViewfinder } from './components/CameraViewfinder';
-import { FloatingStudioDock } from './components/FloatingStudioDock';
+import { FloatingStudioDock, type DockSheetId } from './components/FloatingStudioDock';
+import { StripEditSheet } from './components/StripEditSheet';
 import { StripPreviewPanel } from './components/StripPreviewPanel';
 import { WelcomeCover } from './components/WelcomeCover';
 import { resolveEffectiveLayout } from './config/printWindowConfig';
@@ -16,6 +17,7 @@ export function App() {
   const session = useBoothSession(camera.videoRef);
   const [hasEnteredBooth, setHasEnteredBooth] = useState(false);
   const [boothView, setBoothView] = useState<'dispenser' | 'camera'>('dispenser');
+  const [activeSheet, setActiveSheet] = useState<DockSheetId | 'strip-edit' | null>(null);
   const [replaySignal, setReplaySignal] = useState(0);
   const prevCapturingRef = useRef<boolean>(session.isCapturing);
 
@@ -49,6 +51,7 @@ export function App() {
   }, [session.filledCount, session.isCapturing]);
 
   const openCameraView = () => {
+    setActiveSheet((prev) => (prev === 'strip-edit' ? null : prev));
     setBoothView('camera');
     if (camera.status === 'idle') {
       camera.startCamera().catch(() => undefined);
@@ -120,6 +123,9 @@ export function App() {
             onOpenCamera={openCameraView}
             onUploadFiles={(files) => session.uploadFiles(files)}
             replaySignal={replaySignal}
+            isEditStripOpen={activeSheet === 'strip-edit'}
+            hasStripDecor={session.stickers.length > 0}
+            onToggleEditStrip={() => setActiveSheet((prev) => (prev === 'strip-edit' ? null : 'strip-edit'))}
           />
         </div>
 
@@ -183,6 +189,9 @@ export function App() {
       </main>
 
       <FloatingStudioDock
+        activeSheet={activeSheet === 'strip-edit' ? null : activeSheet}
+        onToggleSheet={(sheet) => setActiveSheet((prev) => (prev === sheet ? null : sheet))}
+        onCloseSheet={() => setActiveSheet(null)}
         layoutId={session.layoutId}
         onSelectLayout={session.setLayoutId}
         slotCount={session.layout.slotCount}
@@ -193,6 +202,12 @@ export function App() {
         effects={session.effects}
         onChangeEffects={session.setEffects}
         frameConfig={session.frameConfig}
+      />
+
+      <StripEditSheet
+        open={activeSheet === 'strip-edit'}
+        onClose={() => setActiveSheet(null)}
+        splitMode={session.splitMode}
         stickers={session.stickers}
         selectedStickerId={session.selectedStickerId}
         onAddSticker={session.addSticker}
@@ -210,6 +225,7 @@ export function App() {
         isCapturing={session.isCapturing}
         activeSlotIndex={session.activeSlotIndex}
         onRetakeSlot={(idx) => {
+          setActiveSheet(null);
           openCameraView();
           session.retakeSlot(idx);
         }}
@@ -218,6 +234,7 @@ export function App() {
         onSwapCut={session.swapCut}
         filledCount={session.filledCount}
         onReplayDelivery={() => {
+          setActiveSheet(null);
           setBoothView('dispenser');
           setReplaySignal((n) => n + 1);
         }}

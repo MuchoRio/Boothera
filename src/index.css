@@ -231,7 +231,7 @@ button:disabled {
 }
 
 .hb-stage-in {
-  animation: hb-stage-in 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: hb-stage-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
