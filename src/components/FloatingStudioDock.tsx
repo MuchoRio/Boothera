@@ -11,6 +11,13 @@ export type DockSheetId = 'layout' | 'filter' | 'pose';
 interface FloatingStudioDockProps {
   activeSheet: DockSheetId | null;
   onToggleSheet: (sheet: DockSheetId) => void;
+  layoutCustomActive: boolean;
+  filterCustomActive: boolean;
+  poseCustomActive: boolean;
+}
+
+interface StudioOptionPanelProps {
+  activeSheet: DockSheetId | null;
   onCloseSheet: () => void;
   layoutId: LayoutId;
   onSelectLayout: (id: LayoutId) => void;
@@ -32,9 +39,9 @@ const SHEET_META: Record<DockSheetId, { label: string; title: string; icon: type
 
 const DOCK_ITEMS: ReadonlyArray<DockSheetId> = ['layout', 'filter', 'pose'];
 
-export function FloatingStudioDock(props: FloatingStudioDockProps) {
+export function StudioOptionPanel(props: StudioOptionPanelProps) {
   const {
-    activeSheet, onToggleSheet, onCloseSheet,
+    activeSheet, onCloseSheet,
     layoutId, onSelectLayout, slotCount, splitMode, onChangeSplitMode,
     filterId, onSelectFilter, effects, onChangeEffects, frameConfig,
   } = props;
@@ -48,122 +55,108 @@ export function FloatingStudioDock(props: FloatingStudioDockProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeSheet, onCloseSheet]);
 
-  const activeFlags: Record<DockSheetId, boolean> = {
-    layout: frameConfig.paperBackground.mode !== 'preset',
-    filter: filterId !== 'original' || effects.moodLight.enabled || effects.printWindow.enabled,
-    pose: frameConfig.frameOverlay !== 'none',
-  };
+  if (!activeSheet) return null;
 
-  const ActiveIcon = activeSheet ? SHEET_META[activeSheet].icon : LayoutGrid;
+  const ActiveIcon = SHEET_META[activeSheet].icon;
 
   return (
-    <>
-      {activeSheet && (
-        <aside
-          role="dialog"
-          aria-label={`${SHEET_META[activeSheet].title} options`}
-          className="hb-drawer-in fixed bottom-20 left-1/2 z-40 flex max-h-[min(72dvh,560px)] w-[min(calc(100vw-1.5rem),420px)] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border shadow-2xl"
-          style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
-        >
-          <div
-            className="flex items-center justify-between border-b px-4 py-2.5"
-            style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
-          >
-            <div className="flex items-center gap-2">
-              <ActiveIcon className="h-4 w-4" style={{ color: 'var(--hb-accent)' }} />
-              <h2 className="text-xs font-bold tracking-wide uppercase" style={{ color: 'var(--hb-ink)' }}>
-                {SHEET_META[activeSheet].title}
-              </h2>
-            </div>
+    <aside
+      role="dialog"
+      aria-label={`${SHEET_META[activeSheet].title} options`}
+      className="hb-drawer-in fixed bottom-[74px] left-1/2 z-40 flex max-h-[38dvh] w-[min(calc(100vw-1rem),420px)] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border shadow-2xl lg:static lg:bottom-auto lg:left-auto lg:z-auto lg:max-h-[min(calc(100dvh-150px),620px)] lg:w-full lg:translate-x-0 lg:shadow-sm"
+      style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
+    >
+      <div
+        className="flex items-center justify-between border-b px-4 py-2.5"
+        style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
+      >
+        <div className="flex items-center gap-2">
+          <ActiveIcon className="h-4 w-4" style={{ color: 'var(--hb-accent)' }} />
+          <h2 className="text-xs font-bold tracking-wide uppercase" style={{ color: 'var(--hb-ink)' }}>
+            {SHEET_META[activeSheet].title}
+          </h2>
+        </div>
 
+        <button
+          type="button"
+          onClick={onCloseSheet}
+          aria-label={`Close ${SHEET_META[activeSheet].label} panel`}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-3.5">
+        {activeSheet === 'layout' && (
+          <LayoutFrameControls layoutId={layoutId} onSelectLayout={onSelectLayout} splitMode={splitMode} frameConfig={frameConfig} />
+        )}
+
+        {activeSheet === 'filter' && (
+          <EffectsControls
+            filterId={filterId} onSelectFilter={onSelectFilter} effects={effects} onChangeEffects={onChangeEffects}
+            layoutId={layoutId} slotCount={slotCount} splitMode={splitMode}
+            onUseWideSingle={() => {
+              onSelectLayout('1cut');
+              onChangeSplitMode('full');
+            }}
+          />
+        )}
+
+        {activeSheet === 'pose' && (
+          <PoseControls frameConfig={frameConfig} slotCount={slotCount} splitMode={splitMode} />
+        )}
+      </div>
+    </aside>
+  );
+}
+
+export function FloatingStudioDock({
+  activeSheet,
+  onToggleSheet,
+  layoutCustomActive,
+  filterCustomActive,
+  poseCustomActive,
+}: FloatingStudioDockProps) {
+  const activeFlags: Record<DockSheetId, boolean> = {
+    layout: layoutCustomActive,
+    filter: filterCustomActive,
+    pose: poseCustomActive,
+  };
+
+  return (
+    <nav aria-label="Primary studio controls" className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2">
+      <div
+        className="inline-flex items-center gap-1 rounded-full border p-1 shadow-lg"
+        style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
+      >
+        {DOCK_ITEMS.map((id) => {
+          const { label, icon: Icon } = SHEET_META[id];
+          const active = activeSheet === id;
+          const hasActiveDot = !active && activeFlags[id];
+          return (
             <button
+              key={id}
               type="button"
-              onClick={onCloseSheet}
-              aria-label={`Close ${SHEET_META[activeSheet].label} panel`}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors"
+              aria-expanded={active}
+              aria-haspopup="dialog"
+              onClick={() => onToggleSheet(id)}
+              className="relative inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-bold transition-colors"
               style={{
-                backgroundColor: 'var(--hb-surface-alt)',
-                borderColor: 'var(--hb-border)',
-                color: 'var(--hb-ink)',
+                backgroundColor: active ? 'var(--hb-accent)' : 'transparent',
+                color: active ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
               }}
             >
-              <X className="h-4 w-4" />
+              <Icon className="h-4 w-4" />
+              <span>{label}</span>
+              {hasActiveDot && (
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--hb-accent)' }} />
+              )}
             </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-3.5">
-            {activeSheet === 'layout' && (
-              <LayoutFrameControls
-                layoutId={layoutId}
-                onSelectLayout={onSelectLayout}
-                splitMode={splitMode}
-                frameConfig={frameConfig}
-              />
-            )}
-
-            {activeSheet === 'filter' && (
-              <EffectsControls
-                filterId={filterId}
-                onSelectFilter={onSelectFilter}
-                effects={effects}
-                onChangeEffects={onChangeEffects}
-                layoutId={layoutId}
-                slotCount={slotCount}
-                splitMode={splitMode}
-                onUseWideSingle={() => {
-                  onSelectLayout('1cut');
-                  onChangeSplitMode('full');
-                }}
-              />
-            )}
-
-            {activeSheet === 'pose' && (
-              <PoseControls
-                frameConfig={frameConfig}
-                slotCount={slotCount}
-                splitMode={splitMode}
-              />
-            )}
-          </div>
-        </aside>
-      )}
-
-      <nav aria-label="Primary studio controls" className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2">
-        <div
-          className="inline-flex items-center gap-1 rounded-full border p-1 shadow-lg"
-          style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
-        >
-          {DOCK_ITEMS.map((id) => {
-            const { label, icon: Icon } = SHEET_META[id];
-            const active = activeSheet === id;
-            const hasActiveDot = !active && activeFlags[id];
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-expanded={active}
-                aria-haspopup="dialog"
-                onClick={() => onToggleSheet(id)}
-                className="relative inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-bold transition-colors"
-                style={{
-                  backgroundColor: active ? 'var(--hb-accent)' : 'transparent',
-                  color: active ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
-                }}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{label}</span>
-                {hasActiveDot && (
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: 'var(--hb-accent)' }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-    </>
+          );
+        })}
+      </div>
+    </nav>
   );
 }

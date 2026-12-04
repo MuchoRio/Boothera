@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { stepCameraZoom } from './config/cameraOptics';
 import { BoothHeader } from './components/BoothHeader';
-import { FloatingStudioDock, type DockSheetId } from './components/FloatingStudioDock';
+import { FloatingStudioDock, StudioOptionPanel, type DockSheetId } from './components/FloatingStudioDock';
 import { StripEditSheet } from './components/StripEditSheet';
 import { StripPreviewPanel } from './components/StripPreviewPanel';
 import { WelcomeCover } from './components/WelcomeCover';
@@ -133,8 +133,12 @@ export function App() {
         onReturnToCover={() => setHasEnteredBooth(false)}
       />
 
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-3 pb-24 sm:px-6 sm:pt-4">
-        <StripPreviewPanel
+      <main className={`mx-auto w-full max-w-xl flex-1 px-4 pt-3 sm:px-6 sm:pt-4 ${
+        activeSheet !== null ? 'pb-[42dvh] lg:max-w-[960px] lg:pb-24' : 'pb-24'
+      }`}>
+        <div className={activeSheet !== null ? 'lg:grid lg:grid-cols-[minmax(0,560px)_360px] lg:items-start lg:justify-center lg:gap-5' : ''}>
+          <div>
+            <StripPreviewPanel
           shots={session.shots}
           layout={session.layout}
           splitMode={session.splitMode}
@@ -219,7 +223,48 @@ export function App() {
             onStartCapture: handleStartCapture,
             onCancelCapture: session.cancelCapture,
           }}
-        />
+            />
+          </div>
+
+          {activeSheet !== null && (
+            <div className="lg:sticky lg:top-4">
+              <StudioOptionPanel
+                activeSheet={activeSheet === 'strip-edit' ? null : activeSheet}
+                onCloseSheet={() => setActiveSheet(null)}
+                layoutId={session.layoutId} onSelectLayout={session.setLayoutId}
+                slotCount={session.layout.slotCount} splitMode={session.splitMode} onChangeSplitMode={session.setSplitMode}
+                filterId={session.filterId} onSelectFilter={session.setFilterId}
+                effects={session.effects} onChangeEffects={session.setEffects} frameConfig={session.frameConfig}
+              />
+              <StripEditSheet
+                open={activeSheet === 'strip-edit'}
+                onClose={() => setActiveSheet(null)}
+                splitMode={session.splitMode}
+                stickers={session.stickers} selectedStickerId={session.selectedStickerId}
+                onAddSticker={session.addSticker} onUpdateSticker={session.updateSticker}
+                onRemoveSticker={session.removeSticker} onClearStickers={session.clearStickers}
+                caption={session.caption} onChangeCaption={session.setCaption}
+                showDateStamp={session.showDateStamp} onToggleDateStamp={() => session.setShowDateStamp((prev) => !prev)}
+                cuts={cutGeometry.cuts} slots={cutGeometry.slots} shots={session.shots}
+                isCameraReady={camera.status === 'ready'} isCapturing={session.isCapturing}
+                activeSlotIndex={session.activeSlotIndex}
+                onRetakeSlot={(idx) => {
+                  setActiveSheet(null);
+                  openCameraView(idx);
+                  session.retakeSlot(idx);
+                }}
+                onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
+                onClearSlot={session.clearSlot} onSwapCut={session.swapCut}
+                filledCount={session.filledCount}
+                onReplayDelivery={() => {
+                  setActiveSheet(null);
+                  setIsCameraOpen(false);
+                  setReplaySignal((n) => n + 1);
+                }}
+              />
+            </div>
+          )}
+        </div>
 
         <p className="font-mono-tabular mt-5 text-center text-[11px]" style={{ color: 'var(--hb-muted)' }}>
           half-booth · private browser studio
@@ -229,53 +274,9 @@ export function App() {
       <FloatingStudioDock
         activeSheet={activeSheet === 'strip-edit' ? null : activeSheet}
         onToggleSheet={(sheet) => setActiveSheet((prev) => (prev === sheet ? null : sheet))}
-        onCloseSheet={() => setActiveSheet(null)}
-        layoutId={session.layoutId}
-        onSelectLayout={session.setLayoutId}
-        slotCount={session.layout.slotCount}
-        splitMode={session.splitMode}
-        onChangeSplitMode={session.setSplitMode}
-        filterId={session.filterId}
-        onSelectFilter={session.setFilterId}
-        effects={session.effects}
-        onChangeEffects={session.setEffects}
-        frameConfig={session.frameConfig}
-      />
-
-      <StripEditSheet
-        open={activeSheet === 'strip-edit'}
-        onClose={() => setActiveSheet(null)}
-        splitMode={session.splitMode}
-        stickers={session.stickers}
-        selectedStickerId={session.selectedStickerId}
-        onAddSticker={session.addSticker}
-        onUpdateSticker={session.updateSticker}
-        onRemoveSticker={session.removeSticker}
-        onClearStickers={session.clearStickers}
-        caption={session.caption}
-        onChangeCaption={session.setCaption}
-        showDateStamp={session.showDateStamp}
-        onToggleDateStamp={() => session.setShowDateStamp((prev) => !prev)}
-        cuts={cutGeometry.cuts}
-        slots={cutGeometry.slots}
-        shots={session.shots}
-        isCameraReady={camera.status === 'ready'}
-        isCapturing={session.isCapturing}
-        activeSlotIndex={session.activeSlotIndex}
-        onRetakeSlot={(idx) => {
-          setActiveSheet(null);
-          openCameraView(idx);
-          session.retakeSlot(idx);
-        }}
-        onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
-        onClearSlot={session.clearSlot}
-        onSwapCut={session.swapCut}
-        filledCount={session.filledCount}
-        onReplayDelivery={() => {
-          setActiveSheet(null);
-          setIsCameraOpen(false);
-          setReplaySignal((n) => n + 1);
-        }}
+        layoutCustomActive={session.frameConfig.paperBackground.mode !== 'preset'}
+        filterCustomActive={session.filterId !== 'original' || session.effects.moodLight.enabled || session.effects.printWindow.enabled}
+        poseCustomActive={session.frameConfig.frameOverlay !== 'none'}
       />
     </div>
   );

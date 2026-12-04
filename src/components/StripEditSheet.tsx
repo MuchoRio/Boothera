@@ -84,7 +84,7 @@ export function StripEditSheet(props: StripEditSheetProps) {
     <aside
       role="dialog"
       aria-label="Edit strip"
-      className="hb-drawer-in fixed bottom-20 left-1/2 z-40 flex max-h-[min(72dvh,560px)] w-[min(calc(100vw-1.5rem),420px)] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border shadow-2xl"
+      className="hb-drawer-in fixed bottom-[74px] left-1/2 z-40 flex max-h-[38dvh] w-[min(calc(100vw-1rem),420px)] -translate-x-1/2 flex-col overflow-hidden rounded-2xl border shadow-2xl lg:static lg:bottom-auto lg:left-auto lg:z-auto lg:max-h-[min(calc(100dvh-150px),620px)] lg:w-full lg:translate-x-0 lg:shadow-sm"
       style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
     >
       <div
