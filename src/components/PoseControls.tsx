@@ -1,22 +1,27 @@
 import { getFrameOverlaysForMode } from '../config/frameOverlays';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
-import type { LayoutId, SplitMode } from '../types/booth';
-import { PaperControls } from './PaperControls';
+import type { SplitMode } from '../types/booth';
 import { PosePackControls } from './PosePackControls';
 
-interface FrameControlsProps {
+interface PoseControlsProps {
   frameConfig: FrameCustomizationState;
-  layoutId: LayoutId;
   slotCount: number;
   splitMode: SplitMode;
 }
 
-export function FrameControls({ frameConfig, layoutId, slotCount, splitMode }: FrameControlsProps) {
+export function PoseControls({ frameConfig, slotCount, splitMode }: PoseControlsProps) {
   const {
-    frameId, selectPresetFrame, paperBackground, setPaperBackground,
-    frameOverlay, setFrameOverlay, bakePoseOverlay, toggleBakePoseOverlay,
-    poseCustomization, setCutPose, applyPosePack, shufflePoses, toggleIdeaCard,
-    uploadPaperImage, clearPaperImage, uploadPoseRefImage, clearPoseRefImage,
+    frameOverlay,
+    setFrameOverlay,
+    bakePoseOverlay,
+    toggleBakePoseOverlay,
+    poseCustomization,
+    setCutPose,
+    applyPosePack,
+    shufflePoses,
+    toggleIdeaCard,
+    uploadPoseRefImage,
+    clearPoseRefImage,
   } = frameConfig;
 
   const visibleOverlays = getFrameOverlaysForMode(splitMode);
@@ -27,16 +32,6 @@ export function FrameControls({ frameConfig, layoutId, slotCount, splitMode }: F
 
   return (
     <div className="space-y-3">
-      <PaperControls
-        layoutId={layoutId}
-        frameId={frameId}
-        onSelectPresetFrame={selectPresetFrame}
-        paperBackground={paperBackground}
-        onChangePaperBackground={setPaperBackground}
-        onUploadPaperImage={uploadPaperImage}
-        onClearPaperImage={clearPaperImage}
-      />
-
       <div>
         <p className="mb-1.5 text-xs font-semibold" style={{ color: 'var(--hb-muted)' }}>
           Cut Style &amp; Pose Pack
