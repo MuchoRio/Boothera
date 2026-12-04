@@ -4,6 +4,12 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-04
+
+### Added
+- **Categorized Sample Folders (`solo/`, `duo/`, `group/`)**: Organized `src/assets/samples/` into recursive category subfolders and added the Solo pointing monkey sample (`src/assets/samples/solo/monkey-idea-point.jpg`) alongside Duo (`src/assets/samples/duo/monkey-wink-shock.jpg`) and ready-to-drop `group/` folder.
+- **Category Filter Tabs (`All`, `Solo`, `Duo`, `Group`)**: Added interactive category tabs with live counts, sample category badges, and contextual upload tagging inside `SampleGalleryPicker`.
+
 ## [1.6.0] - 2026-12-04
 
 ### Added
