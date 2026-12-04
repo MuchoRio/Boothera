@@ -252,10 +252,11 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
                 geometry={geometry} focusSlot={inlineCamera.focusSlot} shots={shots} splitMode={splitMode}
                 videoRef={inlineCamera.videoRef} cameraStatus={inlineCamera.cameraStatus} mirror={inlineCamera.mirror}
                 cameraZoom={inlineCamera.cameraZoom} cameraBrightness={inlineCamera.cameraBrightness}
-                showCompositionGrid={inlineCamera.showCompositionGrid}
-                ghostOverlay={inlineCamera.ghostOverlay} ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip}
-                filter={filter} effects={effects} activeCountdown={inlineCamera.activeCountdown}
-                flashActive={inlineCamera.flashActive} isCapturing={isCapturing} onSelectSlot={inlineCamera.onSelectSlot}
+                showCompositionGrid={inlineCamera.showCompositionGrid} ghostOverlay={inlineCamera.ghostOverlay}
+                ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip} filter={filter}
+                frame={frame} paperBackground={paperBackground} frameOverlay={frameOverlay} cutPoseIds={cutPoseIds}
+                effects={effects} activeCountdown={inlineCamera.activeCountdown} flashActive={inlineCamera.flashActive}
+                isCapturing={isCapturing} onSelectSlot={inlineCamera.onSelectSlot}
               />
             )}
           </div>

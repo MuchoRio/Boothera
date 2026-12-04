@@ -63,6 +63,7 @@ export interface InlineCameraProps {
 }
 import { CameraEmptyState } from './CameraEmptyState';
 import { CameraZoomPill, CompositionGridLines } from './CameraZoomPill';
+import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
 import { InlineMiniStrip } from './InlineMiniStrip';
 import { ViewfinderGuides } from './ViewfinderGuides';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
@@ -218,6 +219,14 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
                 {showActiveMood && <ViewfinderMoodLight moodLight={effects.moodLight} />}
                 {showActivePrint && <ViewfinderPrintWindow printWindow={effects.printWindow} />}
               </>
+            )}
+            {frameOverlay !== 'none' && frameOverlay !== 'poses' && frameOverlay !== 'solo-guides' && (
+              <CutStyleLiveCanvas
+                width={480} height={Math.round(480 / Math.max(0.5, layoutAspect))}
+                cut={{ cutIndex, x: 0, y: 0, width: 480, height: Math.round(480 / Math.max(0.5, layoutAspect)), radius: 0, slotIndices: [] }}
+                frameOverlay={frameOverlay} splitMode={splitMode} frame={frame}
+                paperBackground={paperBackground} cutPoseIds={customPoseIds} drawPoses={false} maskColor="#161514"
+              />
             )}
             <ViewfinderGuides
               splitMode={splitMode}

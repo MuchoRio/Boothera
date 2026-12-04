@@ -5,10 +5,14 @@ import type {
   CapturedShot,
   EffectOptions,
   FilterPreset,
+  FrameOverlayId,
+  FramePreset,
+  PaperBackgroundConfig,
   SplitMode,
   StripGeometry,
 } from '../types/booth';
 import { CompositionGridLines } from './CameraZoomPill';
+import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
 import { ViewfinderPrintWindow } from './ViewfinderPrintWindow';
 
@@ -27,6 +31,10 @@ interface SlotLiveCameraOverlayProps {
   ghostOpacity: number;
   ghostFlip: boolean;
   filter: FilterPreset;
+  frame: FramePreset;
+  paperBackground: PaperBackgroundConfig;
+  frameOverlay: FrameOverlayId;
+  cutPoseIds: ReadonlyArray<string>;
   effects: EffectOptions;
   activeCountdown: number | null;
   flashActive: boolean;
@@ -38,14 +46,16 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
   const {
     geometry, focusSlot, shots, splitMode, videoRef, cameraStatus,
     mirror, cameraZoom, cameraBrightness, showCompositionGrid,
-    ghostOverlay, ghostOpacity, ghostFlip, filter, effects,
-    activeCountdown, flashActive, isCapturing, onSelectSlot,
+    ghostOverlay, ghostOpacity, ghostFlip, filter,
+    frame, paperBackground, frameOverlay, cutPoseIds,
+    effects, activeCountdown, flashActive, isCapturing, onSelectSlot,
   } = props;
 
   const isCameraReady = cameraStatus === 'ready';
   const activeSlot = geometry.slots[focusSlot] ?? geometry.slots[0];
   if (!activeSlot) return null;
 
+  const activeCut = geometry.cuts[activeSlot.cutIndex];
   const partnerIndex = splitMode === 'half'
     ? (activeSlot.side === 'left' ? activeSlot.index + 1 : activeSlot.index - 1)
     : -1;
@@ -63,28 +73,8 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
 
   return (
     <div className="absolute inset-0">
-      {geometry.slots.map((slot) => {
-        if (slot.index === activeSlot.index) return null;
-        return (
-          <button
-            key={slot.index}
-            type="button"
-            disabled={isCapturing}
-            onClick={() => onSelectSlot(slot.index)}
-            aria-label={`Switch live camera to ${slot.label}`}
-            className="absolute bg-transparent transition-colors hover:bg-black/15 disabled:cursor-default"
-            style={{
-              left: `${(slot.x / geometry.width) * 100}%`,
-              top: `${(slot.y / geometry.height) * 100}%`,
-              width: `${(slot.width / geometry.width) * 100}%`,
-              height: `${(slot.height / geometry.height) * 100}%`,
-            }}
-          />
-        );
-      })}
-
       <div
-        className="pointer-events-none absolute overflow-hidden ring-2 ring-inset"
+        className="pointer-events-none absolute z-0 overflow-hidden ring-2 ring-inset"
         style={{ ...activeRect, boxShadow: 'inset 0 0 0 2px var(--hb-accent)' }}
       >
         <video
@@ -120,6 +110,40 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
         )}
         {flashActive && <div aria-hidden="true" className="hb-flash-overlay pointer-events-none absolute inset-0 bg-white" />}
       </div>
+
+      {activeCut && (
+        <CutStyleLiveCanvas
+          width={geometry.width}
+          height={geometry.height}
+          cut={activeCut}
+          frameOverlay={frameOverlay}
+          splitMode={splitMode}
+          frame={frame}
+          paperBackground={paperBackground}
+          cutPoseIds={cutPoseIds}
+          drawPoses
+        />
+      )}
+
+      {geometry.slots.map((slot) => {
+        if (slot.index === activeSlot.index) return null;
+        return (
+          <button
+            key={slot.index}
+            type="button"
+            disabled={isCapturing}
+            onClick={() => onSelectSlot(slot.index)}
+            aria-label={`Switch live camera to ${slot.label}`}
+            className="absolute z-20 bg-transparent transition-colors hover:bg-black/15 disabled:cursor-default"
+            style={{
+              left: `${(slot.x / geometry.width) * 100}%`,
+              top: `${(slot.y / geometry.height) * 100}%`,
+              width: `${(slot.width / geometry.width) * 100}%`,
+              height: `${(slot.height / geometry.height) * 100}%`,
+            }}
+          />
+        );
+      })}
     </div>
   );
 }
