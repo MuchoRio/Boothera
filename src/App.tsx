@@ -52,6 +52,10 @@ export function App() {
     prevCapturingRef.current = session.isCapturing;
   }, [session.filledCount, session.isCapturing]);
 
+  useEffect(() => {
+    setSelectedSlotIndex(null);
+  }, [session.layoutId, session.splitMode]);
+
   const rawFocus = session.activeSlotIndex ?? selectedSlotIndex ?? session.nextTargetIndex;
   const focusSlot = Math.min(Math.max(0, session.totalSlots - 1), rawFocus);
 
@@ -160,7 +164,10 @@ export function App() {
             mirror: session.mirror,
             onToggleMirror: () => session.setMirror((prev) => !prev),
             captureSide: session.captureSide,
-            onChangeCaptureSide: session.setCaptureSide,
+            onChangeCaptureSide: (side) => {
+              setSelectedSlotIndex(null);
+              session.setCaptureSide(side);
+            },
             showSplitLine: session.showSplitLine,
             onToggleSplitLine: () => session.setShowSplitLine((prev) => !prev),
             ghostOverlay: session.ghostOverlay,

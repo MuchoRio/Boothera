@@ -49,8 +49,8 @@ export function HalfModeBar({
                 onClick={() => onChangeCaptureSide(opt.id)}
                 className="h-9 whitespace-nowrap shrink-0 rounded-lg px-2.5 text-xs font-semibold transition-colors disabled:opacity-60"
                 style={{
-                  backgroundColor: active ? 'var(--hb-surface)' : 'transparent',
-                  color: active ? 'var(--hb-ink)' : 'var(--hb-muted)',
+                  backgroundColor: active ? 'var(--hb-ink)' : 'transparent',
+                  color: active ? 'var(--hb-surface)' : 'var(--hb-muted)',
                 }}
               >
                 {opt.label}
