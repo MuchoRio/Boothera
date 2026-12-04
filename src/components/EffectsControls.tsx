@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { FILTER_PRESETS } from '../config/presets';
 import type { EffectOptions, FilterId, GrainLevel, LayoutId, SplitMode } from '../types/booth';
 import { MoodLightControls } from './MoodLightControls';
@@ -30,24 +32,12 @@ export function EffectsControls({
   splitMode,
   onUseWideSingle,
 }: EffectsControlsProps) {
+  const proActiveCount =
+    (effects.moodLight.enabled ? 1 : 0) + (effects.printWindow.enabled ? 1 : 0);
+  const [proOpen, setProOpen] = useState(proActiveCount > 0);
+
   return (
     <div className="space-y-3">
-      <MoodLightControls
-        config={effects.moodLight}
-        onChange={(nextMoodLight) => onChangeEffects({ ...effects, moodLight: nextMoodLight })}
-        splitMode={splitMode}
-        slotCount={slotCount}
-      />
-
-      <PrintWindowControls
-        config={effects.printWindow}
-        onChange={(nextPrintWindow) => onChangeEffects({ ...effects, printWindow: nextPrintWindow })}
-        layoutId={layoutId}
-        slotCount={slotCount}
-        splitMode={splitMode}
-        onUseWideSingle={onUseWideSingle}
-      />
-
       <div className="grid grid-cols-2 gap-2">
         {FILTER_PRESETS.map((preset) => {
           const active = preset.id === filterId;
@@ -107,7 +97,10 @@ export function EffectsControls({
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2" style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}>
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2"
+        style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+      >
         <span className="text-xs font-semibold">Film Grain</span>
         <div className="grid grid-cols-3 gap-1">
           {GRAIN_LEVELS.map((lvl) => {
@@ -130,6 +123,49 @@ export function EffectsControls({
             );
           })}
         </div>
+      </div>
+
+      <div
+        className="overflow-hidden rounded-xl border"
+        style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+      >
+        <button
+          type="button"
+          aria-expanded={proOpen}
+          onClick={() => setProOpen((prev) => !prev)}
+          className="flex h-11 w-full items-center justify-between px-3 text-xs font-bold"
+          style={{ color: 'var(--hb-ink)' }}
+        >
+          <span>Pro Studio Effects (Mood Light &amp; Cutout)</span>
+          <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--hb-muted)' }}>
+            {proActiveCount > 0 && (
+              <span className="font-mono-tabular rounded-full px-2 py-0.5 text-[10px]" style={{ backgroundColor: 'var(--hb-surface)' }}>
+                {proActiveCount} ON
+              </span>
+            )}
+            {proOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </span>
+        </button>
+
+        {proOpen && (
+          <div className="space-y-3 border-t p-2.5" style={{ borderColor: 'var(--hb-border)' }}>
+            <MoodLightControls
+              config={effects.moodLight}
+              onChange={(nextMoodLight) => onChangeEffects({ ...effects, moodLight: nextMoodLight })}
+              splitMode={splitMode}
+              slotCount={slotCount}
+            />
+
+            <PrintWindowControls
+              config={effects.printWindow}
+              onChange={(nextPrintWindow) => onChangeEffects({ ...effects, printWindow: nextPrintWindow })}
+              layoutId={layoutId}
+              slotCount={slotCount}
+              splitMode={splitMode}
+              onUseWideSingle={onUseWideSingle}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
