@@ -4,6 +4,12 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-04
+
+### Changed
+- **Minimal `Photo Dispenser` Action Cluster**: Removed the `Printer` (Replay delivery) icon button from the `Photo Dispenser` top-right header so only `Undo` and `Reset` remain alongside the title.
+- **Replay Control in `Options` -> `Stamp`**: Moved the print delivery replay action (`Replay Print Delivery`) into `Options` -> `Stamp` right beneath `Print Date Stamp (YYYY.MM.DD)`, automatically switching back to the Dispenser view and re-triggering the eject animation.
+
 ## [1.1.0] - 2026-12-04
 
 ### Changed
