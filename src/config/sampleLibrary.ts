@@ -17,11 +17,28 @@ export const SAMPLE_PANEL_ASPECT = 3 / 2;
 export const MIN_SAMPLE_ASPECT = 0.62;
 export const MAX_SAMPLE_ASPECT = 2.1;
 
+export type SampleLiveLayoutPreference = 'auto' | 'side' | 'stack';
+export type SampleLiveLayoutMode = 'side' | 'stack';
+
 export function clampSamplePanelAspect(rawAspect: number | undefined): number {
   if (typeof rawAspect !== 'number' || !Number.isFinite(rawAspect) || rawAspect <= 0) {
     return SAMPLE_PANEL_ASPECT;
   }
   return Math.min(MAX_SAMPLE_ASPECT, Math.max(MIN_SAMPLE_ASPECT, rawAspect));
+}
+
+export function resolveLiveSampleLayout(
+  aspect: number,
+  preference: SampleLiveLayoutPreference = 'auto',
+): SampleLiveLayoutMode {
+  if (preference !== 'auto') return preference;
+  return clampSamplePanelAspect(aspect) < 1.15 ? 'side' : 'stack';
+}
+
+export function computeLiveStackMaxWidthPx(aspect: number, framed: boolean): number {
+  const safeAspect = clampSamplePanelAspect(aspect);
+  const targetPanelHeight = framed ? 168 : 184;
+  return Math.min(380, Math.max(150, Math.round(targetPanelHeight * safeAspect)));
 }
 
 export const SAMPLE_CATEGORY_LABELS: Record<SampleCategoryFilter, string> = {

@@ -1,15 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { ArrowUpDown, FlipHorizontal2, Grid3x3, Trash2 } from 'lucide-react';
-import { buildSampleMatchPanels } from '../config/sampleLibrary';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpDown, Columns2, FlipHorizontal2, Grid3x3, Rows2, Trash2 } from 'lucide-react';
+import { SAMPLE_PANEL_ASPECT, buildSampleMatchPanels, resolveLiveSampleLayout, type SampleLiveLayoutPreference } from '../config/sampleLibrary';
 import { computeSampleMatchGeometry, renderSampleMatchCanvas } from '../engine/sampleMatchRenderer';
 import type {
-  CameraStatus,
-  CapturedShot,
-  EffectOptions,
-  FilterPreset,
-  FramePreset,
-  PaperBackgroundConfig,
-  TimerSeconds,
+  CameraStatus, CapturedShot, EffectOptions, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds,
 } from '../types/booth';
 import type { SampleAssetItem, SampleMatchConfig } from '../types/sampleMatch';
 import { DispenserActionsFooter } from './DispenserActions';
@@ -18,48 +12,18 @@ import { SampleMatchLiveStack } from './SampleMatchLiveStack';
 import { ViewfinderFooter } from './ViewfinderFooter';
 
 interface SampleMatchStageProps {
-  config: SampleMatchConfig;
-  pairSamples: ReadonlyArray<SampleAssetItem | null>;
-  pairAspects: ReadonlyArray<number>;
-  userShots: ReadonlyArray<CapturedShot | null>;
-  userSlotCount: number;
-  filledCount: number;
-  focusUserSlot: number;
-  filter: FilterPreset;
-  effects: EffectOptions;
-  frame: FramePreset;
-  paperBackground: PaperBackgroundConfig;
-  caption: string;
-  showDateStamp: boolean;
-  videoRef: React.RefObject<HTMLVideoElement | null>;
-  cameraStatus: CameraStatus;
-  cameraError: string | null;
-  isCameraOpen: boolean;
-  isCapturing: boolean;
-  isExporting: boolean;
-  activeCountdown: number | null;
-  flashActive: boolean;
-  statusNotice: string | null;
-  mirror: boolean;
-  cameraZoom: number;
-  cameraBrightness: number;
-  showCompositionGrid: boolean;
-  timerSeconds: TimerSeconds;
-  onStartCamera: () => void;
-  onReattachStream: () => void;
-  onOpenCamera: () => void;
-  onCloseCamera: () => void;
-  onStartCapture: () => void;
-  onCancelCapture: () => void;
-  onSelectUserSlot: (idx: number) => void;
-  onToggleMirror: () => void;
-  onChangeZoom: (val: number) => void;
-  onToggleGrid: () => void;
-  onChangeTimer: (sec: TimerSeconds) => void;
-  onSwapPosition: () => void;
-  onClearUserShots: () => void;
-  onUploadUserPhotos: (files: FileList) => void;
-  onDownloadPng: () => void;
+  config: SampleMatchConfig; pairSamples: ReadonlyArray<SampleAssetItem | null>; pairAspects: ReadonlyArray<number>;
+  userShots: ReadonlyArray<CapturedShot | null>; userSlotCount: number; filledCount: number; focusUserSlot: number;
+  filter: FilterPreset; effects: EffectOptions; frame: FramePreset; paperBackground: PaperBackgroundConfig;
+  caption: string; showDateStamp: boolean; videoRef: React.RefObject<HTMLVideoElement | null>;
+  cameraStatus: CameraStatus; cameraError: string | null; isCameraOpen: boolean; isCapturing: boolean;
+  isExporting: boolean; activeCountdown: number | null; flashActive: boolean; statusNotice: string | null;
+  mirror: boolean; cameraZoom: number; cameraBrightness: number; showCompositionGrid: boolean; timerSeconds: TimerSeconds;
+  onStartCamera: () => void; onReattachStream: () => void; onOpenCamera: () => void; onCloseCamera: () => void;
+  onStartCapture: () => void; onCancelCapture: () => void; onSelectUserSlot: (idx: number) => void;
+  onToggleMirror: () => void; onChangeZoom: (val: number) => void; onToggleGrid: () => void;
+  onChangeTimer: (sec: TimerSeconds) => void; onSwapPosition: () => void; onClearUserShots: () => void;
+  onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void;
 }
 
 export function SampleMatchStage(props: SampleMatchStageProps) {
@@ -76,6 +40,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [liveLayoutPref, setLiveLayoutPref] = useState<SampleLiveLayoutPreference>('auto');
   const panels = useMemo(
     () => buildSampleMatchPanels(config.pairCount, config.samplePosition),
     [config.pairCount, config.samplePosition],
@@ -84,12 +49,14 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const isTallStack = config.pairCount > 1 || geometry.height / Math.max(1, geometry.width) > 1.45;
   const maxStageWidth = geometry.height / Math.max(1, geometry.width) > 1.55 ? 'max-w-[300px]' : 'max-w-[380px]';
   const framed = config.frameStyle === 'framed';
+  const activePairAspect = pairAspects[focusUserSlot] ?? SAMPLE_PANEL_ASPECT;
+  const liveLayout = resolveLiveSampleLayout(activePairAspect, liveLayoutPref);
 
   useEffect(() => {
     if (isCameraOpen) {
       window.requestAnimationFrame(() => onReattachStream());
     }
-  }, [config.pairCount, config.samplePosition, focusUserSlot, isCameraOpen, onReattachStream]);
+  }, [config.pairCount, config.samplePosition, focusUserSlot, isCameraOpen, liveLayout, onReattachStream]);
 
   useEffect(() => {
     if (isCameraOpen || !canvasRef.current) return;
@@ -115,7 +82,9 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
 
   const activeUserPanel = panels.find((p) => p.role === 'user' && p.userShotIndex === focusUserSlot);
   const shutterLabel = activeUserPanel ? `Shoot ${activeUserPanel.label}` : 'Shoot Photo';
-  const statusText = `${config.samplePosition === 'top' ? 'SAMPLE TOP' : 'YOU TOP'} · ${framed ? 'FRAMED' : 'SEAMLESS'}`;
+  const statusText = isCameraOpen
+    ? `PAIR 0${focusUserSlot + 1} · ${liveLayout === 'side' ? 'SIDE VIEW' : 'STACK VIEW'}`
+    : `${config.samplePosition === 'top' ? 'SAMPLE TOP' : 'YOU TOP'} · ${framed ? 'FRAMED' : 'SEAMLESS'}`;
 
   return (
     <section
@@ -161,19 +130,31 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       <DispenserChute
         isDelivering={false}
         isLive={isCameraOpen}
-        scrollableViewport={isTallStack}
+        scrollableViewport={!isCameraOpen && isTallStack}
         statusText={statusText}
         toolbar={isCameraOpen ? (
           <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5">
-            <button
-              type="button"
-              onClick={onSwapPosition}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
-              style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-            >
-              <ArrowUpDown className="h-3.5 w-3.5" />
-              <span>{config.samplePosition === 'top' ? 'Sample Top' : 'You Top'}</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onSwapPosition}
+                className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
+                style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+              >
+                <ArrowUpDown className="h-3.5 w-3.5" />
+                <span>{config.samplePosition === 'top' ? 'Sample First' : 'You First'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLiveLayoutPref(liveLayout === 'side' ? 'stack' : 'side')}
+                aria-label="Toggle live Side-by-Side or Stacked layout"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
+                style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+              >
+                {liveLayout === 'side' ? <Columns2 className="h-3.5 w-3.5" /> : <Rows2 className="h-3.5 w-3.5" />}
+                <span>{liveLayout === 'side' ? 'Side' : 'Stack'}</span>
+              </button>
+            </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -210,7 +191,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       >
         {isCameraOpen ? (
           <SampleMatchLiveStack
-            config={config} panels={panels} pairSamples={pairSamples} pairAspects={pairAspects} userShots={userShots}
+            config={config} liveLayout={liveLayout} pairSamples={pairSamples} pairAspects={pairAspects} userShots={userShots}
             userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} frame={frame}
             caption={caption} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
             mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness}

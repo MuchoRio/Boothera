@@ -7,10 +7,12 @@ import {
   SAMPLE_PANEL_ASPECT,
   buildSampleMatchPanels,
   clampSamplePanelAspect,
+  computeLiveStackMaxWidthPx,
   extractSampleCategoryFromPath,
   filterSamplesByCategory,
   formatSampleLabelFromPath,
   getUserSlotCountForSampleMatch,
+  resolveLiveSampleLayout,
   resolveSampleForPair,
 } from '../config/sampleLibrary';
 import { computeSampleMatchGeometry } from '../engine/sampleMatchRenderer';
@@ -107,5 +109,21 @@ describe('sampleMatch', () => {
     expect(geom.panels[1]!.height).toBe(geom.panels[0]!.height);
     expect(geom.panels[2]!.height).toBeLessThan(geom.panels[2]!.width);
     expect(geom.panels[3]!.height).toBe(geom.panels[2]!.height);
+  });
+
+  it('chooses zero-scroll side-by-side layout for portrait/square samples and compact stack widths for wides', () => {
+    expect(resolveLiveSampleLayout(0.66, 'auto')).toBe('side');
+    expect(resolveLiveSampleLayout(0.84, 'auto')).toBe('side');
+    expect(resolveLiveSampleLayout(1.0, 'auto')).toBe('side');
+    expect(resolveLiveSampleLayout(1.66, 'auto')).toBe('stack');
+    expect(resolveLiveSampleLayout(1.98, 'auto')).toBe('stack');
+    expect(resolveLiveSampleLayout(1.8, 'side')).toBe('side');
+    expect(resolveLiveSampleLayout(0.7, 'stack')).toBe('stack');
+
+    const portraitW = computeLiveStackMaxWidthPx(0.7, false);
+    const wideW = computeLiveStackMaxWidthPx(1.8, false);
+    expect(portraitW).toBeGreaterThanOrEqual(150);
+    expect(portraitW).toBeLessThan(wideW);
+    expect(wideW).toBeLessThanOrEqual(380);
   });
 });

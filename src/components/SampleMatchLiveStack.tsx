@@ -1,13 +1,17 @@
 import { composeVideoFilter, composeVideoTransform } from '../config/cameraOptics';
-import { SAMPLE_PANEL_ASPECT } from '../config/sampleLibrary';
+import {
+  SAMPLE_PANEL_ASPECT,
+  computeLiveStackMaxWidthPx,
+  type SampleLiveLayoutMode,
+} from '../config/sampleLibrary';
 import type { CameraStatus, CapturedShot, FilterPreset, FramePreset } from '../types/booth';
-import type { SampleAssetItem, SampleMatchConfig, SampleMatchPanelSpec } from '../types/sampleMatch';
+import type { SampleAssetItem, SampleMatchConfig } from '../types/sampleMatch';
 import { CameraEmptyState } from './CameraEmptyState';
 import { CameraZoomPill, CompositionGridLines } from './CameraZoomPill';
 
 interface SampleMatchLiveStackProps {
   config: SampleMatchConfig;
-  panels: ReadonlyArray<SampleMatchPanelSpec>;
+  liveLayout: SampleLiveLayoutMode;
   pairSamples: ReadonlyArray<SampleAssetItem | null>;
   pairAspects: ReadonlyArray<number>;
   userShots: ReadonlyArray<CapturedShot | null>;
@@ -33,7 +37,7 @@ interface SampleMatchLiveStackProps {
 }
 
 export function SampleMatchLiveStack({
-  config, panels, pairSamples, pairAspects, userShots, userSlotCount, focusUserSlot,
+  config, liveLayout, pairSamples, pairAspects, userShots, userSlotCount, focusUserSlot,
   filter, frame, caption, videoRef, cameraStatus, cameraError, mirror,
   cameraZoom, cameraBrightness, showCompositionGrid, isCapturing,
   activeCountdown, flashActive, onStartCamera, onTriggerUpload,
@@ -41,111 +45,121 @@ export function SampleMatchLiveStack({
 }: SampleMatchLiveStackProps) {
   const isCameraReady = cameraStatus === 'ready';
   const framed = config.frameStyle === 'framed';
-  const isPortraitLead = (pairAspects[0] ?? SAMPLE_PANEL_ASPECT) < 1;
+  const activeSample = pairSamples[focusUserSlot] ?? pairSamples[0] ?? null;
+  const activeAspect = pairAspects[focusUserSlot] ?? SAMPLE_PANEL_ASPECT;
+  const isSideBySide = liveLayout === 'side';
+  const stackMaxWidth = computeLiveStackMaxWidthPx(activeAspect, framed);
+
+  const samplePanel = (
+    <div
+      key="active-sample"
+      className={`relative w-full overflow-hidden bg-[#161514] ${framed ? 'rounded-[4px]' : ''}`}
+      style={{ aspectRatio: String(activeAspect) }}
+    >
+      {activeSample ? (
+        <img
+          src={activeSample.url}
+          alt={activeSample.label}
+          className="h-full w-full object-cover"
+          style={{ filter: config.filterOnlyUser ? 'none' : filter.cssFilter }}
+        />
+      ) : (
+        <div className="flex h-full items-center justify-center text-xs text-white/70">No sample selected</div>
+      )}
+    </div>
+  );
+
+  const cameraPanel = (
+    <div
+      key="active-camera"
+      className={`relative w-full overflow-hidden bg-[#201E1C] ${framed ? 'rounded-[4px]' : ''}`}
+      style={{ aspectRatio: String(activeAspect) }}
+    >
+      <video
+        ref={videoRef} playsInline muted autoPlay
+        className={`h-full w-full object-cover ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
+        style={{
+          transform: composeVideoTransform(mirror, cameraZoom),
+          transformOrigin: '50% 50%',
+          filter: composeVideoFilter(filter.cssFilter, cameraBrightness),
+        }}
+      />
+      {isCameraReady && showCompositionGrid && <CompositionGridLines />}
+      {isCameraReady && filter.overlayRgba && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: filter.overlayRgba }} />
+      )}
+      {isCameraReady && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
+          <div className="pointer-events-auto">
+            <CameraZoomPill zoom={cameraZoom} onChangeZoom={onChangeZoom} disabled={isCapturing} />
+          </div>
+        </div>
+      )}
+      {activeCountdown !== null && (
+        <div aria-live="assertive" className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
+          <span className="font-mono-tabular text-5xl font-bold text-white drop-shadow">{activeCountdown}</span>
+        </div>
+      )}
+      {flashActive && <div aria-hidden="true" className="hb-flash-overlay pointer-events-none absolute inset-0 bg-white" />}
+      {!isCameraReady && (
+        <CameraEmptyState
+          cameraStatus={cameraStatus}
+          cameraError={cameraError}
+          onStartCamera={onStartCamera}
+          onTriggerUpload={onTriggerUpload}
+        />
+      )}
+    </div>
+  );
+
+  const orderedPanels = config.samplePosition === 'top' ? [samplePanel, cameraPanel] : [cameraPanel, samplePanel];
 
   return (
-    <div
-      className={`relative mx-auto w-full ${isPortraitLead ? 'max-w-[300px]' : 'max-w-[380px]'} overflow-hidden shadow-md ${framed ? 'rounded-sm p-3' : 'rounded-sm bg-[#161514] p-0'}`}
-      style={framed ? { backgroundColor: frame.bgColor } : undefined}
-    >
-      <div className={`flex flex-col ${framed ? 'gap-1.5' : 'gap-0'}`}>
-        {panels.map((panel, idx) => {
-          const prevPair = idx > 0 ? panels[idx - 1]?.pairIndex : panel.pairIndex;
-          const pairGapClass = framed && idx > 0 && prevPair !== panel.pairIndex ? 'mt-2.5' : '';
-          const panelAspect = pairAspects[panel.pairIndex] ?? SAMPLE_PANEL_ASPECT;
-          if (panel.role === 'sample') {
-            const pairSample = pairSamples[panel.pairIndex] ?? pairSamples[0] ?? null;
-            return (
-              <div
-                key={`sample-${panel.pairIndex}`}
-                className={`relative w-full overflow-hidden bg-[#161514] ${framed ? 'rounded-[4px]' : ''} ${pairGapClass}`}
-                style={{ aspectRatio: String(panelAspect) }}
-              >
-                {pairSample ? (
-                  <img
-                    src={pairSample.url}
-                    alt={pairSample.label}
-                    className="h-full w-full object-cover"
-                    style={{ filter: config.filterOnlyUser ? 'none' : filter.cssFilter }}
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-xs text-white/70">No sample selected</div>
-                )}
-              </div>
-            );
-          }
-
-          const isActiveTarget = panel.userShotIndex === focusUserSlot;
-          const capturedShot = userShots[panel.userShotIndex] ?? null;
-
-          return (
-            <div
-              key={`user-${panel.userShotIndex}`}
-              className={`relative w-full overflow-hidden bg-[#201E1C] ${framed ? 'rounded-[4px]' : ''} ${pairGapClass}`}
-              style={{
-                aspectRatio: String(panelAspect),
-                boxShadow: isActiveTarget && userSlotCount > 1 ? 'inset 0 0 0 2px var(--hb-accent)' : undefined,
-              }}
-            >
-              {isActiveTarget ? (
-                <>
-                  <video
-                    ref={videoRef} playsInline muted autoPlay
-                    className={`h-full w-full object-cover ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
-                    style={{
-                      transform: composeVideoTransform(mirror, cameraZoom),
-                      transformOrigin: '50% 50%',
-                      filter: composeVideoFilter(filter.cssFilter, cameraBrightness),
-                    }}
-                  />
-                  {isCameraReady && showCompositionGrid && <CompositionGridLines />}
-                  {isCameraReady && filter.overlayRgba && (
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: filter.overlayRgba }} />
-                  )}
-                  {isCameraReady && (
-                    <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
-                      <div className="pointer-events-auto">
-                        <CameraZoomPill zoom={cameraZoom} onChangeZoom={onChangeZoom} disabled={isCapturing} />
-                      </div>
-                    </div>
-                  )}
-                  {activeCountdown !== null && (
-                    <div aria-live="assertive" className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
-                      <span className="font-mono-tabular text-5xl font-bold text-white drop-shadow">{activeCountdown}</span>
-                    </div>
-                  )}
-                  {flashActive && <div aria-hidden="true" className="hb-flash-overlay pointer-events-none absolute inset-0 bg-white" />}
-                  {!isCameraReady && (
-                    <CameraEmptyState
-                      cameraStatus={cameraStatus}
-                      cameraError={cameraError}
-                      onStartCamera={onStartCamera}
-                      onTriggerUpload={onTriggerUpload}
-                    />
-                  )}
-                </>
-              ) : (
-                <button
-                  type="button" disabled={isCapturing}
-                  onClick={() => onSelectUserSlot(panel.userShotIndex)}
-                  className="flex h-full w-full items-center justify-center"
-                  aria-label={`Select ${panel.label} for camera`}
-                >
-                  {capturedShot ? (
-                    <img src={capturedShot.dataUrl} alt={panel.label} className="h-full w-full object-cover" style={{ filter: filter.cssFilter }} />
-                  ) : (
-                    <span className="font-mono-tabular text-xs font-semibold text-white/75">{panel.label}</span>
-                  )}
-                </button>
-              )}
-            </div>
-          );
-        })}
+    <div className="w-full space-y-2.5">
+      <div
+        className={`relative mx-auto w-full overflow-hidden shadow-md ${framed ? 'rounded-sm p-2.5' : 'rounded-sm bg-[#161514] p-0'}`}
+        style={{
+          maxWidth: isSideBySide ? '460px' : `${stackMaxWidth}px`,
+          ...(framed ? { backgroundColor: frame.bgColor } : {}),
+        }}
+      >
+        <div className={isSideBySide ? `grid grid-cols-2 ${framed ? 'gap-1.5' : 'gap-0'}` : `flex flex-col ${framed ? 'gap-1.5' : 'gap-0'}`}>
+          {orderedPanels}
+        </div>
+        {framed && (
+          <p className="font-mono-tabular pt-1.5 text-center text-[10px] font-bold" style={{ color: frame.inkColor }}>
+            {caption}
+          </p>
+        )}
       </div>
-      {framed && (
-        <p className="font-mono-tabular pt-2 text-center text-[10px] font-bold" style={{ color: frame.inkColor }}>
-          {caption}
-        </p>
+
+      {userSlotCount > 1 && (
+        <div className="flex flex-wrap items-center justify-center gap-1.5" role="group" aria-label="Switch active camera pair">
+          {Array.from({ length: userSlotCount }, (_, idx) => {
+            const active = idx === focusUserSlot;
+            const filled = Boolean(userShots[idx]);
+            return (
+              <button
+                key={idx}
+                type="button"
+                disabled={isCapturing}
+                aria-pressed={active}
+                onClick={() => onSelectUserSlot(idx)}
+                className="font-mono-tabular inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors disabled:opacity-45"
+                style={{
+                  backgroundColor: active ? 'var(--hb-accent)' : 'var(--hb-surface)',
+                  borderColor: active ? 'var(--hb-accent)' : 'var(--hb-border)',
+                  color: active ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
+                }}
+              >
+                <span>Pair 0{idx + 1}</span>
+                {filled && !active && (
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--hb-accent)' }} />
+                )}
+              </button>
+            );
+          })}
+        </div>
       )}
     </div>
   );
