@@ -4,6 +4,12 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-04
+
+### Added
+- **Camera Zoom (`1x`, `1.5x`, `2x`, `4x` + `-`/`+` & Slider)**: Added floating zoom pill inside both `Hybrid` and `Slot View` camera trays plus fine slider controls in `Opts`, applying pixel-exact zoomed center cropping (`computeZoomedCoverCropRect`) on captured PNGs.
+- **Camera Exposure & `3x3` Composition Grid**: Added `Exposure` (`80%` to `130%`) baked cleanly into live preview and captured frames, optional `3x3` Rule-of-Thirds grid lines, quick `Flip Cam` switcher for multi-camera setups, and keyboard shortcuts (`Space` shoot/cancel, `+`/`-` zoom, `0` reset 1x).
+
 ## [1.3.2] - 2026-12-04
 
 ### Fixed
