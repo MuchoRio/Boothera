@@ -1,5 +1,7 @@
 import type {
   SampleAssetItem,
+  SampleCategory,
+  SampleCategoryFilter,
   SampleMatchConfig,
   SampleMatchPanelSpec,
   SamplePanelCount,
@@ -7,15 +9,35 @@ import type {
 } from '../types/sampleMatch';
 
 const RAW_SAMPLE_MODULES = import.meta.glob<string>(
-  '../assets/samples/*.{png,jpg,jpeg,webp,PNG,JPG,JPEG,WEBP}',
+  '../assets/samples/**/*.{png,jpg,jpeg,webp,PNG,JPG,JPEG,WEBP}',
   { eager: true, import: 'default' },
 );
 
 export const SAMPLE_PANEL_ASPECT = 16 / 9;
 
+export const SAMPLE_CATEGORY_LABELS: Record<SampleCategoryFilter, string> = {
+  all: 'All',
+  solo: 'Solo',
+  duo: 'Duo',
+  group: 'Group',
+};
+
+const CATEGORY_ORDER: Record<SampleCategory, number> = {
+  solo: 0,
+  duo: 1,
+  group: 2,
+};
+
 export function getFilenameFromPath(filePath: string): string {
   const parts = filePath.split('/');
   return parts[parts.length - 1] ?? filePath;
+}
+
+export function extractSampleCategoryFromPath(filePath: string): SampleCategory {
+  const match = filePath.match(/\/samples\/(solo|duo|group)\//i);
+  const raw = match?.[1]?.toLowerCase();
+  if (raw === 'solo' || raw === 'duo' || raw === 'group') return raw;
+  return 'duo';
 }
 
 export function formatSampleLabelFromPath(filePath: string): string {
@@ -31,15 +53,25 @@ export function formatSampleLabelFromPath(filePath: string): string {
 export const BUILTIN_SAMPLE_ASSETS: readonly SampleAssetItem[] = Object.entries(RAW_SAMPLE_MODULES)
   .map(([filePath, url]) => {
     const filename = getFilenameFromPath(filePath);
+    const category = extractSampleCategoryFromPath(filePath);
     return {
-      id: `builtin-${filename.replace(/\.[^.]+$/, '')}`,
+      id: `builtin-${category}-${filename.replace(/\.[^.]+$/, '')}`,
       filename,
       label: formatSampleLabelFromPath(filePath),
+      category,
       url,
       isCustom: false,
     };
   })
-  .sort((a, b) => a.filename.localeCompare(b.filename));
+  .sort((a, b) => CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category] || a.filename.localeCompare(b.filename));
+
+export function filterSamplesByCategory(
+  samples: readonly SampleAssetItem[],
+  filter: SampleCategoryFilter,
+): SampleAssetItem[] {
+  if (filter === 'all') return [...samples];
+  return samples.filter((item) => item.category === filter);
+}
 
 export const DEFAULT_SAMPLE_MATCH_CONFIG: SampleMatchConfig = {
   sampleId: BUILTIN_SAMPLE_ASSETS[0]?.id ?? '',

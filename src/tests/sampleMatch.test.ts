@@ -3,18 +3,34 @@ import {
   BUILTIN_SAMPLE_ASSETS,
   DEFAULT_SAMPLE_MATCH_CONFIG,
   buildSampleMatchPanels,
+  extractSampleCategoryFromPath,
+  filterSamplesByCategory,
   formatSampleLabelFromPath,
   getUserSlotCountForSampleMatch,
 } from '../config/sampleLibrary';
 import { computeSampleMatchGeometry } from '../engine/sampleMatchRenderer';
 
 describe('sampleMatch', () => {
-  it('auto-loads monkey-wink-shock.jpg from src/assets/samples and formats labels cleanly', () => {
-    expect(formatSampleLabelFromPath('../assets/samples/monkey-wink-shock.jpg')).toBe('Monkey Wink Shock');
-    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(1);
-    const monkey = BUILTIN_SAMPLE_ASSETS.find((item) => item.filename === 'monkey-wink-shock.jpg');
-    expect(monkey).toBeDefined();
-    expect(monkey?.label).toBe('Monkey Wink Shock');
+  it('auto-loads solo and duo monkey samples from categorized subfolders', () => {
+    expect(extractSampleCategoryFromPath('../assets/samples/solo/monkey-idea-point.jpg')).toBe('solo');
+    expect(extractSampleCategoryFromPath('../assets/samples/duo/monkey-wink-shock.jpg')).toBe('duo');
+    expect(extractSampleCategoryFromPath('../assets/samples/group/squad-jump.jpg')).toBe('group');
+    expect(extractSampleCategoryFromPath('../assets/samples/root-fallback.jpg')).toBe('duo');
+
+    expect(formatSampleLabelFromPath('../assets/samples/solo/monkey-idea-point.jpg')).toBe('Monkey Idea Point');
+    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(2);
+
+    const soloMonkey = BUILTIN_SAMPLE_ASSETS.find((item) => item.filename === 'monkey-idea-point.jpg');
+    expect(soloMonkey?.category).toBe('solo');
+    expect(soloMonkey?.label).toBe('Monkey Idea Point');
+
+    const duoMonkey = BUILTIN_SAMPLE_ASSETS.find((item) => item.filename === 'monkey-wink-shock.jpg');
+    expect(duoMonkey?.category).toBe('duo');
+    expect(duoMonkey?.label).toBe('Monkey Wink Shock');
+
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').every((i) => i.category === 'solo')).toBe(true);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').every((i) => i.category === 'duo')).toBe(true);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group')).toEqual([]);
     expect(DEFAULT_SAMPLE_MATCH_CONFIG.sampleId).toBe(BUILTIN_SAMPLE_ASSETS[0]?.id);
   });
 

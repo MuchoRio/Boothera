@@ -19,6 +19,7 @@ import type {
 } from '../types/booth';
 import type {
   SampleAssetItem,
+  SampleCategory,
   SampleFrameStyle,
   SampleMatchConfig,
   SamplePanelCount,
@@ -106,7 +107,7 @@ export function useSampleMatch(
     setConfig((prev) => ({ ...prev, filterOnlyUser }));
   }, []);
 
-  const uploadCustomSample = useCallback((file: File) => {
+  const uploadCustomSample = useCallback((file: File, category: SampleCategory = 'solo') => {
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result !== 'string' || !reader.result.startsWith('data:')) return;
@@ -116,6 +117,7 @@ export function useSampleMatch(
         id,
         filename: file.name,
         label: label.slice(0, 24),
+        category,
         url: reader.result,
         isCustom: true,
       };
