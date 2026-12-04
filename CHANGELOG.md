@@ -4,6 +4,11 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.8.1] - 2026-12-04
+
+### Added
+- **12 New Solo, Duo & Group Pet Meme Samples (`Total: 24`)**: Added `solo/kitten-derp-peace.jpg`, 8 Duo samples (`cat-sideeye-tuxedo.jpg`, `dog-clingy-hug.jpg`, `cat-excited-peace.jpg`, `kitten-double-think.jpg`, `cat-earphone-share.jpg`, `cat-nerd-glasses.jpg`, `cat-cool-sunglasses.jpg`, `dog-bow-derp.jpg`), and 3 Group trios (`hamster-peace-trio.jpg`, `cat-sleepy-trio.jpg`, `cat-selfie-trio.jpg`).
+
 ## [1.8.0] - 2026-12-04
 
 ### Changed
