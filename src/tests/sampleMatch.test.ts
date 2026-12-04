@@ -19,16 +19,20 @@ describe('sampleMatch', () => {
     expect(extractSampleCategoryFromPath('../assets/samples/root-fallback.jpg')).toBe('duo');
 
     expect(formatSampleLabelFromPath('../assets/samples/duo/cat-gasp-think.jpg')).toBe('Cat Gasp Think');
-    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(12);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(2);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(9);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(1);
+    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(24);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(3);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(17);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(4);
 
     const names = new Set(BUILTIN_SAMPLE_ASSETS.map((s) => s.filename));
     expect(names.has('monkey-spiky-hair.jpg')).toBe(true);
     expect(names.has('cat-gasp-think.jpg')).toBe(true);
     expect(names.has('marmot-nudge-stare.jpg')).toBe(true);
     expect(names.has('monkey-squad-huddle.jpg')).toBe(true);
+    expect(names.has('kitten-derp-peace.jpg')).toBe(true);
+    expect(names.has('dog-clingy-hug.jpg')).toBe(true);
+    expect(names.has('cat-earphone-share.jpg')).toBe(true);
+    expect(names.has('hamster-peace-trio.jpg')).toBe(true);
   });
 
   it('builds consistent Top/Bottom paired rows for 1, 2, and 3 pairs', () => {
