@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   FlipHorizontal2,
   Ghost,
+  Rows3,
   SlidersHorizontal,
   SplitSquareHorizontal,
 } from 'lucide-react';
@@ -11,9 +11,8 @@ import type { CaptureSide, SplitMode } from '../types/booth';
 import { HalfModeBar } from './HalfModeBar';
 
 interface ViewfinderToolbarProps {
-  onShowStrip: () => void;
-  filledCount: number;
-  slotCount: number;
+  cameraViewMode: 'hybrid' | 'slot';
+  onToggleCameraViewMode: () => void;
   frameTag: string;
   filterLabel: string;
   devices: CameraDeviceOption[];
@@ -37,7 +36,7 @@ interface ViewfinderToolbarProps {
 
 export function ViewfinderToolbar(props: ViewfinderToolbarProps) {
   const {
-    onShowStrip, filledCount, slotCount, frameTag, filterLabel,
+    cameraViewMode, onToggleCameraViewMode, frameTag, filterLabel,
     devices, selectedDeviceId, onStartCamera, splitMode, captureSide,
     onChangeCaptureSide, isCapturing, showSplitLine, onToggleSplitLine,
     ghostOverlay, onToggleGhostOverlay, ghostOpacity, onChangeGhostOpacity,
@@ -66,56 +65,62 @@ export function ViewfinderToolbar(props: ViewfinderToolbarProps) {
   }, [menuOpen]);
 
   return (
-    <div ref={popRef} className="relative mb-3 flex items-center justify-between gap-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <button
-          type="button"
-          onClick={onShowStrip}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
-          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span className="font-mono-tabular">Strip ({filledCount}/{slotCount})</span>
-        </button>
-
-        <span
-          className="font-mono-tabular hidden shrink-0 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold sm:inline-block"
-          style={{ backgroundColor: 'var(--hb-surface-alt)', color: 'var(--hb-muted)' }}
-        >
-          {frameTag}
-        </span>
-      </div>
+    <div ref={popRef} className="relative flex items-center justify-between gap-1.5">
+      <span
+        className="font-mono-tabular inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-lg border px-2 text-[11px] font-semibold"
+        style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+      >
+        {frameTag}
+      </span>
 
       <div className="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
+          onClick={onToggleCameraViewMode}
+          aria-pressed={cameraViewMode === 'slot'}
+          aria-label="Toggle between Hybrid viewfinder and Slot camera view"
+          className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold"
+          style={{
+            backgroundColor: cameraViewMode === 'slot' ? 'var(--hb-accent)' : 'var(--hb-surface)',
+            borderColor: cameraViewMode === 'slot' ? 'var(--hb-accent)' : 'var(--hb-border)',
+            color: cameraViewMode === 'slot' ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
+          }}
+        >
+          <Rows3 className="h-3.5 w-3.5" />
+          <span>{cameraViewMode === 'slot' ? 'Slot View' : 'Hybrid'}</span>
+        </button>
+
+        <button
+          type="button"
           onClick={onToggleMirror}
           aria-pressed={mirror}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
+          aria-label="Toggle mirror"
+          className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold"
           style={{
-            backgroundColor: mirror ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
+            backgroundColor: mirror ? 'var(--hb-ink)' : 'var(--hb-surface)',
             borderColor: 'var(--hb-border)',
             color: mirror ? 'var(--hb-surface)' : 'var(--hb-ink)',
           }}
         >
           <FlipHorizontal2 className="h-3.5 w-3.5" />
-          <span>Mirror</span>
+          <span className="hidden sm:inline">Mirror</span>
         </button>
 
         <button
           type="button"
           aria-expanded={menuOpen}
           aria-haspopup="dialog"
+          aria-label="Camera options"
           onClick={() => setMenuOpen((prev) => !prev)}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
+          className="inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold"
           style={{
-            backgroundColor: menuOpen ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
+            backgroundColor: menuOpen ? 'var(--hb-ink)' : 'var(--hb-surface)',
             borderColor: 'var(--hb-border)',
             color: menuOpen ? 'var(--hb-surface)' : 'var(--hb-ink)',
           }}
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
-          <span>Cam Opts</span>
+          <span>Opts</span>
         </button>
       </div>
 

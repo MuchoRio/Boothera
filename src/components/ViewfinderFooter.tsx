@@ -1,4 +1,4 @@
-import { Camera, Square, Timer, Upload } from 'lucide-react';
+import { ArrowLeft, Camera, Square, Timer } from 'lucide-react';
 import { TIMER_OPTIONS } from '../config/presets';
 import type { TimerSeconds } from '../types/booth';
 
@@ -8,7 +8,7 @@ interface ViewfinderFooterProps {
   isCapturing: boolean;
   isCameraReady: boolean;
   shutterLabel: string;
-  onTriggerUpload: () => void;
+  onCloseCamera: () => void;
   onStartCapture: () => void;
   onCancelCapture: () => void;
 }
@@ -19,7 +19,7 @@ export function ViewfinderFooter({
   isCapturing,
   isCameraReady,
   shutterLabel,
-  onTriggerUpload,
+  onCloseCamera,
   onStartCapture,
   onCancelCapture,
 }: ViewfinderFooterProps) {
@@ -80,7 +80,7 @@ export function ViewfinderFooter({
       <button
         type="button"
         disabled={isCapturing}
-        onClick={onTriggerUpload}
+        onClick={onCloseCamera}
         className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold disabled:opacity-60"
         style={{
           backgroundColor: 'var(--hb-surface-alt)',
@@ -88,8 +88,8 @@ export function ViewfinderFooter({
           color: 'var(--hb-ink)',
         }}
       >
-        <Upload className="h-4 w-4" />
-        <span>Upload</span>
+        <ArrowLeft className="h-4 w-4" />
+        <span>Strip</span>
       </button>
     </div>
   );

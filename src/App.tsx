@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BoothHeader } from './components/BoothHeader';
-import { CameraViewfinder } from './components/CameraViewfinder';
 import { FloatingStudioDock, type DockSheetId } from './components/FloatingStudioDock';
 import { StripEditSheet } from './components/StripEditSheet';
 import { StripPreviewPanel } from './components/StripPreviewPanel';
@@ -16,7 +15,9 @@ export function App() {
   const camera = useCameraStream();
   const session = useBoothSession(camera.videoRef);
   const [hasEnteredBooth, setHasEnteredBooth] = useState(false);
-  const [boothView, setBoothView] = useState<'dispenser' | 'camera'>('dispenser');
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [cameraViewMode, setCameraViewMode] = useState<'hybrid' | 'slot'>('hybrid');
+  const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(null);
   const [activeSheet, setActiveSheet] = useState<DockSheetId | 'strip-edit' | null>(null);
   const [replaySignal, setReplaySignal] = useState(0);
   const prevCapturingRef = useRef<boolean>(session.isCapturing);
@@ -45,19 +46,34 @@ export function App() {
 
   useEffect(() => {
     if (prevCapturingRef.current && !session.isCapturing && session.filledCount > 0) {
-      setBoothView('dispenser');
+      setIsCameraOpen(false);
+      setSelectedSlotIndex(null);
     }
     prevCapturingRef.current = session.isCapturing;
   }, [session.filledCount, session.isCapturing]);
 
-  const openCameraView = () => {
+  const rawFocus = session.activeSlotIndex ?? selectedSlotIndex ?? session.nextTargetIndex;
+  const focusSlot = Math.min(Math.max(0, session.totalSlots - 1), rawFocus);
+
+  const openCameraView = (targetIdx?: number) => {
     setActiveSheet((prev) => (prev === 'strip-edit' ? null : prev));
-    setBoothView('camera');
+    if (typeof targetIdx === 'number') setSelectedSlotIndex(targetIdx);
+    setIsCameraOpen(true);
     if (camera.status === 'idle') {
       camera.startCamera().catch(() => undefined);
     } else {
       window.requestAnimationFrame(() => camera.reattachStream());
     }
+  };
+
+  const handleStartCapture = () => {
+    if (selectedSlotIndex !== null && selectedSlotIndex < session.totalSlots) {
+      const target = selectedSlotIndex;
+      setSelectedSlotIndex(null);
+      session.retakeSlot(target);
+      return;
+    }
+    session.startAutoSession();
   };
 
   if (!hasEnteredBooth) {
@@ -92,98 +108,85 @@ export function App() {
       />
 
       <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-3 pb-24 sm:px-6 sm:pt-4">
-        <div className={boothView === 'dispenser' ? 'block' : 'hidden'}>
-          <StripPreviewPanel
-            shots={session.shots}
-            layout={session.layout}
-            splitMode={session.splitMode}
-            filter={session.filter}
-            frame={session.frameConfig.resolvedFrame}
-            paperBackground={session.frameConfig.paperBackground}
-            frameOverlay={session.frameConfig.frameOverlay}
-            cutPoseIds={session.cutPoseIds}
-            bakePoseOverlay={session.frameConfig.bakePoseOverlay}
-            effects={session.effects}
-            stickers={session.stickers}
-            selectedStickerId={session.selectedStickerId}
-            caption={session.caption}
-            showDateStamp={session.showDateStamp}
-            soundEnabled={session.soundEnabled}
-            filledCount={session.filledCount}
-            canUndo={session.canUndo}
-            isCapturing={session.isCapturing}
-            isExporting={session.isExporting}
-            statusNotice={session.statusNotice}
-            onSelectSticker={session.setSelectedStickerId}
-            onMoveSticker={session.moveSticker}
-            onChangeEffects={session.setEffects}
-            onUndo={session.undoLastChange}
-            onResetSession={session.resetSession}
-            onDownloadStrip={session.downloadStrip}
-            onOpenCamera={openCameraView}
-            onUploadFiles={(files) => session.uploadFiles(files)}
-            replaySignal={replaySignal}
-            isEditStripOpen={activeSheet === 'strip-edit'}
-            hasStripDecor={session.stickers.length > 0}
-            onToggleEditStrip={() => setActiveSheet((prev) => (prev === 'strip-edit' ? null : 'strip-edit'))}
-          />
-        </div>
+        <StripPreviewPanel
+          shots={session.shots}
+          layout={session.layout}
+          splitMode={session.splitMode}
+          filter={session.filter}
+          frame={session.frameConfig.resolvedFrame}
+          paperBackground={session.frameConfig.paperBackground}
+          frameOverlay={session.frameConfig.frameOverlay}
+          cutPoseIds={session.cutPoseIds}
+          bakePoseOverlay={session.frameConfig.bakePoseOverlay}
+          effects={session.effects}
+          stickers={session.stickers}
+          selectedStickerId={session.selectedStickerId}
+          caption={session.caption}
+          showDateStamp={session.showDateStamp}
+          soundEnabled={session.soundEnabled}
+          filledCount={session.filledCount}
+          canUndo={session.canUndo}
+          isCapturing={session.isCapturing}
+          isExporting={session.isExporting}
+          statusNotice={session.statusNotice}
+          replaySignal={replaySignal}
+          isEditStripOpen={activeSheet === 'strip-edit'}
+          hasStripDecor={session.stickers.length > 0}
+          onToggleEditStrip={() => setActiveSheet((prev) => (prev === 'strip-edit' ? null : 'strip-edit'))}
+          onSelectSticker={session.setSelectedStickerId}
+          onMoveSticker={session.moveSticker}
+          onChangeEffects={session.setEffects}
+          onUndo={session.undoLastChange}
+          onResetSession={session.resetSession}
+          onDownloadStrip={session.downloadStrip}
+          onOpenCamera={() => openCameraView()}
+          onUploadFiles={(files) => session.uploadFiles(files)}
+          inlineCamera={{
+            isOpen: isCameraOpen,
+            viewMode: cameraViewMode,
+            onToggleViewMode: () => setCameraViewMode((prev) => (prev === 'hybrid' ? 'slot' : 'hybrid')),
+            onClose: () => {
+              session.cancelCapture();
+              setSelectedSlotIndex(null);
+              setIsCameraOpen(false);
+            },
+            videoRef: camera.videoRef,
+            cameraStatus: camera.status,
+            cameraError: camera.errorMessage,
+            devices: camera.devices,
+            selectedDeviceId: camera.selectedDeviceId,
+            onStartCamera: camera.startCamera,
+            onReattachStream: camera.reattachStream,
+            mirror: session.mirror,
+            onToggleMirror: () => session.setMirror((prev) => !prev),
+            captureSide: session.captureSide,
+            onChangeCaptureSide: session.setCaptureSide,
+            showSplitLine: session.showSplitLine,
+            onToggleSplitLine: () => session.setShowSplitLine((prev) => !prev),
+            ghostOverlay: session.ghostOverlay,
+            onToggleGhostOverlay: () => session.setGhostOverlay((prev) => !prev),
+            ghostOpacity: session.ghostOpacity,
+            onChangeGhostOpacity: session.setGhostOpacity,
+            ghostFlip: session.ghostFlip,
+            onToggleGhostFlip: () => session.setGhostFlip((prev) => !prev),
+            showIdeaCard: session.frameConfig.poseCustomization.showIdeaCard,
+            customRefImageUrl: session.frameConfig.poseCustomization.customRefImageUrl,
+            onCycleCutPose: (cutIdx, delta) => session.frameConfig.cycleCutPose(session.splitMode, cutIdx, delta),
+            onToggleIdeaCard: session.frameConfig.toggleIdeaCard,
+            onClearPoseRefImage: session.frameConfig.clearPoseRefImage,
+            timerSeconds: session.timerSeconds,
+            onChangeTimer: session.setTimerSeconds,
+            activeCountdown: session.activeCountdown,
+            focusSlot,
+            isSlotTargeted: selectedSlotIndex !== null && selectedSlotIndex < session.totalSlots,
+            onSelectSlot: (idx) => setSelectedSlotIndex(idx),
+            flashActive: session.flashActive,
+            onStartCapture: handleStartCapture,
+            onCancelCapture: session.cancelCapture,
+          }}
+        />
 
-        <div className={boothView === 'camera' ? 'block' : 'hidden'}>
-          <CameraViewfinder
-            videoRef={camera.videoRef}
-            cameraStatus={camera.status}
-            cameraError={camera.errorMessage}
-            devices={camera.devices}
-            selectedDeviceId={camera.selectedDeviceId}
-            onStartCamera={camera.startCamera}
-            mirror={session.mirror}
-            onToggleMirror={() => session.setMirror((prev) => !prev)}
-            splitMode={session.splitMode}
-            captureSide={session.captureSide}
-            onChangeCaptureSide={session.setCaptureSide}
-            showSplitLine={session.showSplitLine}
-            onToggleSplitLine={() => session.setShowSplitLine((prev) => !prev)}
-            ghostOverlay={session.ghostOverlay}
-            onToggleGhostOverlay={() => session.setGhostOverlay((prev) => !prev)}
-            ghostOpacity={session.ghostOpacity}
-            onChangeGhostOpacity={session.setGhostOpacity}
-            ghostFlip={session.ghostFlip}
-            onToggleGhostFlip={() => session.setGhostFlip((prev) => !prev)}
-            frameOverlay={session.frameConfig.frameOverlay}
-            customPoseIds={session.cutPoseIds}
-            showIdeaCard={session.frameConfig.poseCustomization.showIdeaCard}
-            customRefImageUrl={session.frameConfig.poseCustomization.customRefImageUrl}
-            onCycleCutPose={(cutIdx, delta) => session.frameConfig.cycleCutPose(session.splitMode, cutIdx, delta)}
-            onToggleIdeaCard={session.frameConfig.toggleIdeaCard}
-            onClearPoseRefImage={session.frameConfig.clearPoseRefImage}
-            filter={session.filter}
-            effects={session.effects}
-            timerSeconds={session.timerSeconds}
-            onChangeTimer={session.setTimerSeconds}
-            activeCountdown={session.activeCountdown}
-            activeSlotIndex={session.activeSlotIndex}
-            nextTargetIndex={session.nextTargetIndex}
-            shots={session.shots}
-            totalSlots={session.totalSlots}
-            isCapturing={session.isCapturing}
-            flashActive={session.flashActive}
-            layoutAspect={session.layout.slotAspect}
-            layoutShortLabel={session.layout.shortLabel}
-            onShowStrip={() => setBoothView('dispenser')}
-            onStartCapture={session.startAutoSession}
-            onCancelCapture={session.cancelCapture}
-            onUploadFiles={(files) => {
-              session.uploadFiles(files);
-              setBoothView('dispenser');
-            }}
-          />
-        </div>
-
-        <p
-          className="font-mono-tabular mt-5 text-center text-[11px]"
-          style={{ color: 'var(--hb-muted)' }}
-        >
+        <p className="font-mono-tabular mt-5 text-center text-[11px]" style={{ color: 'var(--hb-muted)' }}>
           half-booth · private browser studio
         </p>
       </main>
@@ -226,7 +229,7 @@ export function App() {
         activeSlotIndex={session.activeSlotIndex}
         onRetakeSlot={(idx) => {
           setActiveSheet(null);
-          openCameraView();
+          openCameraView(idx);
           session.retakeSlot(idx);
         }}
         onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
@@ -235,7 +238,7 @@ export function App() {
         filledCount={session.filledCount}
         onReplayDelivery={() => {
           setActiveSheet(null);
-          setBoothView('dispenser');
+          setIsCameraOpen(false);
           setReplaySignal((n) => n + 1);
         }}
       />
