@@ -18,7 +18,7 @@ describe('sampleMatch', () => {
     expect(extractSampleCategoryFromPath('../assets/samples/root-fallback.jpg')).toBe('duo');
 
     expect(formatSampleLabelFromPath('../assets/samples/solo/monkey-idea-point.jpg')).toBe('Monkey Idea Point');
-    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(2);
+    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(3);
 
     const soloMonkey = BUILTIN_SAMPLE_ASSETS.find((item) => item.filename === 'monkey-idea-point.jpg');
     expect(soloMonkey?.category).toBe('solo');
@@ -28,9 +28,14 @@ describe('sampleMatch', () => {
     expect(duoMonkey?.category).toBe('duo');
     expect(duoMonkey?.label).toBe('Monkey Wink Shock');
 
+    const groupMonkey = BUILTIN_SAMPLE_ASSETS.find((item) => item.filename === 'monkey-squad-huddle.jpg');
+    expect(groupMonkey?.category).toBe('group');
+    expect(groupMonkey?.label).toBe('Monkey Squad Huddle');
+
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').every((i) => i.category === 'solo')).toBe(true);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').every((i) => i.category === 'duo')).toBe(true);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group')).toEqual([]);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(1);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').every((i) => i.category === 'group')).toBe(true);
     expect(DEFAULT_SAMPLE_MATCH_CONFIG.sampleId).toBe(BUILTIN_SAMPLE_ASSETS[0]?.id);
   });
 
