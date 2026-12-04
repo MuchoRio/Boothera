@@ -4,6 +4,13 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.3.2] - 2026-12-04
+
+### Fixed
+- **Enlarged `Slot View` with Auto-Focus Scroll**: Scaled up the vertical strip preview inside `Slot View` (from ~164px up to `350px` / `420px`) inside a scrollable chute viewport that smoothly centers on the active slot (`01L` -> `04L`), making the live camera ~4x larger while keeping frame paper and neighbor slots visible.
+- **Unobstructed Face Overlay**: Removed the corner `LIVE 01L` badge overlapping faces inside the active `Slot View` box (`LIVE · CUT 01L` remains clear in the tray header).
+- **Wider `Hybrid` Viewfinder**: Expanded the `Hybrid` live viewfinder (`416px`) and compacted mini-strip padding so both fit cleanly above the bottom dock without vertical overlap.
+
 ## [1.3.1] - 2026-12-04
 
 ### Fixed
