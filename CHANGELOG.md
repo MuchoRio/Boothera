@@ -4,6 +4,11 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] - 2026-12-04
+
+### Changed
+- **Focused Sample Match Experience (Welcome Cover & Studio Header)**: Hidden `Solo Frame` and `Split L | R` toggles behind a reversible `FEATURE_FLAGS.showClassicStripModes` flag (`src/config/featureFlags.ts`) while keeping all classic strip logic and tests intact, and updated `WelcomeCover`, `BoothHeader`, and `useSampleMatch` to launch directly into **Sample Match** with real meme sample preview cards on the front cover.
+
 ## [1.9.0] - 2026-12-04
 
 ### Added
