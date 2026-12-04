@@ -4,6 +4,14 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-12-04
+
+### Changed
+- **Paired Sample Match Rows (`1 Pair (2)`, `2 Pairs (4)`, `3 Pairs (6)`)**: Replaced stacked multi-shot layouts with consistent paired rows so every row preserves the chosen `Sample Top` / `You Top` order (e.g. `Sample 01 / You 01` followed by `Sample 02 / You 02`), complete with a `Pair 01 / 02 / 03` selector to pick different sample photos per pair.
+
+### Added
+- **9 New Solo & Duo Meme Samples**: Expanded `src/assets/samples/` to 12 curated images (`2` Solo, `9` Duo, `1` Group), including `monkey-spiky-hair.jpg`, `monkey-tongue-laugh.jpg`, `monkey-rock-tongue.jpg`, `marmot-nudge-stare.jpg`, `cat-gasp-think.jpg`, `cat-choke-blep.jpg`, `cat-silly-tongue.jpg`, `cat-goofy-squish.jpg`, and `cat-grumpy-glare.jpg`.
+
 ## [1.7.1] - 2026-12-04
 
 ### Added
