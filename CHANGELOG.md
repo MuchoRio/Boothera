@@ -4,6 +4,11 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.8.2] - 2026-12-04
+
+### Fixed
+- **Dynamic Aspect Ratio Auto-Fit for Sample Match**: Automatically matches each pair's panel height, live camera frame, capture crop, and 2x PNG export to its sample photo's natural aspect ratio (portrait, square, or wide) so heads, ears, and hands are never clipped, and switched gallery thumbnails to uncropped `object-contain` framing.
+
 ## [1.8.1] - 2026-12-04
 
 ### Added
