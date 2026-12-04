@@ -4,6 +4,11 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.4.2] - 2026-12-04
+
+### Fixed
+- **Live Cut Style & Pose Overlay Above Video**: Added `CutStyleLiveCanvas` layered above the live `<video>` in both `Slot View` and `Hybrid`, rendering `Instant Border`, `Stamp Perf`, `Shape Mix` (outer arch/pill/ticket masks matching the strip paper), `Film Roll`, `Editorial Frame`, `Washi Tape`, `Retro VHS`, and `Couple Poses` / `Solo Guides` directly over the active camera feed.
+
 ## [1.4.1] - 2026-12-04
 
 ### Fixed
