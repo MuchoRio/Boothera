@@ -4,6 +4,12 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-04
+
+### Changed
+- **Inline Camera Inside `Photo Dispenser`**: Clicking `Open Camera` now runs the live camera directly inside `35MM PRINT TRAY` instead of switching to a separate card, auto-returning to the printed strip on completion.
+- **`Hybrid` Default + `Slot View` Toggle (`Cara 2`)**: Defaults to a full live viewfinder on top paired with a clickable horizontal multi-cut live strip underneath (`InlineMiniStrip`), with a one-tap `Hybrid` / `Slot View` switch to embed the camera directly inside each vertical strip slot (`SlotLiveCameraOverlay`).
+
 ## [1.2.0] - 2026-12-04
 
 ### Changed
