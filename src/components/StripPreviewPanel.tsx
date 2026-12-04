@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, Printer, Trash2, Undo2 } from 'lucide-react';
+import { Camera, Download, Printer, Trash2, Undo2, Upload } from 'lucide-react';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { renderPhotoStrip } from '../engine/canvasRenderer';
 import { computeStripGeometry } from '../engine/layoutMath';
@@ -45,6 +45,8 @@ interface StripPreviewPanelProps {
   onUndo: () => void;
   onResetSession: () => void;
   onDownloadStrip: () => void;
+  onOpenCamera: () => void;
+  onUploadFiles: (files: FileList) => void;
 }
 
 export function StripPreviewPanel(props: StripPreviewPanelProps) {
@@ -53,10 +55,12 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     effects, stickers, selectedStickerId, caption, showDateStamp, soundEnabled,
     filledCount, canUndo, isCapturing, isExporting, statusNotice,
     onSelectSticker, onMoveSticker, onChangeEffects, onUndo, onResetSession, onDownloadStrip,
+    onOpenCamera, onUploadFiles,
   } = props;
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const prevFilledRef = useRef<number>(filledCount);
   const deliveryTimerRef = useRef<number | null>(null);
 
@@ -123,12 +127,8 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
 
   useEffect(() => {
     let active = true;
-    document.fonts?.ready.then(() => {
-      if (active) setFontsReadyTick((n) => n + 1);
-    }).catch(() => undefined);
-    return () => {
-      active = false;
-    };
+    document.fonts?.ready.then(() => { if (active) setFontsReadyTick((n) => n + 1); }).catch(() => undefined);
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -161,41 +161,24 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={filledCount === 0 || isCapturing}
-            onClick={triggerDelivery}
-            aria-label="Replay print delivery animation"
-            title="Replay delivery"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border disabled:opacity-45"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-          >
-            <Printer className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            disabled={!canUndo || isCapturing}
-            onClick={onUndo}
-            aria-label="Undo last frame change"
-            title="Undo"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border disabled:opacity-45"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-          >
-            <Undo2 className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            disabled={filledCount === 0 || isCapturing}
-            onClick={onResetSession}
-            aria-label="Reset session photos"
-            title="Reset"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border disabled:opacity-45"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
+          {[
+            { disabled: filledCount === 0 || isCapturing, onClick: triggerDelivery, label: 'Replay print delivery animation', title: 'Replay delivery', icon: Printer },
+            { disabled: !canUndo || isCapturing, onClick: onUndo, label: 'Undo last frame change', title: 'Undo', icon: Undo2 },
+            { disabled: filledCount === 0 || isCapturing, onClick: onResetSession, label: 'Reset session photos', title: 'Reset', icon: Trash2 },
+          ].map(({ disabled, onClick, label, title, icon: Icon }) => (
+            <button
+              key={title}
+              type="button"
+              disabled={disabled}
+              onClick={onClick}
+              aria-label={label}
+              title={title}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border disabled:opacity-45"
+              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+            >
+              <Icon className="h-4 w-4" />
+            </button>
+          ))}
         </div>
       </div>
 
@@ -240,16 +223,63 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
       )}
 
       <div className="mt-3 flex flex-col gap-2">
-        <button
-          type="button"
-          disabled={filledCount === 0 || isCapturing || isExporting}
-          onClick={onDownloadStrip}
-          className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold disabled:opacity-45"
-          style={{ backgroundColor: 'var(--hb-accent)', color: 'var(--hb-accent-ink)' }}
-        >
-          <Download className="h-4 w-4" />
-          <span>{isExporting ? 'Rendering 2x PNG...' : 'Download Strip PNG'}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={isCapturing}
+            onClick={onOpenCamera}
+            className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-xs font-semibold disabled:opacity-45 ${
+              filledCount === 0 ? 'flex-1 border-0' : 'border'
+            }`}
+            style={
+              filledCount === 0
+                ? { backgroundColor: 'var(--hb-accent)', color: 'var(--hb-accent-ink)' }
+                : { backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }
+            }
+          >
+            <Camera className="h-4 w-4" />
+            <span>{filledCount === 0 ? 'Open Camera' : 'Camera'}</span>
+          </button>
+
+          {filledCount === 0 ? (
+            <button
+              type="button"
+              disabled={isCapturing}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex h-11 flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-4 text-xs font-semibold disabled:opacity-45"
+              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+            >
+              <Upload className="h-4 w-4" />
+              <span>Upload Photos</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isCapturing || isExporting}
+              onClick={onDownloadStrip}
+              className="inline-flex h-11 flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold disabled:opacity-45"
+              style={{ backgroundColor: 'var(--hb-accent)', color: 'var(--hb-accent-ink)' }}
+            >
+              <Download className="h-4 w-4" />
+              <span>{isExporting ? 'Rendering 2x PNG...' : 'Download Strip PNG'}</span>
+            </button>
+          )}
+        </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          aria-label="Upload photos to strip slots"
+          onChange={(e) => {
+            if (e.target.files && e.target.files.length > 0) {
+              onUploadFiles(e.target.files);
+              e.target.value = '';
+            }
+          }}
+        />
 
         {statusNotice && (
           <p role="status" className="text-center text-xs font-medium" style={{ color: 'var(--hb-muted)' }}>

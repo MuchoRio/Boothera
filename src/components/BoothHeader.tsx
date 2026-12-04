@@ -11,10 +11,6 @@ interface BoothHeaderProps {
   onToggleSound: () => void;
   splitMode: SplitMode;
   onChangeSplitMode: (mode: SplitMode) => void;
-  filledCount: number;
-  slotCount: number;
-  isCapturing: boolean;
-  activeSlotIndex: number | null;
   onReturnToCover?: () => void;
 }
 
@@ -27,21 +23,8 @@ export function BoothHeader({
   onToggleSound,
   splitMode,
   onChangeSplitMode,
-  filledCount,
-  slotCount,
-  isCapturing,
-  activeSlotIndex,
   onReturnToCover,
 }: BoothHeaderProps) {
-  let statusLabel = 'READY';
-  if (isCapturing && activeSlotIndex !== null) {
-    statusLabel = `CAPTURING ${activeSlotIndex + 1}/${slotCount}`;
-  } else if (filledCount === slotCount && slotCount > 0) {
-    statusLabel = 'STRIP COMPLETE';
-  } else if (filledCount > 0) {
-    statusLabel = `${filledCount}/${slotCount} CAPTURED`;
-  }
-
   return (
     <header
       className="border-b px-4 py-2.5 sm:px-6"
@@ -98,17 +81,6 @@ export function BoothHeader({
         </div>
 
         <div className="order-2 flex items-center gap-1.5 sm:order-3">
-          <span
-            className="font-mono-tabular hidden whitespace-nowrap shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold md:inline-flex"
-            style={{
-              backgroundColor: 'var(--hb-status-bg)',
-              borderColor: 'var(--hb-border)',
-              color: 'var(--hb-status-ink)',
-            }}
-          >
-            {statusLabel}
-          </span>
-
           <AccentSwitcher palette={palette} theme={theme} onSelectPalette={onSelectPalette} />
 
           <button

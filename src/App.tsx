@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BoothHeader } from './components/BoothHeader';
 import { CameraViewfinder } from './components/CameraViewfinder';
 import { FloatingStudioDock } from './components/FloatingStudioDock';
@@ -15,6 +15,8 @@ export function App() {
   const camera = useCameraStream();
   const session = useBoothSession(camera.videoRef);
   const [hasEnteredBooth, setHasEnteredBooth] = useState(false);
+  const [boothView, setBoothView] = useState<'dispenser' | 'camera'>('dispenser');
+  const prevCapturingRef = useRef<boolean>(session.isCapturing);
 
   const effectiveLayout = useMemo(
     () =>
@@ -37,6 +39,22 @@ export function App() {
     () => computeStripGeometry(effectiveLayout, 1, session.splitMode),
     [effectiveLayout, session.splitMode],
   );
+
+  useEffect(() => {
+    if (prevCapturingRef.current && !session.isCapturing && session.filledCount > 0) {
+      setBoothView('dispenser');
+    }
+    prevCapturingRef.current = session.isCapturing;
+  }, [session.filledCount, session.isCapturing]);
+
+  const openCameraView = () => {
+    setBoothView('camera');
+    if (camera.status === 'idle') {
+      camera.startCamera().catch(() => undefined);
+    } else {
+      window.requestAnimationFrame(() => camera.reattachStream());
+    }
+  };
 
   if (!hasEnteredBooth) {
     return (
@@ -66,15 +84,44 @@ export function App() {
         onToggleSound={() => session.setSoundEnabled((prev) => !prev)}
         splitMode={session.splitMode}
         onChangeSplitMode={session.setSplitMode}
-        filledCount={session.filledCount}
-        slotCount={session.totalSlots}
-        isCapturing={session.isCapturing}
-        activeSlotIndex={session.activeSlotIndex}
         onReturnToCover={() => setHasEnteredBooth(false)}
       />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-3 pb-24 sm:px-6 sm:pt-4">
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.1fr_0.9fr] lg:gap-6">
+      <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-3 pb-24 sm:px-6 sm:pt-4">
+        <div className={boothView === 'dispenser' ? 'block' : 'hidden'}>
+          <StripPreviewPanel
+            shots={session.shots}
+            layout={session.layout}
+            splitMode={session.splitMode}
+            filter={session.filter}
+            frame={session.frameConfig.resolvedFrame}
+            paperBackground={session.frameConfig.paperBackground}
+            frameOverlay={session.frameConfig.frameOverlay}
+            cutPoseIds={session.cutPoseIds}
+            bakePoseOverlay={session.frameConfig.bakePoseOverlay}
+            effects={session.effects}
+            stickers={session.stickers}
+            selectedStickerId={session.selectedStickerId}
+            caption={session.caption}
+            showDateStamp={session.showDateStamp}
+            soundEnabled={session.soundEnabled}
+            filledCount={session.filledCount}
+            canUndo={session.canUndo}
+            isCapturing={session.isCapturing}
+            isExporting={session.isExporting}
+            statusNotice={session.statusNotice}
+            onSelectSticker={session.setSelectedStickerId}
+            onMoveSticker={session.moveSticker}
+            onChangeEffects={session.setEffects}
+            onUndo={session.undoLastChange}
+            onResetSession={session.resetSession}
+            onDownloadStrip={session.downloadStrip}
+            onOpenCamera={openCameraView}
+            onUploadFiles={(files) => session.uploadFiles(files)}
+          />
+        </div>
+
+        <div className={boothView === 'camera' ? 'block' : 'hidden'}>
           <CameraViewfinder
             videoRef={camera.videoRef}
             cameraStatus={camera.status}
@@ -115,43 +162,18 @@ export function App() {
             flashActive={session.flashActive}
             layoutAspect={session.layout.slotAspect}
             layoutShortLabel={session.layout.shortLabel}
+            onShowStrip={() => setBoothView('dispenser')}
             onStartCapture={session.startAutoSession}
             onCancelCapture={session.cancelCapture}
-            onUploadFiles={(files) => session.uploadFiles(files)}
-          />
-
-          <StripPreviewPanel
-            shots={session.shots}
-            layout={session.layout}
-            splitMode={session.splitMode}
-            filter={session.filter}
-            frame={session.frameConfig.resolvedFrame}
-            paperBackground={session.frameConfig.paperBackground}
-            frameOverlay={session.frameConfig.frameOverlay}
-            cutPoseIds={session.cutPoseIds}
-            bakePoseOverlay={session.frameConfig.bakePoseOverlay}
-            effects={session.effects}
-            stickers={session.stickers}
-            selectedStickerId={session.selectedStickerId}
-            caption={session.caption}
-            showDateStamp={session.showDateStamp}
-            soundEnabled={session.soundEnabled}
-            filledCount={session.filledCount}
-            canUndo={session.canUndo}
-            isCapturing={session.isCapturing}
-            isExporting={session.isExporting}
-            statusNotice={session.statusNotice}
-            onSelectSticker={session.setSelectedStickerId}
-            onMoveSticker={session.moveSticker}
-            onChangeEffects={session.setEffects}
-            onUndo={session.undoLastChange}
-            onResetSession={session.resetSession}
-            onDownloadStrip={session.downloadStrip}
+            onUploadFiles={(files) => {
+              session.uploadFiles(files);
+              setBoothView('dispenser');
+            }}
           />
         </div>
 
         <p
-          className="font-mono-tabular mt-6 text-center text-[11px]"
+          className="font-mono-tabular mt-5 text-center text-[11px]"
           style={{ color: 'var(--hb-muted)' }}
         >
           half-booth · private browser studio
@@ -185,7 +207,10 @@ export function App() {
         isCameraReady={camera.status === 'ready'}
         isCapturing={session.isCapturing}
         activeSlotIndex={session.activeSlotIndex}
-        onRetakeSlot={session.retakeSlot}
+        onRetakeSlot={(idx) => {
+          openCameraView();
+          session.retakeSlot(idx);
+        }}
         onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
         onClearSlot={session.clearSlot}
         onSwapCut={session.swapCut}
