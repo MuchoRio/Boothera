@@ -102,14 +102,6 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
         )}
         {isCameraReady && showMood && <ViewfinderMoodLight moodLight={effects.moodLight} />}
         {isCameraReady && showPrint && <ViewfinderPrintWindow printWindow={effects.printWindow} isHalfSlot={splitMode === 'half'} />}
-        {activeCountdown === null && (
-          <span
-            className="font-mono-tabular absolute top-1 left-1 rounded px-1.5 py-0.5 text-[10px] font-bold"
-            style={{ backgroundColor: 'var(--hb-accent)', color: 'var(--hb-accent-ink)' }}
-          >
-            LIVE {activeSlot.label}
-          </span>
-        )}
         {activeCountdown !== null && (
           <div aria-live="assertive" className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
             <span className="font-mono-tabular text-4xl font-bold text-white drop-shadow">{activeCountdown}</span>

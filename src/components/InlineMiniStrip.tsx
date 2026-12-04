@@ -85,7 +85,7 @@ export function InlineMiniStrip({
 
   return (
     <div
-      className="rounded-lg border p-1.5"
+      className="rounded-lg border p-1"
       style={{ ...getPaperPreviewStyle(frame, paperBackground), borderColor: frame.borderColor }}
     >
       <div className={`grid ${colsClass} gap-1.5`}>
@@ -98,7 +98,7 @@ export function InlineMiniStrip({
                 isCutActive ? 'ring-2' : ''
               }`}
               style={{
-                aspectRatio: splitMode === 'half' ? '1.45 / 1' : '1.25 / 1',
+                aspectRatio: splitMode === 'half' ? '1.6 / 1' : '1.25 / 1',
                 backgroundColor: frame.slotBgColor,
                 borderColor: isCutActive ? 'var(--hb-accent)' : frame.borderColor,
                 boxShadow: isCutActive ? '0 0 0 1px var(--hb-accent)' : undefined,

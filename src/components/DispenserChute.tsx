@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 interface DispenserChuteProps {
   isDelivering: boolean;
@@ -6,6 +6,8 @@ interface DispenserChuteProps {
   isLive?: boolean;
   toolbar?: ReactNode;
   overlay?: ReactNode;
+  scrollableViewport?: boolean;
+  viewportRef?: RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }
 
@@ -15,6 +17,8 @@ export function DispenserChute({
   isLive = false,
   toolbar,
   overlay,
+  scrollableViewport = false,
+  viewportRef,
   children,
 }: DispenserChuteProps) {
   const displayStatus = statusText ?? (isDelivering ? 'PRINTING' : 'READY');
@@ -51,12 +55,19 @@ export function DispenserChute({
         className="mx-auto mb-1.5 h-2.5 w-full rounded-full bg-[#151413]"
       />
 
-      <div className="relative flex min-h-[220px] items-start justify-center overflow-hidden rounded-lg bg-[#161514] px-3 pt-2 pb-3">
+      <div className="relative overflow-hidden rounded-lg bg-[#161514]">
         <div
-          data-delivering={isDelivering ? 'true' : 'false'}
-          className={`flex w-full items-center justify-center ${isDelivering ? 'hb-strip-deliver' : ''}`}
+          ref={viewportRef}
+          className={`flex min-h-[220px] items-start justify-center pt-2 pb-3 ${
+            scrollableViewport ? 'max-h-[370px] sm:max-h-[400px] overflow-y-auto px-1.5 sm:px-3 scroll-smooth' : 'overflow-hidden px-3'
+          }`}
         >
-          {children}
+          <div
+            data-delivering={isDelivering ? 'true' : 'false'}
+            className={`flex w-full items-center justify-center ${isDelivering ? 'hb-strip-deliver' : ''}`}
+          >
+            {children}
+          </div>
         </div>
         {overlay}
       </div>

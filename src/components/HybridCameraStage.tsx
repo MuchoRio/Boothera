@@ -124,7 +124,7 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
   return (
     <div className="w-full space-y-2">
       <div
-        className="relative mx-auto w-full max-w-[390px] overflow-hidden rounded-lg border"
+        className="relative mx-auto w-full max-w-[402px] overflow-hidden rounded-lg border"
         style={{ aspectRatio: String(layoutAspect), backgroundColor: '#161514', borderColor: 'var(--hb-border)' }}
       >
         <div

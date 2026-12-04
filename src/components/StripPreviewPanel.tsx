@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Download } from 'lucide-react';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { renderPhotoStrip } from '../engine/canvasRenderer';
 import { computeStripGeometry } from '../engine/layoutMath';
@@ -65,6 +64,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const trayViewportRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const prevFilledRef = useRef<number>(filledCount);
   const prevReplayRef = useRef(0);
@@ -79,8 +79,9 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   );
   const geometry = useMemo(() => computeStripGeometry(effectiveLayout, 1, splitMode), [effectiveLayout, splitMode]);
   const isSlotView = inlineCamera.isOpen && inlineCamera.viewMode === 'slot';
-  const maxPreviewHeight = isSlotView ? (layout.id === '6cut' ? 400 : 480) : (layout.id === '6cut' ? 340 : 420);
+  const maxPreviewHeight = layout.id === '6cut' ? 340 : 420;
   const maxPreviewWidth = Math.max(120, Math.round((maxPreviewHeight * geometry.width) / Math.max(1, geometry.height)));
+  const displayMaxWidth = isSlotView ? (layout.id === '1cut' ? 420 : 350) : maxPreviewWidth;
 
   const triggerDelivery = () => {
     if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
@@ -114,6 +115,19 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   useEffect(() => {
     if (inlineCamera.isOpen) window.requestAnimationFrame(() => inlineCamera.onReattachStream());
   }, [inlineCamera.isOpen, inlineCamera.viewMode, inlineCamera.onReattachStream]);
+
+  useEffect(() => {
+    if (!isSlotView || !trayViewportRef.current || !canvasRef.current) return;
+    const slot = geometry.slots[inlineCamera.focusSlot];
+    if (!slot) return;
+    const vp = trayViewportRef.current;
+    const canvasH = canvasRef.current.getBoundingClientRect().height;
+    if (canvasH <= 0) return;
+    const slotCenterY = ((slot.y + slot.height / 2) / geometry.height) * canvasH;
+    const targetTop = Math.max(0, Math.round(slotCenterY - vp.clientHeight * 0.42));
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    vp.scrollTo({ top: targetTop, behavior: reduced ? 'auto' : 'smooth' });
+  }, [geometry.height, geometry.slots, inlineCamera.focusSlot, isSlotView]);
 
   useEffect(() => () => {
     if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
@@ -167,8 +181,8 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
       />
 
       <DispenserChute
-        isDelivering={isDelivering}
-        isLive={inlineCamera.isOpen}
+        isDelivering={isDelivering} isLive={inlineCamera.isOpen}
+        scrollableViewport={isSlotView} viewportRef={trayViewportRef}
         statusText={inlineCamera.isOpen ? `LIVE · ${frameTag}` : undefined}
         toolbar={inlineCamera.isOpen ? (
           <ViewfinderToolbar
@@ -211,15 +225,13 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
             onSelectSlot={inlineCamera.onSelectSlot} onTriggerUpload={() => fileInputRef.current?.click()}
           />
         ) : (
-          <div className="relative inline-block" style={{ width: '100%', maxWidth: `min(100%, ${maxPreviewWidth}px)` }}>
+          <div className="relative inline-block" style={{ width: '100%', maxWidth: `min(100%, ${displayMaxWidth}px)` }}>
             <canvas
-              ref={canvasRef}
-              onPointerDown={handlePointerDown} onPointerMove={handlePointerMove}
+              ref={canvasRef} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}
               className={`block w-full rounded-[2px] shadow-md ${
                 !inlineCamera.isOpen && (stickers.length > 0 || effects.printWindow.enabled)
-                  ? 'touch-none cursor-grab active:cursor-grabbing'
-                  : ''
+                  ? 'touch-none cursor-grab active:cursor-grabbing' : ''
               }`}
               style={{ height: 'auto', aspectRatio: `${geometry.width} / ${geometry.height}` }}
             />
@@ -227,33 +239,14 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
               <SlotLiveCameraOverlay
                 geometry={geometry} focusSlot={inlineCamera.focusSlot} shots={shots} splitMode={splitMode}
                 videoRef={inlineCamera.videoRef} cameraStatus={inlineCamera.cameraStatus} mirror={inlineCamera.mirror}
-                ghostOverlay={inlineCamera.ghostOverlay} ghostOpacity={inlineCamera.ghostOpacity}
-                ghostFlip={inlineCamera.ghostFlip} filter={filter} effects={effects}
-                activeCountdown={inlineCamera.activeCountdown} flashActive={inlineCamera.flashActive}
-                isCapturing={isCapturing} onSelectSlot={inlineCamera.onSelectSlot}
+                ghostOverlay={inlineCamera.ghostOverlay} ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip}
+                filter={filter} effects={effects} activeCountdown={inlineCamera.activeCountdown}
+                flashActive={inlineCamera.flashActive} isCapturing={isCapturing} onSelectSlot={inlineCamera.onSelectSlot}
               />
             )}
           </div>
         )}
       </DispenserChute>
-
-      {!inlineCamera.isOpen && justDelivered && filledCount > 0 && !isDelivering && (
-        <div
-          className="hb-drawer-in mt-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
-          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
-        >
-          <span className="font-mono-tabular text-[11px] font-semibold" style={{ color: 'var(--hb-ink)' }}>
-            Fresh off the booth
-          </span>
-          <button
-            type="button" disabled={isExporting || isCapturing} onClick={onDownloadStrip}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold disabled:opacity-45"
-            style={{ backgroundColor: 'var(--hb-ink)', color: 'var(--hb-surface)' }}
-          >
-            <Download className="h-3.5 w-3.5" /><span>Save PNG</span>
-          </button>
-        </div>
-      )}
 
       {inlineCamera.isOpen ? (
         <ViewfinderFooter
@@ -265,6 +258,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
       ) : (
         <DispenserActionsFooter
           filledCount={filledCount} isCapturing={isCapturing} isExporting={isExporting}
+          showDeliveredBanner={justDelivered && filledCount > 0 && !isDelivering}
           onOpenCamera={onOpenCamera} onTriggerUpload={() => fileInputRef.current?.click()}
           onDownloadStrip={onDownloadStrip}
         />

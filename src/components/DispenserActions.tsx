@@ -85,6 +85,7 @@ interface DispenserActionsFooterProps {
   filledCount: number;
   isCapturing: boolean;
   isExporting: boolean;
+  showDeliveredBanner: boolean;
   onOpenCamera: () => void;
   onTriggerUpload: () => void;
   onDownloadStrip: () => void;
@@ -94,12 +95,34 @@ export function DispenserActionsFooter({
   filledCount,
   isCapturing,
   isExporting,
+  showDeliveredBanner,
   onOpenCamera,
   onTriggerUpload,
   onDownloadStrip,
 }: DispenserActionsFooterProps) {
   return (
-    <div className="mt-3 flex items-center gap-2">
+    <>
+      {showDeliveredBanner && (
+        <div
+          className="hb-drawer-in mt-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+        >
+          <span className="font-mono-tabular text-[11px] font-semibold" style={{ color: 'var(--hb-ink)' }}>
+            Fresh off the booth
+          </span>
+          <button
+            type="button"
+            disabled={isExporting || isCapturing}
+            onClick={onDownloadStrip}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-semibold disabled:opacity-45"
+            style={{ backgroundColor: 'var(--hb-ink)', color: 'var(--hb-surface)' }}
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Save PNG</span>
+          </button>
+        </div>
+      )}
+      <div className="mt-3 flex items-center gap-2">
       <button
         type="button"
         disabled={isCapturing}
@@ -140,6 +163,7 @@ export function DispenserActionsFooter({
           <span>{isExporting ? 'Rendering 2x PNG...' : 'Download Strip PNG'}</span>
         </button>
       )}
-    </div>
+      </div>
+    </>
   );
 }
