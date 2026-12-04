@@ -9,6 +9,7 @@ import type {
   LayoutPreset, PaperBackgroundConfig, SplitMode, StripSticker,
 } from '../types/booth';
 import { CameraEmptyState } from './CameraEmptyState';
+import { CameraZoomPill } from './CameraZoomPill';
 import { DispenserActionsFooter, DispenserHeader } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
 import { HybridCameraStage, type InlineCameraProps } from './HybridCameraStage';
@@ -197,22 +198,34 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
             ghostOpacity={inlineCamera.ghostOpacity} onChangeGhostOpacity={inlineCamera.onChangeGhostOpacity}
             ghostFlip={inlineCamera.ghostFlip} onToggleGhostFlip={inlineCamera.onToggleGhostFlip}
             mirror={inlineCamera.mirror} onToggleMirror={inlineCamera.onToggleMirror}
+            cameraZoom={inlineCamera.cameraZoom} onChangeCameraZoom={inlineCamera.onChangeCameraZoom}
+            cameraBrightness={inlineCamera.cameraBrightness} onChangeCameraBrightness={inlineCamera.onChangeCameraBrightness}
+            showCompositionGrid={inlineCamera.showCompositionGrid} onToggleCompositionGrid={inlineCamera.onToggleCompositionGrid}
           />
         ) : undefined}
-        overlay={isSlotView && !isCameraReady ? (
-          <div className="absolute inset-0 z-10 bg-[#161514]/88">
-            <CameraEmptyState
-              cameraStatus={inlineCamera.cameraStatus} cameraError={inlineCamera.cameraError}
-              onStartCamera={() => inlineCamera.onStartCamera()}
-              onTriggerUpload={() => fileInputRef.current?.click()}
-            />
-          </div>
+        overlay={isSlotView ? (
+          !isCameraReady ? (
+            <div className="absolute inset-0 z-10 bg-[#161514]/88">
+              <CameraEmptyState
+                cameraStatus={inlineCamera.cameraStatus} cameraError={inlineCamera.cameraError}
+                onStartCamera={() => inlineCamera.onStartCamera()} onTriggerUpload={() => fileInputRef.current?.click()}
+              />
+            </div>
+          ) : (
+            <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
+              <div className="pointer-events-auto">
+                <CameraZoomPill zoom={inlineCamera.cameraZoom} onChangeZoom={inlineCamera.onChangeCameraZoom} disabled={isCapturing} />
+              </div>
+            </div>
+          )
         ) : undefined}
       >
         {inlineCamera.isOpen && inlineCamera.viewMode === 'hybrid' ? (
           <HybridCameraStage
             videoRef={inlineCamera.videoRef} cameraStatus={inlineCamera.cameraStatus} cameraError={inlineCamera.cameraError}
             onStartCamera={inlineCamera.onStartCamera} mirror={inlineCamera.mirror} splitMode={splitMode}
+            cameraZoom={inlineCamera.cameraZoom} onChangeCameraZoom={inlineCamera.onChangeCameraZoom}
+            cameraBrightness={inlineCamera.cameraBrightness} showCompositionGrid={inlineCamera.showCompositionGrid}
             showSplitLine={inlineCamera.showSplitLine} ghostOverlay={inlineCamera.ghostOverlay}
             ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip} frameOverlay={frameOverlay}
             customPoseIds={cutPoseIds} showIdeaCard={inlineCamera.showIdeaCard}
@@ -230,8 +243,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
               ref={canvasRef} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}
               className={`block w-full rounded-[2px] shadow-md ${
-                !inlineCamera.isOpen && (stickers.length > 0 || effects.printWindow.enabled)
-                  ? 'touch-none cursor-grab active:cursor-grabbing' : ''
+                !inlineCamera.isOpen && (stickers.length > 0 || effects.printWindow.enabled) ? 'touch-none cursor-grab active:cursor-grabbing' : ''
               }`}
               style={{ height: 'auto', aspectRatio: `${geometry.width} / ${geometry.height}` }}
             />
@@ -239,6 +251,8 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
               <SlotLiveCameraOverlay
                 geometry={geometry} focusSlot={inlineCamera.focusSlot} shots={shots} splitMode={splitMode}
                 videoRef={inlineCamera.videoRef} cameraStatus={inlineCamera.cameraStatus} mirror={inlineCamera.mirror}
+                cameraZoom={inlineCamera.cameraZoom} cameraBrightness={inlineCamera.cameraBrightness}
+                showCompositionGrid={inlineCamera.showCompositionGrid}
                 ghostOverlay={inlineCamera.ghostOverlay} ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip}
                 filter={filter} effects={effects} activeCountdown={inlineCamera.activeCountdown}
                 flashActive={inlineCamera.flashActive} isCapturing={isCapturing} onSelectSlot={inlineCamera.onSelectSlot}

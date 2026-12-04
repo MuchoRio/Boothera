@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
 import type { CaptureSide, SplitMode } from '../types/booth';
+import { CameraOpticsSection } from './CameraOpticsSection';
 import { HalfModeBar } from './HalfModeBar';
 
 interface ViewfinderToolbarProps {
@@ -32,6 +33,12 @@ interface ViewfinderToolbarProps {
   onToggleGhostFlip: () => void;
   mirror: boolean;
   onToggleMirror: () => void;
+  cameraZoom: number;
+  onChangeCameraZoom: (val: number) => void;
+  cameraBrightness: number;
+  onChangeCameraBrightness: (val: number) => void;
+  showCompositionGrid: boolean;
+  onToggleCompositionGrid: () => void;
 }
 
 export function ViewfinderToolbar(props: ViewfinderToolbarProps) {
@@ -41,6 +48,8 @@ export function ViewfinderToolbar(props: ViewfinderToolbarProps) {
     onChangeCaptureSide, isCapturing, showSplitLine, onToggleSplitLine,
     ghostOverlay, onToggleGhostOverlay, ghostOpacity, onChangeGhostOpacity,
     ghostFlip, onToggleGhostFlip, mirror, onToggleMirror,
+    cameraZoom, onChangeCameraZoom, cameraBrightness, onChangeCameraBrightness,
+    showCompositionGrid, onToggleCompositionGrid,
   } = props;
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -128,13 +137,26 @@ export function ViewfinderToolbar(props: ViewfinderToolbarProps) {
         <div
           role="dialog"
           aria-label="Camera options"
-          className="hb-drawer-in absolute top-12 right-0 z-30 w-[min(calc(100vw-2.5rem),300px)] space-y-2.5 rounded-2xl border p-3 shadow-2xl"
+          className="hb-drawer-in absolute top-12 right-0 z-30 max-h-[65dvh] w-[min(calc(100vw-2.5rem),300px)] space-y-2.5 overflow-y-auto rounded-2xl border p-3 shadow-2xl"
           style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
         >
           <div className="flex items-center justify-between text-[11px]" style={{ color: 'var(--hb-muted)' }}>
             <span className="font-mono-tabular font-semibold">{frameTag}</span>
             <span>{filterLabel}</span>
           </div>
+
+          <CameraOpticsSection
+            zoom={cameraZoom}
+            onChangeZoom={onChangeCameraZoom}
+            brightness={cameraBrightness}
+            onChangeBrightness={onChangeCameraBrightness}
+            showCompositionGrid={showCompositionGrid}
+            onToggleCompositionGrid={onToggleCompositionGrid}
+            devices={devices}
+            selectedDeviceId={selectedDeviceId}
+            onSwitchCamera={onStartCamera}
+            isCapturing={isCapturing}
+          />
 
           {splitMode === 'half' && (
             <>

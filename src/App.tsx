@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { stepCameraZoom } from './config/cameraOptics';
 import { BoothHeader } from './components/BoothHeader';
 import { FloatingStudioDock, type DockSheetId } from './components/FloatingStudioDock';
 import { StripEditSheet } from './components/StripEditSheet';
@@ -70,7 +71,7 @@ export function App() {
     }
   };
 
-  const handleStartCapture = () => {
+  const handleStartCapture = useCallback(() => {
     if (selectedSlotIndex !== null && selectedSlotIndex < session.totalSlots) {
       const target = selectedSlotIndex;
       setSelectedSlotIndex(null);
@@ -78,7 +79,28 @@ export function App() {
       return;
     }
     session.startAutoSession();
-  };
+  }, [selectedSlotIndex, session]);
+
+  useEffect(() => {
+    if (!isCameraOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (session.isCapturing) session.cancelCapture();
+        else if (camera.status === 'ready') handleStartCapture();
+      } else if (e.key === '+' || e.key === '=') {
+        session.setCameraZoom(stepCameraZoom(session.cameraZoom, 1));
+      } else if (e.key === '-' || e.key === '_') {
+        session.setCameraZoom(stepCameraZoom(session.cameraZoom, -1));
+      } else if (e.key === '0') {
+        session.setCameraZoom(1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [camera.status, handleStartCapture, isCameraOpen, session]);
 
   if (!hasEnteredBooth) {
     return (
@@ -163,6 +185,12 @@ export function App() {
             onReattachStream: camera.reattachStream,
             mirror: session.mirror,
             onToggleMirror: () => session.setMirror((prev) => !prev),
+            cameraZoom: session.cameraZoom,
+            onChangeCameraZoom: session.setCameraZoom,
+            cameraBrightness: session.cameraBrightness,
+            onChangeCameraBrightness: session.setCameraBrightness,
+            showCompositionGrid: session.showCompositionGrid,
+            onToggleCompositionGrid: () => session.setShowCompositionGrid((prev) => !prev),
             captureSide: session.captureSide,
             onChangeCaptureSide: (side) => {
               setSelectedSlotIndex(null);

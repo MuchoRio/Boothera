@@ -1,3 +1,4 @@
+import { composeVideoFilter, composeVideoTransform } from '../config/cameraOptics';
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
 import type {
@@ -29,6 +30,12 @@ export interface InlineCameraProps {
   onReattachStream: () => void;
   mirror: boolean;
   onToggleMirror: () => void;
+  cameraZoom: number;
+  onChangeCameraZoom: (val: number) => void;
+  cameraBrightness: number;
+  onChangeCameraBrightness: (val: number) => void;
+  showCompositionGrid: boolean;
+  onToggleCompositionGrid: () => void;
   captureSide: CaptureSide;
   onChangeCaptureSide: (side: CaptureSide) => void;
   showSplitLine: boolean;
@@ -55,6 +62,7 @@ export interface InlineCameraProps {
   onCancelCapture: () => void;
 }
 import { CameraEmptyState } from './CameraEmptyState';
+import { CameraZoomPill, CompositionGridLines } from './CameraZoomPill';
 import { InlineMiniStrip } from './InlineMiniStrip';
 import { ViewfinderGuides } from './ViewfinderGuides';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
@@ -67,6 +75,10 @@ interface HybridCameraStageProps {
   cameraError: string | null;
   onStartCamera: (deviceId?: string) => void;
   mirror: boolean;
+  cameraZoom: number;
+  onChangeCameraZoom: (val: number) => void;
+  cameraBrightness: number;
+  showCompositionGrid: boolean;
   splitMode: SplitMode;
   showSplitLine: boolean;
   ghostOverlay: boolean;
@@ -98,7 +110,8 @@ interface HybridCameraStageProps {
 export function HybridCameraStage(props: HybridCameraStageProps) {
   const {
     videoRef, cameraStatus, cameraError, onStartCamera,
-    mirror, splitMode, showSplitLine, ghostOverlay, ghostOpacity, ghostFlip,
+    mirror, cameraZoom, onChangeCameraZoom, cameraBrightness, showCompositionGrid,
+    splitMode, showSplitLine, ghostOverlay, ghostOpacity, ghostFlip,
     frameOverlay, customPoseIds, showIdeaCard, customRefImageUrl,
     onCycleCutPose, onToggleIdeaCard, onClearPoseRefImage,
     filter, effects, frame, paperBackground,
@@ -142,8 +155,13 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
             muted
             autoPlay
             className={`h-full w-full object-cover ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
-            style={{ transform: mirror ? 'scaleX(-1)' : 'none', filter: filter.cssFilter }}
+            style={{
+              transform: composeVideoTransform(mirror, cameraZoom),
+              transformOrigin: '50% 50%',
+              filter: composeVideoFilter(filter.cssFilter, cameraBrightness),
+            }}
           />
+          {isCameraReady && showCompositionGrid && <CompositionGridLines />}
           {splitMode === 'half' && isCameraReady && ghostOverlay && partnerShot && (
             <img
               src={partnerShot.dataUrl}
@@ -220,6 +238,11 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
               onToggleCard={onToggleIdeaCard}
               onClearCustomRef={onClearPoseRefImage}
             />
+            <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
+              <div className="pointer-events-auto">
+                <CameraZoomPill zoom={cameraZoom} onChangeZoom={onChangeCameraZoom} disabled={isCapturing} />
+              </div>
+            </div>
           </>
         )}
 

@@ -1,3 +1,4 @@
+import { composeVideoFilter, composeVideoTransform } from '../config/cameraOptics';
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import type {
   CameraStatus,
@@ -7,6 +8,7 @@ import type {
   SplitMode,
   StripGeometry,
 } from '../types/booth';
+import { CompositionGridLines } from './CameraZoomPill';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
 import { ViewfinderPrintWindow } from './ViewfinderPrintWindow';
 
@@ -18,6 +20,9 @@ interface SlotLiveCameraOverlayProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   cameraStatus: CameraStatus;
   mirror: boolean;
+  cameraZoom: number;
+  cameraBrightness: number;
+  showCompositionGrid: boolean;
   ghostOverlay: boolean;
   ghostOpacity: number;
   ghostFlip: boolean;
@@ -32,7 +37,8 @@ interface SlotLiveCameraOverlayProps {
 export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
   const {
     geometry, focusSlot, shots, splitMode, videoRef, cameraStatus,
-    mirror, ghostOverlay, ghostOpacity, ghostFlip, filter, effects,
+    mirror, cameraZoom, cameraBrightness, showCompositionGrid,
+    ghostOverlay, ghostOpacity, ghostFlip, filter, effects,
     activeCountdown, flashActive, isCapturing, onSelectSlot,
   } = props;
 
@@ -87,8 +93,13 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
           muted
           autoPlay
           className={`h-full w-full object-cover ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
-          style={{ transform: mirror ? 'scaleX(-1)' : 'none', filter: filter.cssFilter }}
+          style={{
+            transform: composeVideoTransform(mirror, cameraZoom),
+            transformOrigin: '50% 50%',
+            filter: composeVideoFilter(filter.cssFilter, cameraBrightness),
+          }}
         />
+        {isCameraReady && showCompositionGrid && <CompositionGridLines />}
         {splitMode === 'half' && isCameraReady && ghostOverlay && partnerShot && (
           <img
             src={partnerShot.dataUrl}
