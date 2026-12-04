@@ -19,7 +19,7 @@ import { ViewfinderFooter } from './ViewfinderFooter';
 
 interface SampleMatchStageProps {
   config: SampleMatchConfig;
-  activeSample: SampleAssetItem | null;
+  pairSamples: ReadonlyArray<SampleAssetItem | null>;
   userShots: ReadonlyArray<CapturedShot | null>;
   userSlotCount: number;
   filledCount: number;
@@ -63,7 +63,7 @@ interface SampleMatchStageProps {
 
 export function SampleMatchStage(props: SampleMatchStageProps) {
   const {
-    config, activeSample, userShots, userSlotCount, filledCount, focusUserSlot,
+    config, pairSamples, userShots, userSlotCount, filledCount, focusUserSlot,
     filter, effects, frame, paperBackground, caption, showDateStamp,
     videoRef, cameraStatus, cameraError, isCameraOpen, isCapturing, isExporting,
     activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness,
@@ -76,8 +76,8 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const panels = useMemo(
-    () => buildSampleMatchPanels(config.panelCount, config.samplePosition),
-    [config.panelCount, config.samplePosition],
+    () => buildSampleMatchPanels(config.pairCount, config.samplePosition),
+    [config.pairCount, config.samplePosition],
   );
   const geometry = useMemo(() => computeSampleMatchGeometry(config, 1), [config]);
   const isCameraReady = cameraStatus === 'ready';
@@ -87,13 +87,13 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     if (isCameraOpen) {
       window.requestAnimationFrame(() => onReattachStream());
     }
-  }, [config.panelCount, config.samplePosition, focusUserSlot, isCameraOpen, onReattachStream]);
+  }, [config.pairCount, config.samplePosition, focusUserSlot, isCameraOpen, onReattachStream]);
 
   useEffect(() => {
     if (isCameraOpen || !canvasRef.current) return;
     renderSampleMatchCanvas(canvasRef.current, {
       config,
-      sampleUrl: activeSample?.url ?? null,
+      pairSampleUrls: pairSamples.map((s) => s?.url ?? null),
       userShots,
       filter,
       frame,
@@ -106,8 +106,8 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       scale: 1,
     }).catch(() => undefined);
   }, [
-    activeSample?.url, caption, config, effects.grainLevel, effects.ledDateStamp,
-    effects.vignette, filter, frame, isCameraOpen, paperBackground, showDateStamp, userShots,
+    caption, config, effects.grainLevel, effects.ledDateStamp, effects.vignette,
+    filter, frame, isCameraOpen, pairSamples, paperBackground, showDateStamp, userShots,
   ]);
 
   const activeUserPanel = panels.find((p) => p.role === 'user' && p.userShotIndex === focusUserSlot);
@@ -158,6 +158,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       <DispenserChute
         isDelivering={false}
         isLive={isCameraOpen}
+        scrollableViewport={config.pairCount > 1}
         statusText={statusText}
         toolbar={isCameraOpen ? (
           <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5">
@@ -206,7 +207,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       >
         {isCameraOpen ? (
           <SampleMatchLiveStack
-            config={config} panels={panels} activeSample={activeSample} userShots={userShots}
+            config={config} panels={panels} pairSamples={pairSamples} userShots={userShots}
             userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} frame={frame}
             caption={caption} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
             mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness}

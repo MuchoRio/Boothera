@@ -6,7 +6,7 @@ import type {
   SampleCategory,
   SampleFrameStyle,
   SampleMatchConfig,
-  SamplePanelCount,
+  SamplePairCount,
   SamplePosition,
 } from '../types/sampleMatch';
 import { SampleGalleryPicker } from './SampleGalleryPicker';
@@ -14,31 +14,37 @@ import { SampleGalleryPicker } from './SampleGalleryPicker';
 interface SampleMatchControlsProps {
   config: SampleMatchConfig;
   samples: readonly SampleAssetItem[];
+  activePairIndex: number;
+  activePairSampleId: string;
   filterId: FilterId;
+  onSelectPairIndex: (idx: number) => void;
   onSelectSample: (id: string) => void;
   onUploadCustomSample: (file: File, category: SampleCategory) => void;
   onChangePosition: (pos: SamplePosition) => void;
   onChangeFrameStyle: (style: SampleFrameStyle) => void;
-  onChangePanelCount: (count: SamplePanelCount) => void;
+  onChangePairCount: (count: SamplePairCount) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void;
   onSelectFilter: (id: FilterId) => void;
 }
 
-const PANEL_OPTIONS: ReadonlyArray<{ count: SamplePanelCount; label: string }> = [
-  { count: 2, label: '2 (1+1)' },
-  { count: 3, label: '3 (1+2)' },
-  { count: 4, label: '4 (1+3)' },
+const PAIR_OPTIONS: ReadonlyArray<{ count: SamplePairCount; label: string }> = [
+  { count: 1, label: '1 Pair (2)' },
+  { count: 2, label: '2 Pairs (4)' },
+  { count: 3, label: '3 Pairs (6)' },
 ];
 
 export function SampleMatchControls({
   config,
   samples,
+  activePairIndex,
+  activePairSampleId,
   filterId,
+  onSelectPairIndex,
   onSelectSample,
   onUploadCustomSample,
   onChangePosition,
   onChangeFrameStyle,
-  onChangePanelCount,
+  onChangePairCount,
   onChangeFilterOnlyUser,
   onSelectFilter,
 }: SampleMatchControlsProps) {
@@ -125,17 +131,17 @@ export function SampleMatchControls({
 
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
-            3. Panels
+            3. Pairs
           </p>
           <div className="grid grid-cols-3 gap-1.5">
-            {PANEL_OPTIONS.map((opt) => {
-              const active = config.panelCount === opt.count;
+            {PAIR_OPTIONS.map((opt) => {
+              const active = config.pairCount === opt.count;
               return (
                 <button
                   key={opt.count}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => onChangePanelCount(opt.count)}
+                  onClick={() => onChangePairCount(opt.count)}
                   className="font-mono-tabular h-9 rounded-xl border px-2 text-xs font-semibold transition-colors"
                   style={{
                     backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
@@ -153,7 +159,10 @@ export function SampleMatchControls({
 
       <SampleGalleryPicker
         samples={samples}
-        selectedSampleId={config.sampleId}
+        pairCount={config.pairCount}
+        activePairIndex={activePairIndex}
+        selectedSampleId={activePairSampleId}
+        onSelectPairIndex={onSelectPairIndex}
         onSelectSample={onSelectSample}
         onUploadCustomSample={onUploadCustomSample}
       />

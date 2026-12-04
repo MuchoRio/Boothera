@@ -2,28 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BUILTIN_SAMPLE_ASSETS,
   DEFAULT_SAMPLE_MATCH_CONFIG,
-  getUserSlotCountForSampleMatch,
   SAMPLE_PANEL_ASPECT,
+  getUserSlotCountForSampleMatch,
+  resolveSampleForPair,
 } from '../config/sampleLibrary';
 import { captureVideoFrame, loadImageFileAsShot } from '../engine/captureFrame';
 import { exportSampleMatchPng } from '../engine/sampleMatchRenderer';
 import { playCountdownTick, playShutterClick } from '../engine/shutterAudio';
 import { createEmptySlots, resizeSlots, triggerBlobDownload } from '../engine/slotOperations';
 import type {
-  CapturedShot,
-  EffectOptions,
-  FilterPreset,
-  FramePreset,
-  PaperBackgroundConfig,
-  TimerSeconds,
+  CapturedShot, EffectOptions, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds,
 } from '../types/booth';
 import type {
-  SampleAssetItem,
-  SampleCategory,
-  SampleFrameStyle,
-  SampleMatchConfig,
-  SamplePanelCount,
-  SamplePosition,
+  SampleAssetItem, SampleCategory, SampleFrameStyle, SampleMatchConfig, SamplePairCount, SamplePosition,
 } from '../types/sampleMatch';
 
 interface SharedSampleSettings {
@@ -50,6 +41,7 @@ export function useSampleMatch(
   const [config, setConfig] = useState<SampleMatchConfig>(DEFAULT_SAMPLE_MATCH_CONFIG);
   const [customSamples, setCustomSamples] = useState<SampleAssetItem[]>([]);
   const [userShots, setUserShots] = useState<Array<CapturedShot | null>>(() => createEmptySlots(1));
+  const [activePairIndex, setActivePairIndex] = useState<number>(0);
   const [selectedUserSlot, setSelectedUserSlot] = useState<number | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
@@ -74,11 +66,12 @@ export function useSampleMatch(
     () => [...customSamples, ...BUILTIN_SAMPLE_ASSETS],
     [customSamples],
   );
-  const activeSample = useMemo(
-    () => allSamples.find((s) => s.id === config.sampleId) ?? allSamples[0] ?? null,
-    [allSamples, config.sampleId],
+  const pairSamples = useMemo(
+    () => Array.from({ length: config.pairCount }, (_, idx) => resolveSampleForPair(idx, config, allSamples)),
+    [allSamples, config],
   );
-  const userSlotCount = getUserSlotCountForSampleMatch(config.panelCount);
+  const safePairIndex = Math.min(activePairIndex, config.pairCount - 1);
+  const userSlotCount = getUserSlotCountForSampleMatch(config.pairCount);
   const filledCount = useMemo(() => userShots.filter(Boolean).length, [userShots]);
   const nextEmptySlot = useMemo(() => {
     const emptyIdx = userShots.findIndex((s) => s === null);
@@ -86,47 +79,45 @@ export function useSampleMatch(
   }, [userShots]);
   const focusUserSlot = Math.min(Math.max(0, userSlotCount - 1), activeCaptureSlot ?? selectedUserSlot ?? nextEmptySlot);
 
-  const setSampleId = useCallback((sampleId: string) => {
-    setConfig((prev) => ({ ...prev, sampleId }));
-  }, []);
-  const setSamplePosition = useCallback((samplePosition: SamplePosition) => {
-    setConfig((prev) => ({ ...prev, samplePosition }));
-  }, []);
-  const swapPosition = useCallback(() => {
-    setConfig((prev) => ({ ...prev, samplePosition: prev.samplePosition === 'top' ? 'bottom' : 'top' }));
-  }, []);
-  const setFrameStyle = useCallback((frameStyle: SampleFrameStyle) => {
-    setConfig((prev) => ({ ...prev, frameStyle }));
-  }, []);
-  const setPanelCount = useCallback((panelCount: SamplePanelCount) => {
-    setConfig((prev) => ({ ...prev, panelCount }));
-    setUserShots((prev) => resizeSlots(prev, getUserSlotCountForSampleMatch(panelCount)));
+  const setSampleId = useCallback((sampleId: string, pairIdx?: number) => {
+    const targetPair = pairIdx ?? safePairIndex;
+    setConfig((prev) => {
+      const nextPairIds = [...prev.pairSampleIds];
+      nextPairIds[targetPair] = sampleId;
+      return { ...prev, sampleId: targetPair === 0 ? sampleId : prev.sampleId, pairSampleIds: nextPairIds };
+    });
+  }, [safePairIndex]);
+
+  const setSamplePosition = useCallback((samplePosition: SamplePosition) => setConfig((prev) => ({ ...prev, samplePosition })), []);
+  const swapPosition = useCallback(() => setConfig((p) => ({ ...p, samplePosition: p.samplePosition === 'top' ? 'bottom' : 'top' })), []);
+  const setFrameStyle = useCallback((frameStyle: SampleFrameStyle) => setConfig((prev) => ({ ...prev, frameStyle })), []);
+  const setFilterOnlyUser = useCallback((filterOnlyUser: boolean) => setConfig((prev) => ({ ...prev, filterOnlyUser })), []);
+
+  const setPairCount = useCallback((pairCount: SamplePairCount) => {
+    setConfig((prev) => ({ ...prev, pairCount }));
+    setUserShots((prev) => resizeSlots(prev, getUserSlotCountForSampleMatch(pairCount)));
+    setActivePairIndex((prev) => Math.min(prev, pairCount - 1));
     setSelectedUserSlot(null);
   }, []);
-  const setFilterOnlyUser = useCallback((filterOnlyUser: boolean) => {
-    setConfig((prev) => ({ ...prev, filterOnlyUser }));
-  }, []);
 
-  const uploadCustomSample = useCallback((file: File, category: SampleCategory = 'solo') => {
+  const uploadCustomSample = useCallback((file: File, category: SampleCategory = 'solo', pairIdx?: number) => {
+    const targetPair = pairIdx ?? safePairIndex;
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result !== 'string' || !reader.result.startsWith('data:')) return;
       const id = `custom-${Date.now()}`;
       const label = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Custom Sample';
-      const item: SampleAssetItem = {
-        id,
-        filename: file.name,
-        label: label.slice(0, 24),
-        category,
-        url: reader.result,
-        isCustom: true,
-      };
+      const item: SampleAssetItem = { id, filename: file.name, label: label.slice(0, 24), category, url: reader.result, isCustom: true };
       setCustomSamples((prev) => [item, ...prev]);
-      setConfig((prev) => ({ ...prev, sampleId: id }));
-      setStatusNotice(`Loaded sample "${item.label}"`);
+      setConfig((prev) => {
+        const nextPairIds = [...prev.pairSampleIds];
+        nextPairIds[targetPair] = id;
+        return { ...prev, sampleId: targetPair === 0 ? id : prev.sampleId, pairSampleIds: nextPairIds };
+      });
+      setStatusNotice(`Loaded sample "${item.label}" for Pair 0${targetPair + 1}`);
     };
     reader.readAsDataURL(file);
-  }, []);
+  }, [safePairIndex]);
 
   const cancelCapture = useCallback(() => {
     cancelRef.current = true;
@@ -153,9 +144,7 @@ export function useSampleMatch(
     setActiveCountdown(null);
     if (settings.soundEnabled) playShutterClick();
     setFlashActive(true);
-    window.setTimeout(() => {
-      if (mountedRef.current) setFlashActive(false);
-    }, 240);
+    window.setTimeout(() => { if (mountedRef.current) setFlashActive(false); }, 240);
 
     try {
       const shot = captureVideoFrame(video, settings.mirror, SAMPLE_PANEL_ASPECT, settings.cameraZoom, settings.cameraBrightness);
@@ -189,15 +178,9 @@ export function useSampleMatch(
 
     let completed = true;
     for (const idx of targets) {
-      if (cancelRef.current || !mountedRef.current) {
-        completed = false;
-        break;
-      }
+      if (cancelRef.current || !mountedRef.current) { completed = false; break; }
       const ok = await runCountdownAndCapture(idx);
-      if (!ok) {
-        completed = false;
-        break;
-      }
+      if (!ok) { completed = false; break; }
       if (targets.length > 1) await waitStep(320);
     }
 
@@ -226,14 +209,10 @@ export function useSampleMatch(
         }
         let cursor = 0;
         for (let i = 0; i < next.length && cursor < decoded.length; i += 1) {
-          if (next[i] === null) {
-            next[i] = decoded[cursor] ?? null;
-            cursor += 1;
-          }
+          if (next[i] === null) { next[i] = decoded[cursor] ?? null; cursor += 1; }
         }
         for (let i = 0; i < next.length && cursor < decoded.length; i += 1) {
-          next[i] = decoded[cursor] ?? next[i] ?? null;
-          cursor += 1;
+          next[i] = decoded[cursor] ?? next[i] ?? null; cursor += 1;
         }
         return next;
       });
@@ -255,7 +234,7 @@ export function useSampleMatch(
     try {
       const { blob, filename } = await exportSampleMatchPng({
         config,
-        sampleUrl: activeSample?.url ?? null,
+        pairSampleUrls: pairSamples.map((s) => s?.url ?? null),
         userShots,
         filter: settings.filter,
         frame: settings.frame,
@@ -274,17 +253,17 @@ export function useSampleMatch(
       if (mountedRef.current) setIsExporting(false);
     }
   }, [
-    activeSample?.url, config, filledCount, isExporting, settings.caption,
+    config, filledCount, isExporting, pairSamples, settings.caption,
     settings.effects.grainLevel, settings.effects.ledDateStamp, settings.effects.vignette,
     settings.filter, settings.frame, settings.paperBackground, settings.showDateStamp, userShots,
   ]);
 
   return {
-    enabled, setEnabled, config, allSamples, activeSample, userShots, userSlotCount,
-    filledCount, focusUserSlot, isCameraOpen, setIsCameraOpen, isCapturing,
-    activeCountdown, flashActive, isExporting, statusNotice, selectedUserSlot, setSelectedUserSlot,
-    setSampleId, setSamplePosition, swapPosition, setFrameStyle, setPanelCount,
-    setFilterOnlyUser, uploadCustomSample, startCapture, cancelCapture, uploadUserPhotos,
-    clearUserShots, downloadPng,
+    enabled, setEnabled, config, allSamples, pairSamples, activePairIndex: safePairIndex,
+    setActivePairIndex, userShots, userSlotCount, filledCount, focusUserSlot,
+    isCameraOpen, setIsCameraOpen, isCapturing, activeCountdown, flashActive, isExporting,
+    statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition,
+    swapPosition, setFrameStyle, setPairCount, setFilterOnlyUser, uploadCustomSample,
+    startCapture, cancelCapture, uploadUserPhotos, clearUserShots, downloadPng,
   };
 }

@@ -42,7 +42,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
       <div className="lg:grid lg:grid-cols-[minmax(0,560px)_360px] lg:items-start lg:justify-center lg:gap-5 space-y-4 lg:space-y-0">
         <SampleMatchStage
           config={sampleMatch.config}
-          activeSample={sampleMatch.activeSample}
+          pairSamples={sampleMatch.pairSamples}
           userShots={sampleMatch.userShots}
           userSlotCount={sampleMatch.userSlotCount}
           filledCount={sampleMatch.filledCount}
@@ -92,12 +92,15 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           <SampleMatchControls
             config={sampleMatch.config}
             samples={sampleMatch.allSamples}
+            activePairIndex={sampleMatch.activePairIndex}
+            activePairSampleId={sampleMatch.pairSamples[sampleMatch.activePairIndex]?.id ?? sampleMatch.config.sampleId}
             filterId={props.filterId}
+            onSelectPairIndex={sampleMatch.setActivePairIndex}
             onSelectSample={sampleMatch.setSampleId}
             onUploadCustomSample={sampleMatch.uploadCustomSample}
             onChangePosition={sampleMatch.setSamplePosition}
             onChangeFrameStyle={sampleMatch.setFrameStyle}
-            onChangePanelCount={sampleMatch.setPanelCount}
+            onChangePairCount={sampleMatch.setPairCount}
             onChangeFilterOnlyUser={sampleMatch.setFilterOnlyUser}
             onSelectFilter={props.onSelectFilter}
           />

@@ -30,7 +30,7 @@ export interface SampleMatchGeometry {
 
 export interface SampleMatchRenderOptions {
   config: SampleMatchConfig;
-  sampleUrl: string | null;
+  pairSampleUrls: ReadonlyArray<string | null>;
   userShots: ReadonlyArray<CapturedShot | null>;
   filter: FilterPreset;
   frame: FramePreset;
@@ -80,26 +80,34 @@ export function computeSampleMatchGeometry(config: SampleMatchConfig, scale = 1)
   const width = Math.round(720 * safeScale);
   const paddingX = framed ? Math.round(28 * safeScale) : 0;
   const paddingTop = framed ? Math.round(28 * safeScale) : 0;
-  const gap = framed ? Math.round(16 * safeScale) : 0;
+  const intraGap = framed ? Math.round(8 * safeScale) : 0;
+  const interPairGap = framed ? Math.round(22 * safeScale) : 0;
   const footerHeight = framed ? Math.round(78 * safeScale) : 0;
   const panelRadius = framed ? Math.round(8 * safeScale) : 0;
 
   const panelWidth = width - paddingX * 2;
   const panelHeight = Math.round(panelWidth / SAMPLE_PANEL_ASPECT);
-  const specs = buildSampleMatchPanels(config.panelCount, config.samplePosition);
+  const specs = buildSampleMatchPanels(config.pairCount, config.samplePosition);
 
-  const panels: SampleMatchPanelRect[] = specs.map((spec, idx) => ({
-    ...spec,
-    x: paddingX,
-    y: paddingTop + idx * (panelHeight + gap),
-    width: panelWidth,
-    height: panelHeight,
-  }));
+  let cursorY = paddingTop;
+  const panels: SampleMatchPanelRect[] = specs.map((spec, idx) => {
+    if (idx > 0) {
+      const prevPair = specs[idx - 1]?.pairIndex ?? 0;
+      cursorY += spec.pairIndex !== prevPair ? interPairGap : intraGap;
+    }
+    const rect: SampleMatchPanelRect = {
+      ...spec,
+      x: paddingX,
+      y: cursorY,
+      width: panelWidth,
+      height: panelHeight,
+    };
+    cursorY += panelHeight;
+    return rect;
+  });
 
-  const last = panels[panels.length - 1];
-  const contentBottom = last ? last.y + last.height : paddingTop;
-  const footerY = contentBottom;
-  const height = framed ? footerY + footerHeight : contentBottom;
+  const footerY = cursorY;
+  const height = framed ? footerY + footerHeight : cursorY;
 
   return { width, height, paddingX, footerY, footerHeight, panelRadius, panels };
 }
@@ -116,16 +124,21 @@ export async function renderSampleMatchCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const [sampleImg, ...userImgs] = await Promise.all([
-    options.sampleUrl ? loadCachedSampleImage(options.sampleUrl).catch(() => null) : Promise.resolve(null),
-    ...options.userShots.map((shot) =>
-      shot ? loadCachedSampleImage(shot.dataUrl).catch(() => null) : Promise.resolve(null),
+  const [sampleImgs, userImgs, loadedPaper] = await Promise.all([
+    Promise.all(
+      options.pairSampleUrls.map((url) =>
+        url ? loadCachedSampleImage(url).catch(() => null) : Promise.resolve(null),
+      ),
     ),
-  ]);
-  const loadedPaper =
+    Promise.all(
+      options.userShots.map((shot) =>
+        shot ? loadCachedSampleImage(shot.dataUrl).catch(() => null) : Promise.resolve(null),
+      ),
+    ),
     options.config.frameStyle === 'framed' && options.paperBackground?.mode === 'image' && options.paperBackground.imageDataUrl
-      ? await loadCachedSampleImage(options.paperBackground.imageDataUrl).catch(() => null)
-      : null;
+      ? loadCachedSampleImage(options.paperBackground.imageDataUrl).catch(() => null)
+      : Promise.resolve(null),
+  ]);
 
   ctx.clearRect(0, 0, geometry.width, geometry.height);
   if (options.config.frameStyle === 'framed') {
@@ -137,7 +150,7 @@ export async function renderSampleMatchCanvas(
 
   for (const panel of geometry.panels) {
     const isSample = panel.role === 'sample';
-    const img = isSample ? sampleImg : (userImgs[panel.userShotIndex] ?? null);
+    const img = isSample ? (sampleImgs[panel.pairIndex] ?? null) : (userImgs[panel.userShotIndex] ?? null);
     const applyFilter = !isSample || !options.config.filterOnlyUser;
 
     ctx.save();

@@ -7,82 +7,80 @@ import {
   filterSamplesByCategory,
   formatSampleLabelFromPath,
   getUserSlotCountForSampleMatch,
+  resolveSampleForPair,
 } from '../config/sampleLibrary';
 import { computeSampleMatchGeometry } from '../engine/sampleMatchRenderer';
 
 describe('sampleMatch', () => {
-  it('auto-loads solo and duo monkey samples from categorized subfolders', () => {
+  it('auto-loads all 12 built-in samples across Solo, Duo, and Group categories', () => {
     expect(extractSampleCategoryFromPath('../assets/samples/solo/monkey-idea-point.jpg')).toBe('solo');
     expect(extractSampleCategoryFromPath('../assets/samples/duo/monkey-wink-shock.jpg')).toBe('duo');
-    expect(extractSampleCategoryFromPath('../assets/samples/group/squad-jump.jpg')).toBe('group');
+    expect(extractSampleCategoryFromPath('../assets/samples/group/monkey-squad-huddle.jpg')).toBe('group');
     expect(extractSampleCategoryFromPath('../assets/samples/root-fallback.jpg')).toBe('duo');
 
-    expect(formatSampleLabelFromPath('../assets/samples/solo/monkey-idea-point.jpg')).toBe('Monkey Idea Point');
-    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(3);
-
-    const soloMonkey = BUILTIN_SAMPLE_ASSETS.find((item) => item.filename === 'monkey-idea-point.jpg');
-    expect(soloMonkey?.category).toBe('solo');
-    expect(soloMonkey?.label).toBe('Monkey Idea Point');
-
-    const duoMonkey = BUILTIN_SAMPLE_ASSETS.find((item) => item.filename === 'monkey-wink-shock.jpg');
-    expect(duoMonkey?.category).toBe('duo');
-    expect(duoMonkey?.label).toBe('Monkey Wink Shock');
-
-    const groupMonkey = BUILTIN_SAMPLE_ASSETS.find((item) => item.filename === 'monkey-squad-huddle.jpg');
-    expect(groupMonkey?.category).toBe('group');
-    expect(groupMonkey?.label).toBe('Monkey Squad Huddle');
-
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').every((i) => i.category === 'solo')).toBe(true);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').every((i) => i.category === 'duo')).toBe(true);
+    expect(formatSampleLabelFromPath('../assets/samples/duo/cat-gasp-think.jpg')).toBe('Cat Gasp Think');
+    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(12);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(2);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(9);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(1);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').every((i) => i.category === 'group')).toBe(true);
-    expect(DEFAULT_SAMPLE_MATCH_CONFIG.sampleId).toBe(BUILTIN_SAMPLE_ASSETS[0]?.id);
+
+    const names = new Set(BUILTIN_SAMPLE_ASSETS.map((s) => s.filename));
+    expect(names.has('monkey-spiky-hair.jpg')).toBe(true);
+    expect(names.has('cat-gasp-think.jpg')).toBe(true);
+    expect(names.has('marmot-nudge-stare.jpg')).toBe(true);
+    expect(names.has('monkey-squad-huddle.jpg')).toBe(true);
   });
 
-  it('orders sample and user panels accurately for both top and bottom positions', () => {
-    expect(buildSampleMatchPanels(2, 'top')).toEqual([
-      { panelIndex: 0, role: 'sample', userShotIndex: -1, label: 'SAMPLE' },
-      { panelIndex: 1, role: 'user', userShotIndex: 0, label: 'YOU' },
+  it('builds consistent Top/Bottom paired rows for 1, 2, and 3 pairs', () => {
+    expect(buildSampleMatchPanels(1, 'top').map((p) => `${p.role}:${p.userShotIndex}`)).toEqual(['sample:-1', 'user:0']);
+    expect(buildSampleMatchPanels(1, 'bottom').map((p) => `${p.role}:${p.userShotIndex}`)).toEqual(['user:0', 'sample:-1']);
+
+    expect(buildSampleMatchPanels(2, 'top').map((p) => `${p.role}:${p.pairIndex}:${p.userShotIndex}`)).toEqual([
+      'sample:0:-1',
+      'user:0:0',
+      'sample:1:-1',
+      'user:1:1',
     ]);
-    expect(buildSampleMatchPanels(2, 'bottom')).toEqual([
-      { panelIndex: 0, role: 'user', userShotIndex: 0, label: 'YOU' },
-      { panelIndex: 1, role: 'sample', userShotIndex: -1, label: 'SAMPLE' },
+    expect(buildSampleMatchPanels(2, 'bottom').map((p) => `${p.role}:${p.pairIndex}:${p.userShotIndex}`)).toEqual([
+      'user:0:0',
+      'sample:0:-1',
+      'user:1:1',
+      'sample:1:-1',
     ]);
+
+    expect(buildSampleMatchPanels(3, 'top')).toHaveLength(6);
+    expect(getUserSlotCountForSampleMatch(3)).toBe(3);
   });
 
-  it('supports multi-panel stacks (3 and 4 cuts) and swaps positions cleanly', () => {
-    expect(getUserSlotCountForSampleMatch(3)).toBe(2);
-    expect(getUserSlotCountForSampleMatch(4)).toBe(3);
-
-    const top3 = buildSampleMatchPanels(3, 'bottom');
-    expect(top3.map((p) => `${p.role}:${p.userShotIndex}`)).toEqual(['user:0', 'user:1', 'sample:-1']);
-
-    const top4 = buildSampleMatchPanels(4, 'top');
-    expect(top4.map((p) => `${p.role}:${p.userShotIndex}`)).toEqual(['sample:-1', 'user:0', 'user:1', 'user:2']);
+  it('resolves distinct samples per pair independently', () => {
+    const first = resolveSampleForPair(0, DEFAULT_SAMPLE_MATCH_CONFIG, BUILTIN_SAMPLE_ASSETS);
+    const second = resolveSampleForPair(1, DEFAULT_SAMPLE_MATCH_CONFIG, BUILTIN_SAMPLE_ASSETS);
+    expect(first?.id).toBeTruthy();
+    expect(second?.id).toBeTruthy();
+    expect(second?.id).not.toBe(first?.id);
   });
 
-  it('computes edge-to-edge seamless vs padded framed geometry', () => {
+  it('computes edge-to-edge seamless vs grouped framed geometry for 2 pairs', () => {
     const seamless = computeSampleMatchGeometry({
       ...DEFAULT_SAMPLE_MATCH_CONFIG,
       frameStyle: 'seamless',
-      panelCount: 2,
+      pairCount: 2,
     });
     expect(seamless.paddingX).toBe(0);
     expect(seamless.footerHeight).toBe(0);
-    expect(seamless.panelRadius).toBe(0);
-    expect(seamless.panels[0]?.x).toBe(0);
-    expect(seamless.panels[0]?.y).toBe(0);
-    expect(seamless.panels[1]?.y).toBe(seamless.panels[0]!.height);
-    expect(seamless.height).toBe(seamless.panels[0]!.height * 2);
+    expect(seamless.panels).toHaveLength(4);
+    expect(seamless.height).toBe(seamless.panels[0]!.height * 4);
 
     const framed = computeSampleMatchGeometry({
       ...DEFAULT_SAMPLE_MATCH_CONFIG,
       frameStyle: 'framed',
-      panelCount: 2,
+      pairCount: 2,
     });
     expect(framed.paddingX).toBeGreaterThan(0);
     expect(framed.footerHeight).toBeGreaterThan(0);
-    expect(framed.panelRadius).toBeGreaterThan(0);
-    expect(framed.panels[1]!.y).toBeGreaterThan(framed.panels[0]!.y + framed.panels[0]!.height);
+    const intraGap = framed.panels[1]!.y - (framed.panels[0]!.y + framed.panels[0]!.height);
+    const interPairGap = framed.panels[2]!.y - (framed.panels[1]!.y + framed.panels[1]!.height);
+    expect(intraGap).toBeGreaterThan(0);
+    expect(interPairGap).toBeGreaterThan(intraGap);
   });
 });

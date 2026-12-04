@@ -4,7 +4,7 @@ import type {
   SampleCategoryFilter,
   SampleMatchConfig,
   SampleMatchPanelSpec,
-  SamplePanelCount,
+  SamplePairCount,
   SamplePosition,
 } from '../types/sampleMatch';
 
@@ -13,7 +13,7 @@ const RAW_SAMPLE_MODULES = import.meta.glob<string>(
   { eager: true, import: 'default' },
 );
 
-export const SAMPLE_PANEL_ASPECT = 16 / 9;
+export const SAMPLE_PANEL_ASPECT = 3 / 2;
 
 export const SAMPLE_CATEGORY_LABELS: Record<SampleCategoryFilter, string> = {
   all: 'All',
@@ -65,6 +65,26 @@ export const BUILTIN_SAMPLE_ASSETS: readonly SampleAssetItem[] = Object.entries(
   })
   .sort((a, b) => CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category] || a.filename.localeCompare(b.filename));
 
+export function buildDefaultPairSampleIds(samples: readonly SampleAssetItem[], count = 3): string[] {
+  if (samples.length === 0) return Array.from({ length: count }, () => '');
+  return Array.from({ length: count }, (_, idx) => samples[idx % samples.length]!.id);
+}
+
+export function resolveSampleForPair(
+  pairIndex: number,
+  config: Pick<SampleMatchConfig, 'sampleId' | 'pairSampleIds'>,
+  allSamples: readonly SampleAssetItem[],
+): SampleAssetItem | null {
+  if (allSamples.length === 0) return null;
+  const targetId = config.pairSampleIds[pairIndex] ?? config.sampleId;
+  return (
+    allSamples.find((item) => item.id === targetId) ??
+    allSamples[pairIndex % allSamples.length] ??
+    allSamples[0] ??
+    null
+  );
+}
+
 export function filterSamplesByCategory(
   samples: readonly SampleAssetItem[],
   filter: SampleCategoryFilter,
@@ -75,44 +95,43 @@ export function filterSamplesByCategory(
 
 export const DEFAULT_SAMPLE_MATCH_CONFIG: SampleMatchConfig = {
   sampleId: BUILTIN_SAMPLE_ASSETS[0]?.id ?? '',
+  pairSampleIds: buildDefaultPairSampleIds(BUILTIN_SAMPLE_ASSETS, 3),
   samplePosition: 'top',
   frameStyle: 'seamless',
-  panelCount: 2,
+  pairCount: 1,
   filterOnlyUser: true,
 };
 
-export function getUserSlotCountForSampleMatch(panelCount: SamplePanelCount): number {
-  return Math.max(1, panelCount - 1);
+export function getUserSlotCountForSampleMatch(pairCount: SamplePairCount): number {
+  return pairCount;
 }
 
 export function buildSampleMatchPanels(
-  panelCount: SamplePanelCount,
+  pairCount: SamplePairCount,
   samplePosition: SamplePosition,
 ): SampleMatchPanelSpec[] {
-  const userSlots = getUserSlotCountForSampleMatch(panelCount);
   const panels: SampleMatchPanelSpec[] = [];
-
-  if (samplePosition === 'top') {
-    panels.push({ panelIndex: 0, role: 'sample', userShotIndex: -1, label: 'SAMPLE' });
-    for (let u = 0; u < userSlots; u += 1) {
-      panels.push({
-        panelIndex: u + 1,
-        role: 'user',
-        userShotIndex: u,
-        label: userSlots === 1 ? 'YOU' : `YOU ${String(u + 1).padStart(2, '0')}`,
-      });
-    }
-    return panels;
-  }
-
-  for (let u = 0; u < userSlots; u += 1) {
-    panels.push({
-      panelIndex: u,
+  for (let pair = 0; pair < pairCount; pair += 1) {
+    const pairTag = String(pair + 1).padStart(2, '0');
+    const sampleSpec: SampleMatchPanelSpec = {
+      panelIndex: panels.length,
+      pairIndex: pair,
+      role: 'sample',
+      userShotIndex: -1,
+      label: pairCount === 1 ? 'SAMPLE' : `SAMPLE ${pairTag}`,
+    };
+    const userSpec: SampleMatchPanelSpec = {
+      panelIndex: panels.length + 1,
+      pairIndex: pair,
       role: 'user',
-      userShotIndex: u,
-      label: userSlots === 1 ? 'YOU' : `YOU ${String(u + 1).padStart(2, '0')}`,
-    });
+      userShotIndex: pair,
+      label: pairCount === 1 ? 'YOU' : `YOU ${pairTag}`,
+    };
+    if (samplePosition === 'top') {
+      panels.push(sampleSpec, userSpec);
+    } else {
+      panels.push({ ...userSpec, panelIndex: panels.length }, { ...sampleSpec, panelIndex: panels.length + 1 });
+    }
   }
-  panels.push({ panelIndex: userSlots, role: 'sample', userShotIndex: -1, label: 'SAMPLE' });
   return panels;
 }

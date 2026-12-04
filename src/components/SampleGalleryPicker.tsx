@@ -8,11 +8,15 @@ import type {
   SampleAssetItem,
   SampleCategory,
   SampleCategoryFilter,
+  SamplePairCount,
 } from '../types/sampleMatch';
 
 interface SampleGalleryPickerProps {
   samples: readonly SampleAssetItem[];
+  pairCount: SamplePairCount;
+  activePairIndex: number;
   selectedSampleId: string;
+  onSelectPairIndex: (idx: number) => void;
   onSelectSample: (id: string) => void;
   onUploadCustomSample: (file: File, category: SampleCategory) => void;
 }
@@ -21,7 +25,10 @@ const FILTER_TABS: readonly SampleCategoryFilter[] = ['all', 'solo', 'duo', 'gro
 
 export function SampleGalleryPicker({
   samples,
+  pairCount,
+  activePairIndex,
   selectedSampleId,
+  onSelectPairIndex,
   onSelectSample,
   onUploadCustomSample,
 }: SampleGalleryPickerProps) {
@@ -75,6 +82,33 @@ export function SampleGalleryPicker({
         />
       </div>
 
+      {pairCount > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Target sample pair">
+          <span className="text-[11px] font-semibold" style={{ color: 'var(--hb-muted)' }}>
+            Editing:
+          </span>
+          {Array.from({ length: pairCount }, (_, idx) => {
+            const active = idx === activePairIndex;
+            return (
+              <button
+                key={idx}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelectPairIndex(idx)}
+                className="font-mono-tabular h-7 rounded-lg border px-2.5 text-xs font-semibold transition-colors"
+                style={{
+                  backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
+                  borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
+                  color: active ? 'var(--hb-surface)' : 'var(--hb-ink)',
+                }}
+              >
+                Pair 0{idx + 1}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div
         role="tablist"
         aria-label="Sample category filter"
@@ -104,7 +138,7 @@ export function SampleGalleryPicker({
       </div>
 
       {visibleSamples.length > 0 ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+        <div className="grid max-h-[300px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-2">
           {visibleSamples.map((sample) => {
             const active = sample.id === selectedSampleId;
             return (
@@ -120,7 +154,7 @@ export function SampleGalleryPicker({
                   boxShadow: active ? '0 0 0 2px var(--hb-accent)' : undefined,
                 }}
               >
-                <div className="relative aspect-video w-full overflow-hidden bg-[#161514]">
+                <div className="relative aspect-[3/2] w-full overflow-hidden bg-[#161514]">
                   <img src={sample.url} alt={sample.label} className="h-full w-full object-cover" />
                   <span className="font-mono-tabular absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
                     {sample.isCustom ? 'Custom' : sample.category}

@@ -2,7 +2,7 @@ export type SamplePosition = 'top' | 'bottom';
 
 export type SampleFrameStyle = 'seamless' | 'framed';
 
-export type SamplePanelCount = 2 | 3 | 4;
+export type SamplePairCount = 1 | 2 | 3;
 
 export type SampleCategory = 'solo' | 'duo' | 'group';
 
@@ -19,14 +19,16 @@ export interface SampleAssetItem {
 
 export interface SampleMatchConfig {
   sampleId: string;
+  pairSampleIds: string[];
   samplePosition: SamplePosition;
   frameStyle: SampleFrameStyle;
-  panelCount: SamplePanelCount;
+  pairCount: SamplePairCount;
   filterOnlyUser: boolean;
 }
 
 export interface SampleMatchPanelSpec {
   panelIndex: number;
+  pairIndex: number;
   role: 'sample' | 'user';
   userShotIndex: number;
   label: string;
