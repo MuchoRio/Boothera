@@ -16,6 +16,7 @@ export function App() {
   const session = useBoothSession(camera.videoRef);
   const [hasEnteredBooth, setHasEnteredBooth] = useState(false);
   const [boothView, setBoothView] = useState<'dispenser' | 'camera'>('dispenser');
+  const [replaySignal, setReplaySignal] = useState(0);
   const prevCapturingRef = useRef<boolean>(session.isCapturing);
 
   const effectiveLayout = useMemo(
@@ -118,6 +119,7 @@ export function App() {
             onDownloadStrip={session.downloadStrip}
             onOpenCamera={openCameraView}
             onUploadFiles={(files) => session.uploadFiles(files)}
+            replaySignal={replaySignal}
           />
         </div>
 
@@ -214,6 +216,11 @@ export function App() {
         onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
         onClearSlot={session.clearSlot}
         onSwapCut={session.swapCut}
+        filledCount={session.filledCount}
+        onReplayDelivery={() => {
+          setBoothView('dispenser');
+          setReplaySignal((n) => n + 1);
+        }}
       />
     </div>
   );

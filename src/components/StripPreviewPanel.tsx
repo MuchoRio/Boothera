@@ -1,20 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Download, Printer, Trash2, Undo2, Upload } from 'lucide-react';
+import { Camera, Download, Trash2, Undo2, Upload } from 'lucide-react';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { renderPhotoStrip } from '../engine/canvasRenderer';
 import { computeStripGeometry } from '../engine/layoutMath';
 import { playPrintDeliver } from '../engine/shutterAudio';
 import { useCanvasDrag } from '../hooks/useCanvasDrag';
 import type {
-  CapturedShot,
-  EffectOptions,
-  FilterPreset,
-  FrameOverlayId,
-  FramePreset,
-  LayoutPreset,
-  PaperBackgroundConfig,
-  SplitMode,
-  StripSticker,
+  CapturedShot, EffectOptions, FilterPreset, FrameOverlayId, FramePreset,
+  LayoutPreset, PaperBackgroundConfig, SplitMode, StripSticker,
 } from '../types/booth';
 import { DispenserChute } from './DispenserChute';
 
@@ -39,6 +32,7 @@ interface StripPreviewPanelProps {
   isCapturing: boolean;
   isExporting: boolean;
   statusNotice: string | null;
+  replaySignal?: number;
   onSelectSticker: (id: string | null) => void;
   onMoveSticker: (id: string, xPct: number, yPct: number) => void;
   onChangeEffects: (next: EffectOptions) => void;
@@ -53,7 +47,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   const {
     shots, layout, splitMode, filter, frame, paperBackground, frameOverlay, cutPoseIds, bakePoseOverlay,
     effects, stickers, selectedStickerId, caption, showDateStamp, soundEnabled,
-    filledCount, canUndo, isCapturing, isExporting, statusNotice,
+    filledCount, canUndo, isCapturing, isExporting, statusNotice, replaySignal,
     onSelectSticker, onMoveSticker, onChangeEffects, onUndo, onResetSession, onDownloadStrip,
     onOpenCamera, onUploadFiles,
   } = props;
@@ -107,6 +101,15 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     prevFilledRef.current = filledCount;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filledCount, geometry.slots.length]);
+
+  const prevReplayRef = useRef(0);
+  useEffect(() => {
+    if (replaySignal && replaySignal > prevReplayRef.current && filledCount > 0) {
+      triggerDelivery();
+    }
+    prevReplayRef.current = replaySignal ?? 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replaySignal]);
 
   useEffect(() => {
     return () => {
@@ -162,7 +165,6 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
 
         <div className="flex items-center gap-1.5">
           {[
-            { disabled: filledCount === 0 || isCapturing, onClick: triggerDelivery, label: 'Replay print delivery animation', title: 'Replay delivery', icon: Printer },
             { disabled: !canUndo || isCapturing, onClick: onUndo, label: 'Undo last frame change', title: 'Undo', icon: Undo2 },
             { disabled: filledCount === 0 || isCapturing, onClick: onResetSession, label: 'Reset session photos', title: 'Reset', icon: Trash2 },
           ].map(({ disabled, onClick, label, title, icon: Icon }) => (

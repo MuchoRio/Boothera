@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Calendar, Type } from 'lucide-react';
+import { Calendar, Printer, Type } from 'lucide-react';
 import { LAYOUT_PRESETS, MAX_CAPTION_LENGTH } from '../config/presets';
 import { CAPTION_EMOJI_CHIPS } from '../config/stickers';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
@@ -52,6 +52,8 @@ export interface StudioControlsProps {
   onReplaceSlotFile: (slotIndex: number, files: FileList) => void;
   onClearSlot: (slotIndex: number) => void;
   onSwapCut: (cutIndex: number) => void;
+  filledCount: number;
+  onReplayDelivery: () => void;
 }
 
 export function StudioControls(props: StudioControlsProps) {
@@ -61,7 +63,7 @@ export function StudioControls(props: StudioControlsProps) {
     stickers, selectedStickerId, onAddSticker, onUpdateSticker, onRemoveSticker, onClearStickers,
     caption, onChangeCaption, showDateStamp, onToggleDateStamp,
     cuts, slots, shots, isCameraReady, isCapturing, activeSlotIndex,
-    onRetakeSlot, onReplaceSlotFile, onClearSlot, onSwapCut,
+    onRetakeSlot, onReplaceSlotFile, onClearSlot, onSwapCut, filledCount, onReplayDelivery,
   } = props;
 
   const replaceInputRef = useRef<HTMLInputElement | null>(null);
@@ -230,17 +232,24 @@ export function StudioControls(props: StudioControlsProps) {
           </div>
 
           <button
-            type="button"
-            aria-pressed={showDateStamp}
-            onClick={onToggleDateStamp}
+            type="button" aria-pressed={showDateStamp} onClick={onToggleDateStamp}
             className="flex h-11 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold"
             style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
           >
             <span className="inline-flex items-center gap-2 whitespace-nowrap shrink-0">
-              <Calendar className="h-4 w-4" />
-              <span>Print Date Stamp (YYYY.MM.DD)</span>
+              <Calendar className="h-4 w-4" /><span>Print Date Stamp (YYYY.MM.DD)</span>
             </span>
             <span className="font-mono-tabular whitespace-nowrap shrink-0">{showDateStamp ? 'ON' : 'OFF'}</span>
+          </button>
+          <button
+            type="button" disabled={filledCount === 0 || isCapturing} onClick={onReplayDelivery}
+            className="flex h-11 w-full items-center justify-between rounded-xl border px-3 text-xs font-semibold disabled:opacity-45"
+            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+          >
+            <span className="inline-flex items-center gap-2 whitespace-nowrap shrink-0">
+              <Printer className="h-4 w-4" /><span>Replay Print Delivery</span>
+            </span>
+            <span className="font-mono-tabular text-[11px] whitespace-nowrap shrink-0" style={{ color: 'var(--hb-muted)' }}>Eject</span>
           </button>
         </div>
       )}
