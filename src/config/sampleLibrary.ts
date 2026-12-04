@@ -1,3 +1,4 @@
+import type { CapturedShot } from '../types/booth';
 import type {
   SampleAssetItem,
   SampleCategory,
@@ -130,6 +131,44 @@ export const DEFAULT_SAMPLE_MATCH_CONFIG: SampleMatchConfig = {
 
 export function getUserSlotCountForSampleMatch(pairCount: SamplePairCount): number {
   return pairCount;
+}
+
+export function selectSampleCaptureTargets(
+  userShots: ReadonlyArray<CapturedShot | null>,
+  selectedUserSlot: number | null,
+  userSlotCount: number,
+): { targets: number[]; resetBeforeCapture: boolean } {
+  if (userSlotCount <= 0) {
+    return { targets: [], resetBeforeCapture: false };
+  }
+  if (selectedUserSlot !== null && selectedUserSlot >= 0 && selectedUserSlot < userSlotCount) {
+    return { targets: [selectedUserSlot], resetBeforeCapture: false };
+  }
+  const empties: number[] = [];
+  for (let idx = 0; idx < userSlotCount; idx += 1) {
+    if ((userShots[idx] ?? null) === null) {
+      empties.push(idx);
+    }
+  }
+  if (empties.length > 0) {
+    return { targets: empties, resetBeforeCapture: false };
+  }
+  return {
+    targets: Array.from({ length: userSlotCount }, (_, idx) => idx),
+    resetBeforeCapture: true,
+  };
+}
+
+export function createCustomSampleAsset(
+  file: Pick<File, 'name'>,
+  dataUrl: string,
+  category: SampleCategory = 'solo',
+): SampleAssetItem {
+  const id = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? `custom-${crypto.randomUUID()}`
+    : `custom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const rawLabel = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Custom Sample';
+  return { id, filename: file.name, label: rawLabel.slice(0, 24), category, url: dataUrl, isCustom: true };
 }
 
 export function buildSampleMatchPanels(

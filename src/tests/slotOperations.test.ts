@@ -4,6 +4,7 @@ import {
   mergeUploadedShots,
   resizeSlots,
   resolveCaptureTargets,
+  resolveUploadTargetIndices,
   swapCutHalves,
 } from '../engine/slotOperations';
 import type { CapturedShot } from '../types/booth';
@@ -66,5 +67,23 @@ describe('slotOperations', () => {
 
     const replaced = mergeUploadedShots(rightFilled, [makeShot('fix')], 'half', 'all', 0);
     expect(replaced.map((s) => s?.id ?? null)).toEqual(['fix', 'r1', 'u2', null]);
+  });
+
+  it('resolves upload target indices matching mergeUploadedShots empty-first and wrap order', () => {
+    const partial = [makeShot('s0'), null, makeShot('s2')];
+    expect(resolveUploadTargetIndices(partial, 2)).toEqual([1, 0]);
+    expect(resolveUploadTargetIndices(partial, 5)).toEqual([1, 0, 2]);
+    expect(resolveUploadTargetIndices(partial, 1, 2)).toEqual([2]);
+    expect(resolveUploadTargetIndices(partial, 1, 99)).toEqual([]);
+    expect(resolveUploadTargetIndices(partial, 0)).toEqual([]);
+
+    const decoded = [makeShot('u1'), makeShot('u2')];
+    const merged = mergeUploadedShots(partial, decoded, 'full', 'all');
+    const indices = resolveUploadTargetIndices(partial, decoded.length);
+    const applied = [...partial];
+    indices.forEach((dest, i) => {
+      applied[dest] = decoded[i] ?? null;
+    });
+    expect(applied.map((s) => s?.id ?? null)).toEqual(merged.map((s) => s?.id ?? null));
   });
 });

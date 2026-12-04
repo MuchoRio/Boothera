@@ -52,6 +52,32 @@ export function resolveCaptureTargets(
   return { targets: candidates, replaceAllSelected: true };
 }
 
+export function resolveUploadTargetIndices(
+  prev: ReadonlyArray<CapturedShot | null>,
+  fileCount: number,
+  targetSlotIndex?: number,
+): number[] {
+  if (fileCount <= 0 || prev.length === 0) {
+    return [];
+  }
+  if (typeof targetSlotIndex === 'number') {
+    return targetSlotIndex >= 0 && targetSlotIndex < prev.length ? [targetSlotIndex] : [];
+  }
+  const maxTargets = Math.min(fileCount, prev.length);
+  const destinations: number[] = [];
+  for (let idx = 0; idx < prev.length && destinations.length < maxTargets; idx += 1) {
+    if (prev[idx] === null) {
+      destinations.push(idx);
+    }
+  }
+  for (let idx = 0; idx < prev.length && destinations.length < maxTargets; idx += 1) {
+    if (!destinations.includes(idx)) {
+      destinations.push(idx);
+    }
+  }
+  return destinations;
+}
+
 export function mergeUploadedShots(
   prev: ReadonlyArray<CapturedShot | null>,
   decoded: ReadonlyArray<CapturedShot>,

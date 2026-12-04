@@ -60,6 +60,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
 
   useEffect(() => {
     if (isCameraOpen || !canvasRef.current) return;
+    let stale = false;
     renderSampleMatchCanvas(canvasRef.current, {
       config,
       pairSampleUrls: pairSamples.map((s) => s?.url ?? null),
@@ -74,7 +75,11 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       caption,
       showDateStamp,
       scale: 1,
+      shouldAbort: () => stale,
     }).catch(() => undefined);
+    return () => {
+      stale = true;
+    };
   }, [
     caption, config, effects.grainLevel, effects.ledDateStamp, effects.vignette,
     filter, frame, isCameraOpen, pairAspects, pairSamples, paperBackground, showDateStamp, userShots,

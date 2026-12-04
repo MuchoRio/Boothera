@@ -5,13 +5,16 @@ import {
   DEFAULT_SAMPLE_MATCH_CONFIG,
   SAMPLE_PANEL_ASPECT,
   clampSamplePanelAspect,
+  createCustomSampleAsset,
   getUserSlotCountForSampleMatch,
   resolveSampleForPair,
+  selectSampleCaptureTargets,
 } from '../config/sampleLibrary';
-import { captureVideoFrame, loadImageFileAsShot } from '../engine/captureFrame';
+import { assertImageUpload, captureVideoFrame, loadImageFileAsShot } from '../engine/captureFrame';
+import { createRunGuard } from '../engine/runGuard';
 import { exportSampleMatchPng } from '../engine/sampleMatchRenderer';
 import { playCountdownTick, playShutterClick } from '../engine/shutterAudio';
-import { createEmptySlots, resizeSlots, triggerBlobDownload } from '../engine/slotOperations';
+import { createEmptySlots, resizeSlots, resolveUploadTargetIndices, triggerBlobDownload } from '../engine/slotOperations';
 import type {
   CapturedShot, EffectOptions, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds,
 } from '../types/booth';
@@ -54,14 +57,14 @@ export function useSampleMatch(
   const [isExporting, setIsExporting] = useState(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
-  const cancelRef = useRef(false);
+  const runGuardRef = useRef(createRunGuard());
   const mountedRef = useRef(true);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      cancelRef.current = true;
+      runGuardRef.current.cancel();
     };
   }, []);
 
@@ -94,10 +97,7 @@ export function useSampleMatch(
   const safePairIndex = Math.min(activePairIndex, config.pairCount - 1);
   const userSlotCount = getUserSlotCountForSampleMatch(config.pairCount);
   const filledCount = useMemo(() => userShots.filter(Boolean).length, [userShots]);
-  const nextEmptySlot = useMemo(() => {
-    const emptyIdx = userShots.findIndex((s) => s === null);
-    return emptyIdx >= 0 ? emptyIdx : 0;
-  }, [userShots]);
+  const nextEmptySlot = useMemo(() => Math.max(0, userShots.findIndex((s) => s === null)), [userShots]);
   const focusUserSlot = Math.min(Math.max(0, userSlotCount - 1), activeCaptureSlot ?? selectedUserSlot ?? nextEmptySlot);
 
   const setSampleId = useCallback((sampleId: string, pairIdx?: number) => {
@@ -122,18 +122,25 @@ export function useSampleMatch(
   }, []);
 
   const uploadCustomSample = useCallback((file: File, category: SampleCategory = 'solo', pairIdx?: number) => {
+    try {
+      assertImageUpload(file);
+    } catch (err) {
+      setStatusNotice(err instanceof Error ? err.message : 'Could not load sample image.');
+      return;
+    }
     const targetPair = pairIdx ?? safePairIndex;
     const reader = new FileReader();
+    reader.onerror = () => {
+      if (mountedRef.current) setStatusNotice('Could not read selected sample file.');
+    };
     reader.onload = () => {
-      if (typeof reader.result !== 'string' || !reader.result.startsWith('data:')) return;
-      const id = `custom-${Date.now()}`;
-      const label = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Custom Sample';
-      const item: SampleAssetItem = { id, filename: file.name, label: label.slice(0, 24), category, url: reader.result, isCustom: true };
+      if (!mountedRef.current || typeof reader.result !== 'string' || !reader.result.startsWith('data:')) return;
+      const item = createCustomSampleAsset(file, reader.result, category);
       setCustomSamples((prev) => [item, ...prev]);
       setConfig((prev) => {
         const nextPairIds = [...prev.pairSampleIds];
-        nextPairIds[targetPair] = id;
-        return { ...prev, sampleId: targetPair === 0 ? id : prev.sampleId, pairSampleIds: nextPairIds };
+        nextPairIds[targetPair] = item.id;
+        return { ...prev, sampleId: targetPair === 0 ? item.id : prev.sampleId, pairSampleIds: nextPairIds };
       });
       setStatusNotice(`Loaded sample "${item.label}" for Pair 0${targetPair + 1}`);
     };
@@ -141,13 +148,13 @@ export function useSampleMatch(
   }, [safePairIndex]);
 
   const cancelCapture = useCallback(() => {
-    cancelRef.current = true;
+    runGuardRef.current.cancel();
     setIsCapturing(false);
     setActiveCountdown(null);
     setActiveCaptureSlot(null);
   }, []);
 
-  const runCountdownAndCapture = useCallback(async (slotIdx: number): Promise<boolean> => {
+  const runCountdownAndCapture = useCallback(async (slotIdx: number, runId: number): Promise<boolean> => {
     const video = videoRef.current;
     if (!video || video.readyState < 2) {
       setStatusNotice('Camera feed is not ready. Allow camera or upload a photo.');
@@ -155,12 +162,12 @@ export function useSampleMatch(
     }
     setActiveCaptureSlot(slotIdx);
     for (let sec: number = settings.timerSeconds; sec >= 1; sec -= 1) {
-      if (cancelRef.current || !mountedRef.current) return false;
+      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
       setActiveCountdown(sec);
       if (settings.soundEnabled) playCountdownTick(sec === 1);
       await waitStep(1000);
     }
-    if (cancelRef.current || !mountedRef.current) return false;
+    if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
 
     setActiveCountdown(null);
     if (settings.soundEnabled) playShutterClick();
@@ -170,6 +177,7 @@ export function useSampleMatch(
     try {
       const targetAspect = pairAspects[slotIdx] ?? SAMPLE_PANEL_ASPECT;
       const shot = captureVideoFrame(video, settings.mirror, targetAspect, settings.cameraZoom, settings.cameraBrightness);
+      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
       setUserShots((prev) => {
         const next = [...prev];
         next[slotIdx] = shot;
@@ -184,29 +192,29 @@ export function useSampleMatch(
 
   const startCapture = useCallback(async () => {
     if (isCapturing) return;
-    cancelRef.current = false;
+    const runId = runGuardRef.current.begin();
     setStatusNotice(null);
     setIsCapturing(true);
 
-    let targets: number[];
-    if (selectedUserSlot !== null && selectedUserSlot < userSlotCount) {
-      targets = [selectedUserSlot];
+    const { targets, resetBeforeCapture } = selectSampleCaptureTargets(userShots, selectedUserSlot, userSlotCount);
+    if (selectedUserSlot !== null && selectedUserSlot >= 0 && selectedUserSlot < userSlotCount) {
       setSelectedUserSlot(null);
-    } else {
-      const empties = userShots.map((s, idx) => (s === null ? idx : -1)).filter((idx) => idx >= 0);
-      targets = empties.length > 0 ? empties : Array.from({ length: userSlotCount }, (_, i) => i);
-      if (empties.length === 0) setUserShots(createEmptySlots(userSlotCount));
+    } else if (resetBeforeCapture) {
+      setUserShots(createEmptySlots(userSlotCount));
     }
 
     let completed = true;
     for (const idx of targets) {
-      if (cancelRef.current || !mountedRef.current) { completed = false; break; }
-      const ok = await runCountdownAndCapture(idx);
+      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) { completed = false; break; }
+      const ok = await runCountdownAndCapture(idx, runId);
       if (!ok) { completed = false; break; }
-      if (targets.length > 1) await waitStep(320);
+      if (targets.length > 1) {
+        await waitStep(320);
+        if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) { completed = false; break; }
+      }
     }
 
-    if (mountedRef.current) {
+    if (mountedRef.current && runGuardRef.current.isCurrent(runId)) {
       setIsCapturing(false);
       setActiveCountdown(null);
       setActiveCaptureSlot(null);
@@ -217,32 +225,34 @@ export function useSampleMatch(
   const uploadUserPhotos = useCallback(async (files: FileList | File[], targetIdx?: number) => {
     const list = Array.from(files);
     if (list.length === 0) return;
+    const destinations = resolveUploadTargetIndices(userShots, list.length, targetIdx);
+    if (destinations.length === 0) return;
     setStatusNotice(null);
     try {
-      const targetAspect = pairAspects[targetIdx ?? nextEmptySlot] ?? SAMPLE_PANEL_ASPECT;
-      const decoded: CapturedShot[] = [];
-      for (const file of list.slice(0, userSlotCount)) {
-        decoded.push(await loadImageFileAsShot(file, targetAspect));
+      const decodedPairs: Array<{ destIdx: number; shot: CapturedShot }> = [];
+      for (let i = 0; i < destinations.length; i += 1) {
+        const destIdx = destinations[i]!;
+        const file = list[i];
+        if (!file) continue;
+        const targetAspect = pairAspects[destIdx] ?? SAMPLE_PANEL_ASPECT;
+        decodedPairs.push({ destIdx, shot: await loadImageFileAsShot(file, targetAspect) });
       }
+      if (!mountedRef.current) return;
       setUserShots((prev) => {
         const next = [...prev];
-        if (typeof targetIdx === 'number' && decoded[0] && targetIdx < next.length) {
-          next[targetIdx] = decoded[0];
-          return next;
-        }
-        let cursor = 0;
-        for (let i = 0; i < next.length && cursor < decoded.length; i += 1) {
-          if (next[i] === null) { next[i] = decoded[cursor] ?? null; cursor += 1; }
-        }
-        for (let i = 0; i < next.length && cursor < decoded.length; i += 1) {
-          next[i] = decoded[cursor] ?? next[i] ?? null; cursor += 1;
+        for (const { destIdx, shot } of decodedPairs) {
+          if (destIdx >= 0 && destIdx < next.length) {
+            next[destIdx] = shot;
+          }
         }
         return next;
       });
     } catch (err) {
-      setStatusNotice(err instanceof Error ? err.message : 'Could not import selected photo.');
+      if (mountedRef.current) {
+        setStatusNotice(err instanceof Error ? err.message : 'Could not import selected photo.');
+      }
     }
-  }, [nextEmptySlot, pairAspects, userSlotCount]);
+  }, [pairAspects, userShots]);
 
   const clearUserShots = useCallback(() => {
     cancelCapture();
@@ -256,18 +266,10 @@ export function useSampleMatch(
     setStatusNotice(null);
     try {
       const { blob, filename } = await exportSampleMatchPng({
-        config,
-        pairSampleUrls: pairSamples.map((s) => s?.url ?? null),
-        pairAspects,
-        userShots,
-        filter: settings.filter,
-        frame: settings.frame,
-        paperBackground: settings.paperBackground,
-        grainLevel: settings.effects.grainLevel,
-        vignette: settings.effects.vignette,
-        ledDateStamp: settings.effects.ledDateStamp,
-        caption: settings.caption,
-        showDateStamp: settings.showDateStamp,
+        config, pairSampleUrls: pairSamples.map((s) => s?.url ?? null), pairAspects, userShots,
+        filter: settings.filter, frame: settings.frame, paperBackground: settings.paperBackground,
+        grainLevel: settings.effects.grainLevel, vignette: settings.effects.vignette,
+        ledDateStamp: settings.effects.ledDateStamp, caption: settings.caption, showDateStamp: settings.showDateStamp,
       });
       triggerBlobDownload(blob, filename);
       setStatusNotice(`Saved ${filename}`);

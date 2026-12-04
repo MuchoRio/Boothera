@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createRunGuard } from '../engine/runGuard';
 import type { CameraStatus } from '../types/booth';
 
 export interface CameraDeviceOption {
@@ -18,6 +19,8 @@ function stopMediaStream(stream: MediaStream | null): void {
 export function useCameraStream() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const mountedRef = useRef(true);
+  const streamGuardRef = useRef(createRunGuard());
 
   const [status, setStatus] = useState<CameraStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -63,6 +66,7 @@ export function useCameraStream() {
         return;
       }
 
+      const reqId = streamGuardRef.current.begin();
       setStatus('requesting');
       setErrorMessage(null);
       stopMediaStream(streamRef.current);
@@ -78,6 +82,10 @@ export function useCameraStream() {
           video: videoConstraint,
           audio: false,
         });
+        if (!mountedRef.current || !streamGuardRef.current.isCurrent(reqId)) {
+          stopMediaStream(stream);
+          return;
+        }
         streamRef.current = stream;
         attachStream(stream);
         setStatus('ready');
@@ -89,6 +97,9 @@ export function useCameraStream() {
         }
         await refreshDevices();
       } catch (err) {
+        if (!mountedRef.current || !streamGuardRef.current.isCurrent(reqId)) {
+          return;
+        }
         const name = err instanceof DOMException ? err.name : '';
         if (name === 'NotAllowedError' || name === 'SecurityError') {
           setStatus('denied');
@@ -106,6 +117,7 @@ export function useCameraStream() {
   );
 
   const stopCamera = useCallback(() => {
+    streamGuardRef.current.cancel();
     stopMediaStream(streamRef.current);
     streamRef.current = null;
     attachStream(null);
@@ -113,7 +125,10 @@ export function useCameraStream() {
   }, [attachStream]);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
+      streamGuardRef.current.cancel();
       stopMediaStream(streamRef.current);
       streamRef.current = null;
     };

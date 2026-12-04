@@ -4,6 +4,14 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.10.1] - 2026-12-05
+
+### Fixed
+- **Capture Race Guard (`runGuard`)**: Replaced mutable cancel boolean flags in `useSampleMatch`, `useBoothSession`, and `useCameraStream` with a monotonic generation guard so rapid cancel-and-restart sequences (such as double-tapping Space mid-countdown) cannot run overlapping countdowns or clobber restarted capture state, and late `getUserMedia` resolves after unmount stop their tracks immediately.
+- **Camera Stream Release**: Stopped active webcam tracks automatically whenever the live camera closes or the user returns to the welcome cover (`App.tsx`).
+- **Upload Validation & Per-Pair Aspect Preservation**: Shared `assertImageUpload` validation (`image/*` and 15 MB limit) across user photo uploads, custom sample uploads (with collision-free UUIDs and `onerror` notices), and frame/pose reference uploads; resolved multi-file upload destinations first so every uploaded photo in a multi-pair Sample Match session crops to its own destination pair aspect ratio.
+- **Stale Preview Guard, Storage Safety & Space Focus A11y**: Added a stale-render abort check in `SampleMatchStage` + `renderSampleMatchCanvas`, wrapped `useTheme` `localStorage.getItem` reads in `try/catch`, and prevented global Space shutter shortcuts from hijacking focused buttons, links, or editable elements.
+
 ## [1.10.0] - 2026-12-04
 
 ### Changed

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { assertImageUpload } from '../engine/captureFrame';
 import { sanitizeFrameOverlayForMode } from '../config/frameOverlays';
 import { DEFAULT_PAPER_BACKGROUND, resolveEffectiveFrame } from '../config/paperPatterns';
 import {
@@ -73,7 +74,13 @@ export interface FrameCustomizationState {
 }
 
 function readFileAsDataUrl(file: File, onLoad: (url: string) => void): void {
+  try {
+    assertImageUpload(file);
+  } catch {
+    return;
+  }
   const reader = new FileReader();
+  reader.onerror = () => undefined;
   reader.onload = () => {
     if (typeof reader.result === 'string' && reader.result.startsWith('data:')) {
       onLoad(reader.result);

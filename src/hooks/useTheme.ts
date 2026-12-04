@@ -22,16 +22,24 @@ function resolveInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') {
     return 'light';
   }
-  const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-  return stored === 'light' || stored === 'dark' ? stored : 'light';
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return stored === 'light' || stored === 'dark' ? stored : 'light';
+  } catch {
+    return 'light';
+  }
 }
 
 function resolveInitialPalette(): StudioPaletteId {
   if (typeof window === 'undefined') {
     return 'forest';
   }
-  const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
-  return STUDIO_PALETTES.some((p) => p.id === stored) ? (stored as StudioPaletteId) : 'forest';
+  try {
+    const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
+    return STUDIO_PALETTES.some((p) => p.id === stored) ? (stored as StudioPaletteId) : 'forest';
+  } catch {
+    return 'forest';
+  }
 }
 
 export function useTheme() {

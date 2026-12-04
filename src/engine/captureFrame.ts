@@ -2,8 +2,17 @@ import { clampCameraBrightness } from '../config/cameraOptics';
 import type { CapturedShot } from '../types/booth';
 import { computeZoomedCoverCropRect } from './layoutMath';
 
-const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const CAPTURE_TARGET_WIDTH = 1200;
+
+export function assertImageUpload(file: Pick<File, 'name' | 'type' | 'size'>): void {
+  if (!file.type.startsWith('image/')) {
+    throw new Error(`Unsupported file type: ${file.name}`);
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error(`Image exceeds 15 MB limit: ${file.name}`);
+  }
+}
 
 function createShotId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -91,12 +100,7 @@ export async function loadImageFileAsShot(
   file: File,
   targetAspect: number,
 ): Promise<CapturedShot> {
-  if (!file.type.startsWith('image/')) {
-    throw new Error(`Unsupported file type: ${file.name}`);
-  }
-  if (file.size > MAX_UPLOAD_BYTES) {
-    throw new Error(`Image exceeds 15 MB limit: ${file.name}`);
-  }
+  assertImageUpload(file);
 
   const objectUrl = URL.createObjectURL(file);
   try {

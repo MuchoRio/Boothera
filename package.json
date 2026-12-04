@@ -1,6 +1,6 @@
 {
   "name": "half-booth",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "private": true,
   "description": "Browser-only Korean self-photo studio photobooth with live WebRTC countdown, multi-cut strips, film filters, and 2x PNG export.",
   "type": "module",

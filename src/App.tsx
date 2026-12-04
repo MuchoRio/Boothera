@@ -32,6 +32,8 @@ export function App() {
   const [activeSheet, setActiveSheet] = useState<DockSheetId | 'strip-edit' | null>(null);
   const [replaySignal, setReplaySignal] = useState(0);
   const prevCapturingRef = useRef<boolean>(session.isCapturing);
+  const isLiveCameraOpen = sampleMatch.enabled ? sampleMatch.isCameraOpen : isCameraOpen;
+  const prevLiveCameraOpenRef = useRef<boolean>(false);
 
   const effectiveLayout = useMemo(
     () => resolveEffectiveLayout(session.layout, session.effects.printWindow, session.splitMode, session.frameConfig.paperBackground, session.frameConfig.frameId),
@@ -77,11 +79,24 @@ export function App() {
   }, [selectedSlotIndex, session]);
 
   useEffect(() => {
-    const liveOpen = sampleMatch.enabled ? sampleMatch.isCameraOpen : isCameraOpen;
-    if (!liveOpen) return;
+    if (prevLiveCameraOpenRef.current && !isLiveCameraOpen) {
+      camera.stopCamera();
+    }
+    prevLiveCameraOpenRef.current = isLiveCameraOpen;
+  }, [camera.stopCamera, isLiveCameraOpen]);
+
+  useEffect(() => {
+    if (!isLiveCameraOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (document.activeElement as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      const tag = activeEl?.tagName;
+      if (
+        tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' ||
+        activeEl?.isContentEditable || activeEl?.getAttribute('role') === 'button' ||
+        activeEl?.closest('button, a, [role="button"]')
+      ) {
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         if (sampleMatch.enabled) {
@@ -95,7 +110,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [camera.status, handleStartCapture, isCameraOpen, sampleMatch, session]);
+  }, [camera.status, handleStartCapture, isLiveCameraOpen, sampleMatch, session]);
 
   if (!hasEnteredBooth) {
     return (
@@ -139,7 +154,14 @@ export function App() {
           setActiveSheet(null);
           sampleMatch.setEnabled(true);
         }}
-        onReturnToCover={() => setHasEnteredBooth(false)}
+        onReturnToCover={() => {
+          sampleMatch.cancelCapture();
+          session.cancelCapture();
+          sampleMatch.setIsCameraOpen(false);
+          setIsCameraOpen(false);
+          camera.stopCamera();
+          setHasEnteredBooth(false);
+        }}
       />
 
       {sampleMatch.enabled ? (

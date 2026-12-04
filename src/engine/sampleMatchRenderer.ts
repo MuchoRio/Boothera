@@ -43,6 +43,7 @@ export interface SampleMatchRenderOptions {
   showDateStamp: boolean;
   scale?: number;
   date?: Date;
+  shouldAbort?: () => boolean;
 }
 
 const sampleImageCache = new Map<string, HTMLImageElement>();
@@ -138,6 +139,7 @@ export async function renderSampleMatchCanvas(
       ? loadCachedSampleImage(options.paperBackground.imageDataUrl).catch(() => null)
       : Promise.resolve(null),
   ]);
+  if (options.shouldAbort?.()) return;
 
   const resolvedAspects = Array.from({ length: options.config.pairCount }, (_, idx) => {
     const img = sampleImgs[idx];

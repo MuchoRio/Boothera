@@ -11,6 +11,7 @@ import {
 } from '../config/presets';
 import { captureVideoFrame, loadImageFileAsShot } from '../engine/captureFrame';
 import { exportStripPng } from '../engine/canvasRenderer';
+import { createRunGuard } from '../engine/runGuard';
 import { getSlotAspect, getTotalSlotCount } from '../engine/layoutMath';
 import { DEFAULT_MOOD_LIGHT } from '../engine/moodLightRenderer';
 import { DEFAULT_PRINT_WINDOW } from '../engine/printWindowRenderer';
@@ -79,7 +80,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
-  const cancelFlagRef = useRef<boolean>(false);
+  const runGuardRef = useRef(createRunGuard());
   const mountedRef = useRef<boolean>(true);
   const layoutIdRef = useRef<LayoutId>(layoutId);
   const splitModeRef = useRef<SplitMode>(splitMode);
@@ -95,7 +96,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      cancelFlagRef.current = true;
+      runGuardRef.current.cancel();
     };
   }, []);
 
@@ -107,7 +108,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
 
   const applyModeState = useCallback(
     (nextLayoutId: LayoutId, nextSplitMode: SplitMode) => {
-      cancelFlagRef.current = true;
+      runGuardRef.current.cancel();
       const modeChanged = splitModeRef.current !== nextSplitMode;
       layoutIdRef.current = nextLayoutId;
       splitModeRef.current = nextSplitMode;
@@ -133,14 +134,14 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
   );
 
   const cancelCapture = useCallback(() => {
-    cancelFlagRef.current = true;
+    runGuardRef.current.cancel();
     setIsCapturing(false);
     setActiveCountdown(null);
     setActiveSlotIndex(null);
   }, []);
 
   const runCountdownAndCapture = useCallback(
-    async (slotIndex: number): Promise<boolean> => {
+    async (slotIndex: number, runId: number): Promise<boolean> => {
       const video = videoRef.current;
       if (!video || video.readyState < 2) {
         setStatusNotice('Camera feed is not ready. Enable camera or upload photos.');
@@ -149,12 +150,12 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
 
       setActiveSlotIndex(slotIndex);
       for (let sec: number = timerSeconds; sec >= 1; sec -= 1) {
-        if (cancelFlagRef.current || !mountedRef.current) return false;
+        if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
         setActiveCountdown(sec);
         if (soundEnabled) playCountdownTick(sec === 1);
         await waitStep(1000);
       }
-      if (cancelFlagRef.current || !mountedRef.current) return false;
+      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
 
       setActiveCountdown(null);
       if (soundEnabled) playShutterClick();
@@ -165,6 +166,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
 
       try {
         const shot = captureVideoFrame(video, mirror, slotAspect, cameraZoom, cameraBrightness);
+        if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
         slotState.updateShotsWithHistory((prev) => {
           const next = [...prev];
           next[slotIndex] = shot;
@@ -181,7 +183,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
 
   const startAutoSession = useCallback(async () => {
     if (isCapturing) return;
-    cancelFlagRef.current = false;
+    const runId = runGuardRef.current.begin();
     setStatusNotice(null);
     setIsCapturing(true);
 
@@ -192,13 +194,13 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
     }
 
     for (const idx of targets) {
-      if (cancelFlagRef.current || !mountedRef.current) break;
-      const ok = await runCountdownAndCapture(idx);
+      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) break;
+      const ok = await runCountdownAndCapture(idx, runId);
       if (!ok) break;
       await waitStep(360);
     }
 
-    if (mountedRef.current) {
+    if (mountedRef.current && runGuardRef.current.isCurrent(runId)) {
       setIsCapturing(false);
       setActiveCountdown(null);
       setActiveSlotIndex(null);
@@ -208,11 +210,11 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
   const retakeSlot = useCallback(
     async (slotIndex: number) => {
       if (isCapturing || slotIndex < 0 || slotIndex >= totalSlots) return;
-      cancelFlagRef.current = false;
+      const runId = runGuardRef.current.begin();
       setStatusNotice(null);
       setIsCapturing(true);
-      await runCountdownAndCapture(slotIndex);
-      if (mountedRef.current) {
+      await runCountdownAndCapture(slotIndex, runId);
+      if (mountedRef.current && runGuardRef.current.isCurrent(runId)) {
         setIsCapturing(false);
         setActiveCountdown(null);
         setActiveSlotIndex(null);

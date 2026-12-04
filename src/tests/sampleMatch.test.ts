@@ -15,6 +15,7 @@ import {
   getUserSlotCountForSampleMatch,
   resolveLiveSampleLayout,
   resolveSampleForPair,
+  selectSampleCaptureTargets,
 } from '../config/sampleLibrary';
 import { computeSampleMatchGeometry } from '../engine/sampleMatchRenderer';
 
@@ -130,5 +131,26 @@ describe('sampleMatch', () => {
 
   it('defaults to focused Sample Match mode with Solo Frame and Split L | R hidden via feature flag', () => {
     expect(FEATURE_FLAGS.showClassicStripModes).toBe(false);
+  });
+
+  it('selects targeted, empty-first, or full-reset sample capture targets accurately', () => {
+    const dummyShot = { id: 'x', dataUrl: 'data:image/png;base64,x', source: 'camera' as const, capturedAt: 1 };
+
+    expect(selectSampleCaptureTargets([null, dummyShot, null], 1, 3)).toEqual({
+      targets: [1],
+      resetBeforeCapture: false,
+    });
+    expect(selectSampleCaptureTargets([dummyShot, null, null], null, 3)).toEqual({
+      targets: [1, 2],
+      resetBeforeCapture: false,
+    });
+    expect(selectSampleCaptureTargets([null, null], null, 2)).toEqual({
+      targets: [0, 1],
+      resetBeforeCapture: false,
+    });
+    expect(selectSampleCaptureTargets([dummyShot, dummyShot], null, 2)).toEqual({
+      targets: [0, 1],
+      resetBeforeCapture: true,
+    });
   });
 });
