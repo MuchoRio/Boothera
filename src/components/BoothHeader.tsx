@@ -11,6 +11,8 @@ interface BoothHeaderProps {
   onToggleSound: () => void;
   splitMode: SplitMode;
   onChangeSplitMode: (mode: SplitMode) => void;
+  isSampleMatch?: boolean;
+  onSelectSampleMatch?: () => void;
   onReturnToCover?: () => void;
 }
 
@@ -23,6 +25,8 @@ export function BoothHeader({
   onToggleSound,
   splitMode,
   onChangeSplitMode,
+  isSampleMatch = false,
+  onSelectSampleMatch,
   onReturnToCover,
 }: BoothHeaderProps) {
   return (
@@ -56,28 +60,42 @@ export function BoothHeader({
         >
           <button
             type="button"
-            aria-pressed={splitMode === 'full'}
+            aria-pressed={!isSampleMatch && splitMode === 'full'}
             onClick={() => onChangeSplitMode('full')}
-            className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors sm:flex-none"
+            className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3"
             style={{
-              backgroundColor: splitMode === 'full' ? 'var(--hb-accent)' : 'transparent',
-              color: splitMode === 'full' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+              backgroundColor: !isSampleMatch && splitMode === 'full' ? 'var(--hb-accent)' : 'transparent',
+              color: !isSampleMatch && splitMode === 'full' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
             }}
           >
             Solo Frame
           </button>
           <button
             type="button"
-            aria-pressed={splitMode === 'half'}
+            aria-pressed={!isSampleMatch && splitMode === 'half'}
             onClick={() => onChangeSplitMode('half')}
-            className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors sm:flex-none"
+            className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3"
             style={{
-              backgroundColor: splitMode === 'half' ? 'var(--hb-accent)' : 'transparent',
-              color: splitMode === 'half' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+              backgroundColor: !isSampleMatch && splitMode === 'half' ? 'var(--hb-accent)' : 'transparent',
+              color: !isSampleMatch && splitMode === 'half' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
             }}
           >
             Split L | R
           </button>
+          {onSelectSampleMatch && (
+            <button
+              type="button"
+              aria-pressed={isSampleMatch}
+              onClick={onSelectSampleMatch}
+              className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3"
+              style={{
+                backgroundColor: isSampleMatch ? 'var(--hb-accent)' : 'transparent',
+                color: isSampleMatch ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+              }}
+            >
+              Sample Match
+            </button>
+          )}
         </div>
 
         <div className="order-2 flex items-center gap-1.5 sm:order-3">

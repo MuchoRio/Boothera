@@ -1,0 +1,112 @@
+import type { useCameraStream } from '../hooks/useCameraStream';
+import type { useSampleMatch } from '../hooks/useSampleMatch';
+import type {
+  EffectOptions,
+  FilterId,
+  FilterPreset,
+  FramePreset,
+  PaperBackgroundConfig,
+  TimerSeconds,
+} from '../types/booth';
+import { SampleMatchControls } from './SampleMatchControls';
+import { SampleMatchStage } from './SampleMatchStage';
+
+interface SampleMatchWorkspaceProps {
+  sampleMatch: ReturnType<typeof useSampleMatch>;
+  camera: ReturnType<typeof useCameraStream>;
+  filterId: FilterId;
+  filter: FilterPreset;
+  effects: EffectOptions;
+  frame: FramePreset;
+  paperBackground: PaperBackgroundConfig;
+  caption: string;
+  showDateStamp: boolean;
+  mirror: boolean;
+  cameraZoom: number;
+  cameraBrightness: number;
+  showCompositionGrid: boolean;
+  timerSeconds: TimerSeconds;
+  onSelectFilter: (id: FilterId) => void;
+  onToggleMirror: () => void;
+  onChangeZoom: (val: number) => void;
+  onToggleGrid: () => void;
+  onChangeTimer: (sec: TimerSeconds) => void;
+  onOpenCamera: () => void;
+}
+
+export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
+  const { sampleMatch, camera } = props;
+
+  return (
+    <main className="mx-auto w-full max-w-[960px] flex-1 px-4 pt-3 pb-12 sm:px-6 sm:pt-4">
+      <div className="lg:grid lg:grid-cols-[minmax(0,560px)_360px] lg:items-start lg:justify-center lg:gap-5 space-y-4 lg:space-y-0">
+        <SampleMatchStage
+          config={sampleMatch.config}
+          activeSample={sampleMatch.activeSample}
+          userShots={sampleMatch.userShots}
+          userSlotCount={sampleMatch.userSlotCount}
+          filledCount={sampleMatch.filledCount}
+          focusUserSlot={sampleMatch.focusUserSlot}
+          filter={props.filter}
+          effects={props.effects}
+          frame={props.frame}
+          paperBackground={props.paperBackground}
+          caption={props.caption}
+          showDateStamp={props.showDateStamp}
+          videoRef={camera.videoRef}
+          cameraStatus={camera.status}
+          cameraError={camera.errorMessage}
+          isCameraOpen={sampleMatch.isCameraOpen}
+          isCapturing={sampleMatch.isCapturing}
+          isExporting={sampleMatch.isExporting}
+          activeCountdown={sampleMatch.activeCountdown}
+          flashActive={sampleMatch.flashActive}
+          statusNotice={sampleMatch.statusNotice}
+          mirror={props.mirror}
+          cameraZoom={props.cameraZoom}
+          cameraBrightness={props.cameraBrightness}
+          showCompositionGrid={props.showCompositionGrid}
+          timerSeconds={props.timerSeconds}
+          onStartCamera={() => camera.startCamera().catch(() => undefined)}
+          onReattachStream={camera.reattachStream}
+          onOpenCamera={props.onOpenCamera}
+          onCloseCamera={() => {
+            sampleMatch.cancelCapture();
+            sampleMatch.setSelectedUserSlot(null);
+            sampleMatch.setIsCameraOpen(false);
+          }}
+          onStartCapture={sampleMatch.startCapture}
+          onCancelCapture={sampleMatch.cancelCapture}
+          onSelectUserSlot={(idx) => sampleMatch.setSelectedUserSlot(idx)}
+          onToggleMirror={props.onToggleMirror}
+          onChangeZoom={props.onChangeZoom}
+          onToggleGrid={props.onToggleGrid}
+          onChangeTimer={props.onChangeTimer}
+          onSwapPosition={sampleMatch.swapPosition}
+          onClearUserShots={sampleMatch.clearUserShots}
+          onUploadUserPhotos={(files) => sampleMatch.uploadUserPhotos(files)}
+          onDownloadPng={sampleMatch.downloadPng}
+        />
+
+        <div className="lg:sticky lg:top-4">
+          <SampleMatchControls
+            config={sampleMatch.config}
+            samples={sampleMatch.allSamples}
+            filterId={props.filterId}
+            onSelectSample={sampleMatch.setSampleId}
+            onUploadCustomSample={sampleMatch.uploadCustomSample}
+            onChangePosition={sampleMatch.setSamplePosition}
+            onChangeFrameStyle={sampleMatch.setFrameStyle}
+            onChangePanelCount={sampleMatch.setPanelCount}
+            onChangeFilterOnlyUser={sampleMatch.setFilterOnlyUser}
+            onSelectFilter={props.onSelectFilter}
+          />
+        </div>
+      </div>
+
+      <p className="font-mono-tabular mt-5 text-center text-[11px]" style={{ color: 'var(--hb-muted)' }}>
+        half-booth · sample match studio
+      </p>
+    </main>
+  );
+}
