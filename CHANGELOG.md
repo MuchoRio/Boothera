@@ -4,6 +4,13 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-04
+
+### Added
+- **Sample Match Mode (`BoothHeader` selector)**: Added a dedicated Top/Bottom meme and pose recreation mode alongside `Solo Frame` and `Split L | R` with a live stacked viewfinder and 2x HD PNG export.
+- **Auto-Loaded `src/assets/samples/` Folder**: Automatically loads every `.jpg`, `.jpeg`, `.png`, and `.webp` image in `src/assets/samples/` via Vite `import.meta.glob`, seeded with `monkey-wink-shock.jpg`, plus a custom `+ Upload Sample` button for user-provided references.
+- **Swap, Seamless/Framed & Multi-Panel Stack Controls**: Toggle between `Sample Top` and `You Top` with one tap (even while live camera is running), pick `2 (1+1)`, `3 (1+2)`, or `4 (1+3)` panels, choose `Seamless Borderless` or `Framed Strip`, and apply film filters to `My Photo Only` or `Both` panels.
+
 ## [1.5.0] - 2026-12-04
 
 ### Added
