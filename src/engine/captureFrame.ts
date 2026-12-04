@@ -1,5 +1,6 @@
+import { clampCameraBrightness } from '../config/cameraOptics';
 import type { CapturedShot } from '../types/booth';
-import { computeCoverCropRect } from './layoutMath';
+import { computeZoomedCoverCropRect } from './layoutMath';
 
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const CAPTURE_TARGET_WIDTH = 1200;
@@ -17,6 +18,8 @@ function drawCroppedToDataUrl(
   srcH: number,
   targetAspect: number,
   mirror: boolean,
+  zoom = 1,
+  brightnessPct = 100,
 ): string {
   const width = CAPTURE_TARGET_WIDTH;
   const height = Math.round(width / targetAspect);
@@ -29,13 +32,18 @@ function drawCroppedToDataUrl(
     throw new Error('Could not initialize 2D capture canvas.');
   }
 
-  const crop = computeCoverCropRect(srcW, srcH, targetAspect);
+  const crop = computeZoomedCoverCropRect(srcW, srcH, targetAspect, zoom);
+  const safeBrightness = clampCameraBrightness(brightnessPct);
   ctx.save();
+  if (safeBrightness !== 100) {
+    ctx.filter = `brightness(${(safeBrightness / 100).toFixed(2)})`;
+  }
   if (mirror) {
     ctx.translate(width, 0);
     ctx.scale(-1, 1);
   }
   ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
+  ctx.filter = 'none';
   ctx.restore();
 
   return canvas.toDataURL('image/png');
@@ -45,6 +53,8 @@ export function captureVideoFrame(
   video: HTMLVideoElement,
   mirror: boolean,
   targetAspect: number,
+  zoom = 1,
+  brightnessPct = 100,
 ): CapturedShot {
   if (video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) {
     throw new Error('Camera feed is not ready yet.');
@@ -56,6 +66,8 @@ export function captureVideoFrame(
     video.videoHeight,
     targetAspect,
     mirror,
+    zoom,
+    brightnessPct,
   );
 
   return {

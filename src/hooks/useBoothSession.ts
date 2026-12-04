@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CAMERA_BRIGHTNESS_DEFAULT,
+  clampCameraBrightness,
+  clampCameraZoom,
+} from '../config/cameraOptics';
+import {
   DEFAULT_CAPTION,
   getFilterPreset,
   getLayoutPreset,
@@ -51,6 +56,9 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
 
   const [timerSeconds, setTimerSeconds] = useState<TimerSeconds>(3);
   const [mirror, setMirror] = useState<boolean>(true);
+  const [cameraZoom, setCameraZoomState] = useState<number>(1);
+  const [cameraBrightness, setCameraBrightnessState] = useState<number>(CAMERA_BRIGHTNESS_DEFAULT);
+  const [showCompositionGrid, setShowCompositionGrid] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showDateStamp, setShowDateStamp] = useState<boolean>(true);
   const [caption, setCaption] = useState<string>(DEFAULT_CAPTION);
@@ -94,6 +102,8 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
   const setGhostOpacity = useCallback((val: number) => {
     setGhostOpacityState(Math.min(0.65, Math.max(0.15, Number.isFinite(val) ? val : 0.35)));
   }, []);
+  const setCameraZoom = useCallback((val: number) => setCameraZoomState(clampCameraZoom(val)), []);
+  const setCameraBrightness = useCallback((val: number) => setCameraBrightnessState(clampCameraBrightness(val)), []);
 
   const applyModeState = useCallback(
     (nextLayoutId: LayoutId, nextSplitMode: SplitMode) => {
@@ -152,7 +162,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
       }, 240);
 
       try {
-        const shot = captureVideoFrame(video, mirror, slotAspect);
+        const shot = captureVideoFrame(video, mirror, slotAspect, cameraZoom, cameraBrightness);
         slotState.updateShotsWithHistory((prev) => {
           const next = [...prev];
           next[slotIndex] = shot;
@@ -164,7 +174,7 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
         return false;
       }
     },
-    [mirror, slotAspect, slotState, soundEnabled, timerSeconds, videoRef],
+    [cameraBrightness, cameraZoom, mirror, slotAspect, slotState, soundEnabled, timerSeconds, videoRef],
   );
 
   const startAutoSession = useCallback(async () => {
@@ -271,7 +281,8 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
     layoutId, setLayoutId, layout, splitMode, setSplitMode, captureSide, setCaptureSide,
     showSplitLine, setShowSplitLine, ghostOverlay, setGhostOverlay, ghostOpacity, setGhostOpacity, ghostFlip, setGhostFlip,
     filterId, setFilterId, filter, frameConfig, cutPoseIds, effects, setEffects, timerSeconds, setTimerSeconds,
-    mirror, setMirror, soundEnabled, setSoundEnabled, showDateStamp, setShowDateStamp,
+    mirror, setMirror, cameraZoom, setCameraZoom, cameraBrightness, setCameraBrightness,
+    showCompositionGrid, setShowCompositionGrid, soundEnabled, setSoundEnabled, showDateStamp, setShowDateStamp,
     caption, setCaption, totalSlots, filledCount, nextTargetIndex, targetPlan,
     shots: slotState.shots, canUndo: slotState.canUndo, swapCut: slotState.swapCut,
     clearSlot: slotState.clearSlot, undoLastChange: slotState.undoLastChange,

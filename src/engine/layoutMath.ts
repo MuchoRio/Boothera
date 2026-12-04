@@ -1,3 +1,4 @@
+import { clampCameraZoom } from '../config/cameraOptics';
 import { isOneCutFramed } from '../config/effectTargets';
 import { DEFAULT_CAPTION, MAX_CAPTION_LENGTH } from '../config/presets';
 import type {
@@ -188,6 +189,27 @@ export function computeCoverCropRect(srcW: number, srcH: number, targetAspect: n
     sx: 0,
     sy: (srcH - sh) / 2,
     sw: srcW,
+    sh,
+  };
+}
+
+export function computeZoomedCoverCropRect(
+  srcW: number,
+  srcH: number,
+  targetAspect: number,
+  zoom = 1,
+): CropRect {
+  const base = computeCoverCropRect(srcW, srcH, targetAspect);
+  const safeZoom = clampCameraZoom(zoom);
+  if (safeZoom <= 1.001) {
+    return base;
+  }
+  const sw = base.sw / safeZoom;
+  const sh = base.sh / safeZoom;
+  return {
+    sx: base.sx + (base.sw - sw) / 2,
+    sy: base.sy + (base.sh - sh) / 2,
+    sw,
     sh,
   };
 }
