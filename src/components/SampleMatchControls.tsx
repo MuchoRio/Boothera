@@ -1,21 +1,22 @@
-import { useRef } from 'react';
-import { FolderOpen, Layers, Upload } from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { FILTER_PRESETS } from '../config/presets';
 import type { FilterId } from '../types/booth';
 import type {
   SampleAssetItem,
+  SampleCategory,
   SampleFrameStyle,
   SampleMatchConfig,
   SamplePanelCount,
   SamplePosition,
 } from '../types/sampleMatch';
+import { SampleGalleryPicker } from './SampleGalleryPicker';
 
 interface SampleMatchControlsProps {
   config: SampleMatchConfig;
   samples: readonly SampleAssetItem[];
   filterId: FilterId;
   onSelectSample: (id: string) => void;
-  onUploadCustomSample: (file: File) => void;
+  onUploadCustomSample: (file: File, category: SampleCategory) => void;
   onChangePosition: (pos: SamplePosition) => void;
   onChangeFrameStyle: (style: SampleFrameStyle) => void;
   onChangePanelCount: (count: SamplePanelCount) => void;
@@ -41,8 +42,6 @@ export function SampleMatchControls({
   onChangeFilterOnlyUser,
   onSelectFilter,
 }: SampleMatchControlsProps) {
-  const sampleInputRef = useRef<HTMLInputElement | null>(null);
-
   return (
     <aside
       aria-label="Sample Match controls"
@@ -152,64 +151,12 @@ export function SampleMatchControls({
         </div>
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
-            <FolderOpen className="h-3.5 w-3.5" />
-            <span>4. Samples ({samples.length})</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => sampleInputRef.current?.click()}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-          >
-            <Upload className="h-3.5 w-3.5" />
-            <span>Upload Sample</span>
-          </button>
-          <input
-            ref={sampleInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            aria-label="Upload custom sample photo"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) {
-                onUploadCustomSample(file);
-                e.target.value = '';
-              }
-            }}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
-          {samples.map((sample) => {
-            const active = sample.id === config.sampleId;
-            return (
-              <button
-                key={sample.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelectSample(sample.id)}
-                className="group overflow-hidden rounded-xl border text-left transition-all"
-                style={{
-                  backgroundColor: 'var(--hb-surface-alt)',
-                  borderColor: active ? 'var(--hb-accent)' : 'var(--hb-border)',
-                  boxShadow: active ? '0 0 0 2px var(--hb-accent)' : undefined,
-                }}
-              >
-                <div className="aspect-video w-full overflow-hidden bg-[#161514]">
-                  <img src={sample.url} alt={sample.label} className="h-full w-full object-cover" />
-                </div>
-                <p className="truncate px-2 py-1.5 text-xs font-semibold" style={{ color: 'var(--hb-ink)' }}>
-                  {sample.label}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <SampleGalleryPicker
+        samples={samples}
+        selectedSampleId={config.sampleId}
+        onSelectSample={onSelectSample}
+        onUploadCustomSample={onUploadCustomSample}
+      />
 
       <div className="space-y-2 border-t pt-3" style={{ borderColor: 'var(--hb-border)' }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
