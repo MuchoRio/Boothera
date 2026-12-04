@@ -9,13 +9,23 @@ import {
   shufflePoseIds,
 } from '../config/poseLibrary';
 import { getFramePreset } from '../config/presets';
+import {
+  applyFilterOverrideForScope,
+  applyOverlayOverrideForScope,
+  pruneCutOverlayOverrides,
+  pruneSlotFilterOverrides,
+  type CutStyleTargetScope,
+  type FilterTargetScope,
+} from '../config/slotStyleOverrides';
 import type {
+  FilterId,
   FrameId,
   FrameOverlayId,
   FramePreset,
   PaperBackgroundConfig,
   PoseCustomization,
   SplitMode,
+  StyleOverridesMap,
 } from '../types/booth';
 
 export interface FrameCustomizationState {
@@ -39,6 +49,27 @@ export interface FrameCustomizationState {
   uploadPoseRefImage: (file: File) => void;
   clearPoseRefImage: () => void;
   sanitizeOverlayForMode: (nextMode: SplitMode) => void;
+  slotFilterOverrides: Readonly<Record<number, FilterId>>;
+  cutOverlayOverrides: Readonly<Record<number, FrameOverlayId>>;
+  styleOverrides: StyleOverridesMap;
+  applyFilterOverride: (
+    scope: FilterTargetScope,
+    nextFilterId: FilterId,
+    defaultFilterId: FilterId,
+    totalSlots: number,
+    splitMode: SplitMode,
+    onChangeDefault: (id: FilterId) => void,
+  ) => void;
+  clearSlotFilterOverrides: () => void;
+  applyOverlayForScope: (scope: CutStyleTargetScope, nextOverlay: FrameOverlayId, splitMode: SplitMode) => void;
+  clearCutOverlayOverrides: () => void;
+  sanitizeForLayout: (
+    nextMode: SplitMode,
+    nextCutCount: number,
+    nextTotalSlots: number,
+    defaultFilterId: FilterId,
+    splitModeChanged: boolean,
+  ) => void;
 }
 
 function readFileAsDataUrl(file: File, onLoad: (url: string) => void): void {
@@ -55,6 +86,8 @@ export function useFrameCustomization(): FrameCustomizationState {
   const [frameId, setFrameId] = useState<FrameId>('white');
   const [paperBackground, setPaperBackground] = useState<PaperBackgroundConfig>(DEFAULT_PAPER_BACKGROUND);
   const [frameOverlay, setFrameOverlay] = useState<FrameOverlayId>('none');
+  const [slotFilterOverrides, setSlotFilterOverrides] = useState<Record<number, FilterId>>({});
+  const [cutOverlayOverrides, setCutOverlayOverrides] = useState<Record<number, FrameOverlayId>>({});
   const [bakePoseOverlay, setBakePoseOverlay] = useState<boolean>(false);
   const [poseCustomization, setPoseCustomization] = useState<PoseCustomization>({
     couplePoses: [...DEFAULT_COUPLE_POSE_SEQUENCE],
@@ -137,6 +170,61 @@ export function useFrameCustomization(): FrameCustomizationState {
     setFrameOverlay((prev) => sanitizeFrameOverlayForMode(prev, nextMode));
   }, []);
 
+  const applyFilterOverride = useCallback(
+    (
+      scope: FilterTargetScope,
+      nextFilterId: FilterId,
+      defaultFilterId: FilterId,
+      totalSlots: number,
+      splitMode: SplitMode,
+      onChangeDefault: (id: FilterId) => void,
+    ) => {
+      const result = applyFilterOverrideForScope(
+        scope,
+        nextFilterId,
+        defaultFilterId,
+        slotFilterOverrides,
+        totalSlots,
+        splitMode,
+      );
+      if (result.defaultFilterId !== defaultFilterId) {
+        onChangeDefault(result.defaultFilterId);
+      }
+      setSlotFilterOverrides(result.overrides);
+    },
+    [slotFilterOverrides],
+  );
+
+  const clearSlotFilterOverrides = useCallback(() => setSlotFilterOverrides({}), []);
+
+  const applyOverlayForScope = useCallback(
+    (scope: CutStyleTargetScope, nextOverlay: FrameOverlayId, splitMode: SplitMode) => {
+      const result = applyOverlayOverrideForScope(scope, nextOverlay, frameOverlay, cutOverlayOverrides, splitMode);
+      if (result.defaultOverlay !== frameOverlay) {
+        setFrameOverlay(result.defaultOverlay);
+      }
+      setCutOverlayOverrides(result.overrides);
+    },
+    [cutOverlayOverrides, frameOverlay],
+  );
+
+  const clearCutOverlayOverrides = useCallback(() => setCutOverlayOverrides({}), []);
+
+  const sanitizeForLayout = useCallback(
+    (nextMode: SplitMode, nextCutCount: number, nextTotalSlots: number, defaultFilterId: FilterId, splitModeChanged: boolean) => {
+      const safeDefault = sanitizeFrameOverlayForMode(frameOverlay, nextMode);
+      setFrameOverlay(safeDefault);
+      setCutOverlayOverrides((prev) => pruneCutOverlayOverrides(prev, safeDefault, nextCutCount, nextMode));
+      setSlotFilterOverrides((prev) => pruneSlotFilterOverrides(prev, defaultFilterId, nextTotalSlots, splitModeChanged));
+    },
+    [frameOverlay],
+  );
+
+  const styleOverrides = useMemo<StyleOverridesMap>(
+    () => ({ slotFilters: slotFilterOverrides, cutOverlays: cutOverlayOverrides }),
+    [cutOverlayOverrides, slotFilterOverrides],
+  );
+
   const toggleBakePoseOverlay = useCallback(() => setBakePoseOverlay((prev) => !prev), []);
 
   return {
@@ -160,5 +248,13 @@ export function useFrameCustomization(): FrameCustomizationState {
     uploadPoseRefImage,
     clearPoseRefImage,
     sanitizeOverlayForMode,
+    slotFilterOverrides,
+    cutOverlayOverrides,
+    styleOverrides,
+    applyFilterOverride,
+    clearSlotFilterOverrides,
+    applyOverlayForScope,
+    clearCutOverlayOverrides,
+    sanitizeForLayout,
   };
 }

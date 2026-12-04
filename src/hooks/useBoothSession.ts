@@ -108,16 +108,18 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
   const applyModeState = useCallback(
     (nextLayoutId: LayoutId, nextSplitMode: SplitMode) => {
       cancelFlagRef.current = true;
+      const modeChanged = splitModeRef.current !== nextSplitMode;
       layoutIdRef.current = nextLayoutId;
       splitModeRef.current = nextSplitMode;
       const nextPreset = getLayoutPreset(nextLayoutId);
+      const nextTotalSlots = getTotalSlotCount(nextPreset, nextSplitMode);
       setLayoutIdState(nextLayoutId);
       setSplitModeState(nextSplitMode);
-      frameConfig.sanitizeOverlayForMode(nextSplitMode);
-      slotState.resizeForMode(getTotalSlotCount(nextPreset, nextSplitMode));
+      frameConfig.sanitizeForLayout(nextSplitMode, nextPreset.slotCount, nextTotalSlots, filterId, modeChanged);
+      slotState.resizeForMode(nextTotalSlots);
       setStatusNotice(null);
     },
-    [frameConfig, slotState],
+    [filterId, frameConfig, slotState],
   );
 
   const setLayoutId = useCallback(
@@ -251,18 +253,11 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
     setStatusNotice(null);
     try {
       const { blob, filename } = await exportStripPng(slotState.shots, {
-        layout,
-        splitMode,
-        filter,
-        frame: frameConfig.resolvedFrame,
-        paperBackground: frameConfig.paperBackground,
-        frameOverlay: frameConfig.frameOverlay,
-        cutPoseIds,
-        bakePoseOverlay: frameConfig.bakePoseOverlay,
-        effects,
-        stickers: stickerState.stickers,
-        caption,
-        showDateStamp,
+        layout, splitMode, filter, slotFilterOverrides: frameConfig.slotFilterOverrides,
+        frame: frameConfig.resolvedFrame, paperBackground: frameConfig.paperBackground,
+        frameOverlay: frameConfig.frameOverlay, cutOverlayOverrides: frameConfig.cutOverlayOverrides,
+        cutPoseIds, bakePoseOverlay: frameConfig.bakePoseOverlay, effects,
+        stickers: stickerState.stickers, caption, showDateStamp,
       });
       triggerBlobDownload(blob, filename);
       setStatusNotice(`Saved ${filename}`);
@@ -273,8 +268,9 @@ export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | nul
     }
   }, [
     caption, cutPoseIds, effects, filledCount, filter, frameConfig.bakePoseOverlay,
-    frameConfig.frameOverlay, frameConfig.paperBackground, frameConfig.resolvedFrame,
-    isExporting, layout, showDateStamp, slotState.shots, splitMode, stickerState.stickers,
+    frameConfig.cutOverlayOverrides, frameConfig.frameOverlay, frameConfig.paperBackground,
+    frameConfig.resolvedFrame, frameConfig.slotFilterOverrides, isExporting, layout,
+    showDateStamp, slotState.shots, splitMode, stickerState.stickers,
   ]);
 
   return {

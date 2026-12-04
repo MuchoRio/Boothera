@@ -204,13 +204,20 @@ export interface StripGeometry {
   cuts: StripCutGroup[];
 }
 
+export interface StyleOverridesMap {
+  slotFilters: Readonly<Record<number, FilterId>>;
+  cutOverlays: Readonly<Record<number, FrameOverlayId>>;
+}
+
 export interface StripRenderOptions {
   layout: LayoutPreset;
   splitMode: SplitMode;
   filter: FilterPreset;
+  slotFilterOverrides?: Readonly<Record<number, FilterId>>;
   frame: FramePreset;
   paperBackground?: PaperBackgroundConfig;
   frameOverlay: FrameOverlayId;
+  cutOverlayOverrides?: Readonly<Record<number, FrameOverlayId>>;
   cutPoseIds?: ReadonlyArray<string>;
   bakePoseOverlay: boolean;
   effects: EffectOptions;

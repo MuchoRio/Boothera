@@ -1,6 +1,8 @@
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import { getCutShapeForIndex } from '../config/frameOverlays';
+import { getFilterPreset } from '../config/presets';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
+import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
 import type { CapturedShot, MoodLightConfig, SplitMode, StripCutGroup, StripRenderOptions, StripSlotRect } from '../types/booth';
 import { drawCutOverlayDecorations } from './cutDecorations';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
@@ -118,7 +120,8 @@ export async function renderPhotoStrip(
   drawPaperBackground(ctx, geometry.width, geometry.height, options.frame, options.paperBackground, loadedPaperBg, scale);
 
   for (const cut of geometry.cuts) {
-    const cutShape = getCutShapeForIndex(cut.cutIndex, options.frameOverlay);
+    const cutOverlay = resolveOverlayForCut(cut.cutIndex, options.frameOverlay, options.cutOverlayOverrides, options.splitMode);
+    const cutShape = getCutShapeForIndex(cut.cutIndex, cutOverlay);
     const allFilled = cut.slotIndices.every((idx) => Boolean(loadedImages[idx]));
     const pw = options.effects.printWindow;
     const printTargetsCut = cut.slotIndices.some((idx) => {
@@ -157,18 +160,19 @@ export async function renderPhotoStrip(
         ctx.clip();
 
         if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+          const slotFilter = getFilterPreset(resolveFilterIdForSlot(slot.index, options.filter.id, options.slotFilterOverrides));
           const crop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, slot.width / slot.height);
           const pwAppliesHere = pw.enabled && shouldApplyEffectToSlot(pw.targetSide, pw.targetCuts, slot.side, cut.cutIndex);
           const outerOverride = pwAppliesHere ? getPrintWindowToneSpec(pw.tone).outerFilter : null;
-          ctx.filter = outerOverride ?? options.filter.cssFilter;
+          ctx.filter = outerOverride ?? slotFilter.cssFilter;
           ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, slot.x, slot.y, slot.width, slot.height);
           ctx.filter = 'none';
 
-          if (!outerOverride && options.filter.overlayRgba) {
-            ctx.fillStyle = options.filter.overlayRgba;
+          if (!outerOverride && slotFilter.overlayRgba) {
+            ctx.fillStyle = slotFilter.overlayRgba;
             ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
           }
-          const grainAlpha = resolveGrainAlpha(options.effects.grainLevel, options.filter.grainAlpha);
+          const grainAlpha = resolveGrainAlpha(options.effects.grainLevel, slotFilter.grainAlpha);
           drawOrganicFilmGrain(ctx, slot.x, slot.y, slot.width, slot.height, grainAlpha, slot.index);
         } else {
           ctx.fillStyle = options.frame.slotBgColor;
@@ -199,7 +203,13 @@ export async function renderPhotoStrip(
     if (options.effects.vignette && allFilled) {
       drawVignette(ctx, cut.x, cut.y, cut.width, cut.height);
     }
-    drawCutOverlayDecorations(ctx, cut, options, scale, allFilled);
+    drawCutOverlayDecorations(
+      ctx,
+      cut,
+      cutOverlay === options.frameOverlay ? options : { ...options, frameOverlay: cutOverlay },
+      scale,
+      allFilled,
+    );
     if (options.effects.ledDateStamp && allFilled) {
       ctx.font = `600 ${Math.max(10, Math.round(12 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
       ctx.textAlign = 'right';
