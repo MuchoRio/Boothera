@@ -4,6 +4,11 @@ All notable changes to Half-Booth are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] - 2026-12-04
+
+### Added
+- **Zero-Scroll Smart Live View for Sample Match**: Live Camera now automatically switches to balanced `Side-by-Side` (`[Sample] | [Live Cam]`) for portrait and square samples, uses fit-to-height `Stack` sizing for wide samples so both panels always stay visible together without scrolling, includes a `Side` / `Stack` toolbar toggle, and focuses multi-pair sessions on the active pair with a one-tap `Pair 01 / 02 / 03` switcher while keeping final previews and 2x PNG exports stacked Top/Bottom.
+
 ## [1.8.2] - 2026-12-04
 
 ### Fixed
