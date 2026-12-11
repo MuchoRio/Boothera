@@ -1,5 +1,5 @@
 import { clampCameraZoom } from '../config/cameraOptics';
-import { isOneCutFramed } from '../config/effectTargets';
+import { isStripSeamless } from '../config/effectTargets';
 import { DEFAULT_CAPTION, MAX_CAPTION_LENGTH } from '../config/presets';
 import type {
   FrameId,
@@ -20,7 +20,7 @@ export function resolveEffectiveLayout(
   paperBackground?: PaperBackgroundConfig,
   frameId?: FrameId,
 ): LayoutPreset {
-  const oneCutFramed = layout.id === '1cut' && isOneCutFramed(paperBackground, frameId);
+  const seamless = isStripSeamless(layout.id, paperBackground, frameId);
   if (printWindow.enabled && printWindow.outputMode === 'box-only' && splitMode === 'full') {
     const safeW = Number.isFinite(printWindow.widthPct) ? printWindow.widthPct || 0.36 : 0.36;
     const safeH = Number.isFinite(printWindow.heightPct) ? printWindow.heightPct || 0.80 : 0.80;
@@ -30,15 +30,18 @@ export function resolveEffectiveLayout(
     return {
       ...layout,
       baseWidth: isSingle ? 540 : layout.columns === 1 ? 340 : 620,
-      paddingX: isSingle ? (oneCutFramed ? 28 : 0) : layout.columns === 1 ? 22 : 28,
-      paddingTop: isSingle ? (oneCutFramed ? 28 : 0) : 22,
-      gap: isSingle ? 0 : 14,
-      footerHeight: isSingle ? (oneCutFramed ? 72 : 0) : 72,
-      slotRadius: isSingle ? (oneCutFramed ? 8 : 0) : layout.slotRadius,
+      paddingX: seamless ? 0 : isSingle ? 28 : layout.columns === 1 ? 22 : 28,
+      paddingTop: seamless ? 0 : isSingle ? 28 : 22,
+      gap: seamless || isSingle ? 0 : 14,
+      footerHeight: seamless ? 0 : 72,
+      slotRadius: seamless ? 0 : isSingle ? 8 : layout.slotRadius,
       slotAspect: (layout.slotAspect * wPct) / hPct,
     };
   }
-  if (oneCutFramed) {
+  if (seamless) {
+    return { ...layout, paddingX: 0, paddingTop: 0, gap: 0, footerHeight: 0, slotRadius: 0 };
+  }
+  if (layout.id === '1cut') {
     return { ...layout, paddingX: 38, paddingTop: 38, footerHeight: 82, slotRadius: 8 };
   }
   return layout;

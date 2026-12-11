@@ -1,15 +1,23 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { stepCameraZoom } from './config/cameraOptics';
 import { FEATURE_FLAGS } from './config/featureFlags';
 import { BoothHeader } from './components/BoothHeader';
 import { SampleMatchWorkspace } from './components/SampleMatchWorkspace';
 import { WelcomeCover } from './components/WelcomeCover';
+import { STUDIO_STORAGE_KEYS, storageGet } from './engine/studioStorage';
 import { useCameraStream } from './hooks/useCameraStream';
+import { useDebouncedStorage } from './hooks/useDebouncedStorage';
 import { useSampleMatch } from './hooks/useSampleMatch';
 import { useStudioSettings } from './hooks/useStudioSettings';
 import { useTheme } from './hooks/useTheme';
+import type { CapturedShot, SplitMode } from './types/booth';
 
 const ClassicStripWorkspace = lazy(() => import('./components/ClassicStripWorkspace'));
+
+interface PersistedAppMode {
+  hasEnteredBooth?: boolean;
+  activeMode?: 'pose' | SplitMode;
+}
 
 export function App() {
   const { theme, toggleTheme, palette, setPalette } = useTheme();
@@ -19,6 +27,7 @@ export function App() {
     filter: studio.filter,
     effects: studio.sampleEffects,
     frame: studio.frame,
+    paperBackground: studio.paperBackground,
     caption: studio.caption,
     showDateStamp: studio.showDateStamp,
     mirror: studio.mirror,
@@ -27,13 +36,51 @@ export function App() {
     hasHardwareWide: camera.hasHardwareWide,
     timerSeconds: studio.timerSeconds,
     soundEnabled: studio.soundEnabled,
+    motionDuration: studio.motionDuration,
+    motionStyle: studio.motionStyle,
   });
+  const [appModeHydrated, setAppModeHydrated] = useState(false);
   const [hasEnteredBooth, setHasEnteredBooth] = useState(false);
   const [classicFilledCount, setClassicFilledCount] = useState(0);
   const [classicCameraOpen, setClassicCameraOpen] = useState(false);
   const classicControlsRef = useRef<{ cancelCapture: () => void; closeCamera: () => void } | null>(null);
   const isLiveCameraOpen = sampleMatch.enabled ? sampleMatch.isCameraOpen : classicCameraOpen;
   const prevLiveCameraOpenRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      storageGet<PersistedAppMode>(STUDIO_STORAGE_KEYS.appMode),
+      storageGet<{ userShots?: Array<CapturedShot | null> }>(STUDIO_STORAGE_KEYS.poseSession),
+      storageGet<{ shots?: Array<CapturedShot | null>; splitMode?: SplitMode }>(STUDIO_STORAGE_KEYS.classicSession),
+    ]).then(([savedMode, savedPose, savedClassic]) => {
+      if (!active) return;
+      const poseHasShots = Boolean(savedPose?.userShots?.some(Boolean));
+      const classicHasShots = Boolean(savedClassic?.shots?.some(Boolean));
+      const activeMode = savedMode?.activeMode;
+      if (activeMode === 'pose') {
+        sampleMatch.setEnabled(true);
+      } else if (activeMode === 'full' || activeMode === 'half') {
+        sampleMatch.setEnabled(false);
+        studio.setSplitMode(activeMode);
+      } else if (classicHasShots && !poseHasShots) {
+        sampleMatch.setEnabled(false);
+        if (savedClassic?.splitMode) studio.setSplitMode(savedClassic.splitMode);
+      }
+      if (savedMode?.hasEnteredBooth || poseHasShots || classicHasShots) {
+        setHasEnteredBooth(true);
+      }
+      setAppModeHydrated(true);
+    });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const persistedAppMode = useMemo<PersistedAppMode>(() => ({
+    hasEnteredBooth,
+    activeMode: sampleMatch.enabled ? 'pose' : studio.splitMode,
+  }), [hasEnteredBooth, sampleMatch.enabled, studio.splitMode]);
+  useDebouncedStorage(STUDIO_STORAGE_KEYS.appMode, persistedAppMode, appModeHydrated, 120);
 
   const ensureCameraStream = useCallback(() => {
     if (camera.status === 'idle') camera.startCamera().catch(() => undefined);
@@ -144,6 +191,7 @@ export function App() {
           effects={studio.sampleEffects}
           frameId={studio.frameId}
           frame={studio.frame}
+          paperBackground={studio.paperBackground}
           caption={studio.caption}
           showDateStamp={studio.showDateStamp}
           soundEnabled={studio.soundEnabled}
@@ -152,14 +200,21 @@ export function App() {
           cameraBrightness={studio.cameraBrightness}
           showCompositionGrid={studio.showCompositionGrid}
           timerSeconds={studio.timerSeconds}
+          motionDuration={studio.motionDuration}
+          motionStyle={studio.motionStyle}
           onSelectFilter={studio.setFilterId}
-          onSelectFrame={studio.setFrameId}
+          onSelectFrame={studio.selectPresetFrame}
+          onChangePaperBackground={studio.setPaperBackground}
+          onUploadPaperImage={studio.uploadPaperImage}
+          onClearPaperImage={studio.clearPaperImage}
           onChangeCaption={studio.setCaption}
           onToggleDateStamp={() => studio.setShowDateStamp((prev) => !prev)}
           onToggleMirror={() => studio.setMirror((p) => !p)}
           onChangeZoom={studio.setCameraZoom}
           onToggleGrid={() => studio.setShowCompositionGrid((p) => !p)}
           onChangeTimer={studio.setTimerSeconds}
+          onChangeMotionDuration={studio.setMotionDuration}
+          onToggleMotionStyle={() => studio.setMotionStyle((p) => (p === 'boomerang' ? 'loop' : 'boomerang'))}
           onOpenCamera={() => { sampleMatch.setIsCameraOpen(true); ensureCameraStream(); }}
         />
       ) : (

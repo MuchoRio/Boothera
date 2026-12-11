@@ -4,7 +4,8 @@ import { loadImageFileAsDataUrl } from '../engine/captureFrame';
 import type { useCameraStream } from '../hooks/useCameraStream';
 import type { useSampleMatch } from '../hooks/useSampleMatch';
 import type {
-  EffectOptions, FilterId, FilterPreset, FrameId, FramePreset, PaperBackgroundConfig, TimerSeconds,
+  EffectOptions, FilterId, FilterPreset, FrameId, FramePreset,
+  MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig, TimerSeconds,
 } from '../types/booth';
 import type { SampleCategory } from '../types/sampleMatch';
 import { PhotoCropModal } from './PhotoCropModal';
@@ -24,7 +25,7 @@ interface SampleMatchWorkspaceProps {
   effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
   frameId: FrameId;
   frame: FramePreset;
-  paperBackground?: PaperBackgroundConfig;
+  paperBackground: PaperBackgroundConfig;
   caption: string;
   showDateStamp: boolean;
   soundEnabled: boolean;
@@ -33,14 +34,21 @@ interface SampleMatchWorkspaceProps {
   cameraBrightness: number;
   showCompositionGrid: boolean;
   timerSeconds: TimerSeconds;
+  motionDuration: MotionClipDuration;
+  motionStyle: MotionPlaybackStyle;
   onSelectFilter: (id: FilterId) => void;
   onSelectFrame: (id: FrameId) => void;
+  onChangePaperBackground: React.Dispatch<React.SetStateAction<PaperBackgroundConfig>>;
+  onUploadPaperImage: (file: File) => void;
+  onClearPaperImage: () => void;
   onChangeCaption: (value: string) => void;
   onToggleDateStamp: () => void;
   onToggleMirror: () => void;
   onChangeZoom: (val: number) => void;
   onToggleGrid: () => void;
   onChangeTimer: (sec: TimerSeconds) => void;
+  onChangeMotionDuration: (sec: MotionClipDuration) => void;
+  onToggleMotionStyle: () => void;
   onOpenCamera: () => void;
 }
 
@@ -110,7 +118,9 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           selectedDeviceId={camera.selectedDeviceId}
           isCameraOpen={sampleMatch.isCameraOpen}
           isCapturing={sampleMatch.isCapturing}
+          isRecordingMotion={sampleMatch.isRecordingMotion}
           isExporting={sampleMatch.isExporting}
+          isExportingMotion={sampleMatch.isExportingMotion}
           activeCountdown={sampleMatch.activeCountdown}
           flashActive={sampleMatch.flashActive}
           statusNotice={sampleMatch.statusNotice}
@@ -120,6 +130,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           hasHardwareWide={camera.hasHardwareWide}
           showCompositionGrid={props.showCompositionGrid}
           timerSeconds={props.timerSeconds}
+          motionDuration={props.motionDuration}
+          motionStyle={props.motionStyle}
           onStartCamera={() => camera.startCamera().catch(() => undefined)}
           onSwitchCamera={(deviceId) => camera.startCamera(deviceId).catch(() => undefined)}
           onReattachStream={camera.reattachStream}
@@ -137,6 +149,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onToggleWideCam={() => props.onChangeZoom(isWideZoom(props.cameraZoom) ? 1 : 0.5)}
           onToggleGrid={props.onToggleGrid}
           onChangeTimer={props.onChangeTimer}
+          onChangeMotionDuration={props.onChangeMotionDuration}
+          onToggleMotionStyle={props.onToggleMotionStyle}
           onChangeCaptureMode={sampleMatch.setCaptureMode}
           onToggleOutputLayout={sampleMatch.toggleOutputLayout}
           onSwapPosition={sampleMatch.swapPosition}
@@ -159,6 +173,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onRetakeAll={() => { sampleMatch.retakeAll(); props.onOpenCamera(); }}
           onUploadUserPhotos={(files) => sampleMatch.uploadUserPhotos(files)}
           onDownloadPng={sampleMatch.downloadPng}
+          onDownloadMotion={sampleMatch.downloadMotion}
         />
 
         <div ref={controlsRef} className="lg:sticky lg:top-4">
@@ -181,6 +196,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             filterId={props.filterId}
             frameId={props.frameId}
             frame={props.frame}
+            paperBackground={props.paperBackground}
             caption={props.caption}
             showDateStamp={props.showDateStamp}
             timerSeconds={props.timerSeconds}
@@ -198,6 +214,9 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onChangeFilterOnlyUser={sampleMatch.setFilterOnlyUser}
             onSelectFilter={props.onSelectFilter}
             onSelectFrame={props.onSelectFrame}
+            onChangePaperBackground={props.onChangePaperBackground}
+            onUploadPaperImage={props.onUploadPaperImage}
+            onClearPaperImage={props.onClearPaperImage}
             onChangeCaption={props.onChangeCaption}
             onToggleDateStamp={props.onToggleDateStamp}
           />

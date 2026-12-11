@@ -2,6 +2,7 @@ import type { CameraDeviceOption } from '../hooks/useCameraStream';
 import type {
   CameraStatus,
   CaptureSide,
+  MotionClipDuration,
   TimerSeconds,
 } from './booth';
 
@@ -43,6 +44,9 @@ export interface InlineCameraProps {
   onClearPoseRefImage: () => void;
   timerSeconds: TimerSeconds;
   onChangeTimer: (seconds: TimerSeconds) => void;
+  motionDuration?: MotionClipDuration;
+  onChangeMotionDuration?: (sec: MotionClipDuration) => void;
+  isRecordingMotion?: boolean;
   activeCountdown: number | null;
   focusSlot: number;
   isSlotTargeted: boolean;

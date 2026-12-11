@@ -56,6 +56,11 @@ export function useStickerState() {
     setSelectedStickerId(null);
   }, []);
 
+  const hydrateStickers = useCallback((saved: ReadonlyArray<StripSticker>) => {
+    setStickers(Array.isArray(saved) ? saved : []);
+    setSelectedStickerId(null);
+  }, []);
+
   return {
     stickers,
     selectedStickerId,
@@ -65,5 +70,6 @@ export function useStickerState() {
     updateSticker,
     removeSticker,
     clearStickers,
+    hydrateStickers,
   };
 }

@@ -1,0 +1,10 @@
+import { describe, expect, it } from 'vitest';
+import { STUDIO_STORAGE_KEYS, storageDelete, storageGet, storageSet } from '../engine/studioStorage';
+
+describe('studioStorage', () => {
+  it('degrades gracefully when IndexedDB is unavailable in Node/headless test runtimes', async () => {
+    await expect(storageSet(STUDIO_STORAGE_KEYS.appMode, { hasEnteredBooth: true })).resolves.toBeUndefined();
+    await expect(storageGet(STUDIO_STORAGE_KEYS.appMode)).resolves.toBeNull();
+    await expect(storageDelete(STUDIO_STORAGE_KEYS.appMode)).resolves.toBeUndefined();
+  });
+});

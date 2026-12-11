@@ -6,9 +6,10 @@ import { renderPhotoStrip } from '../engine/canvasRenderer';
 import { computeStripGeometry } from '../engine/layoutMath';
 import { playPrintDeliver } from '../engine/shutterAudio';
 import { useCanvasDrag } from '../hooks/useCanvasDrag';
+import { useMotionPlayback } from '../hooks/useMotionPlayback';
 import type {
   CapturedShot, EffectOptions, FilterPreset, FrameOverlayId, FramePreset,
-  LayoutPreset, PaperBackgroundConfig, SplitMode, StripSticker, StyleOverridesMap,
+  LayoutPreset, MotionPlaybackStyle, PaperBackgroundConfig, SplitMode, StripSticker, StyleOverridesMap,
 } from '../types/booth';
 import type { InlineCameraProps } from '../types/inlineCamera';
 import { CameraEmptyState } from './CameraEmptyState';
@@ -16,6 +17,7 @@ import { CameraZoomPill } from './CameraZoomPill';
 import { DispenserActionsFooter, DispenserHeader } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
 import { HybridCameraStage } from './HybridCameraStage';
+import { MotionExportBar } from './MotionExportBar';
 import { SlotLiveCameraOverlay } from './SlotLiveCameraOverlay';
 import { ViewfinderFooter } from './ViewfinderFooter';
 import { ViewfinderToolbar } from './ViewfinderToolbar';
@@ -26,7 +28,8 @@ interface StripPreviewPanelProps {
   paperBackground: PaperBackgroundConfig; frameOverlay: FrameOverlayId; cutPoseIds: ReadonlyArray<string>;
   bakePoseOverlay: boolean; effects: EffectOptions; stickers: ReadonlyArray<StripSticker>;
   selectedStickerId: string | null; caption: string; showDateStamp: boolean; soundEnabled: boolean;
-  filledCount: number; canUndo: boolean; isCapturing: boolean; isExporting: boolean;
+  filledCount: number; canUndo: boolean; isCapturing: boolean; isExporting: boolean; isExportingMotion?: boolean;
+  motionStyle: MotionPlaybackStyle; onToggleMotionStyle: () => void; onDownloadMotion: (format: 'gif' | 'video') => void;
   statusNotice: string | null; replaySignal?: number; isEditStripOpen: boolean; hasStripDecor: boolean;
   onToggleEditStrip: () => void; onSelectSticker: (id: string | null) => void;
   onMoveSticker: (id: string, xPct: number, yPct: number) => void;
@@ -39,8 +42,8 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   const {
     shots, layout, splitMode, filter, styleOverrides, frame, paperBackground, frameOverlay, cutPoseIds, bakePoseOverlay,
     effects, stickers, selectedStickerId, caption, showDateStamp, soundEnabled,
-    filledCount, canUndo, isCapturing, isExporting, statusNotice, replaySignal,
-    isEditStripOpen, hasStripDecor, onToggleEditStrip,
+    filledCount, canUndo, isCapturing, isExporting, isExportingMotion = false, motionStyle, onToggleMotionStyle, onDownloadMotion,
+    statusNotice, replaySignal, isEditStripOpen, hasStripDecor, onToggleEditStrip,
     onSelectSticker, onMoveSticker, onChangeEffects, onUndo, onResetSession, onDownloadStrip,
     onOpenCamera, onUploadFiles, inlineCamera,
   } = props;
@@ -62,6 +65,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   );
   const geometry = useMemo(() => computeStripGeometry(effectiveLayout, 1, splitMode), [effectiveLayout, splitMode]);
   const isSlotView = inlineCamera.isOpen && inlineCamera.viewMode === 'slot';
+  const motion = useMotionPlayback(shots, motionStyle, inlineCamera.isOpen);
   const maxPreviewHeight = layout.id === '6cut' ? 340 : 420;
   const maxPreviewWidth = Math.max(120, Math.round((maxPreviewHeight * geometry.width) / Math.max(1, geometry.height)));
   const displayMaxWidth = isSlotView ? (layout.id === '1cut' ? 420 : 350) : maxPreviewWidth;
@@ -129,14 +133,14 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || (inlineCamera.isOpen && inlineCamera.viewMode === 'hybrid')) return;
-    renderPhotoStrip(canvas, shots, {
+    renderPhotoStrip(canvas, motion.activeShots, {
       layout, splitMode, filter, slotFilterOverrides: styleOverrides?.slotFilters,
       frame, paperBackground, frameOverlay, cutOverlayOverrides: styleOverrides?.cutOverlays,
       cutPoseIds, bakePoseOverlay, effects, stickers, selectedStickerId, caption, showDateStamp, scale: 1,
     }).catch(() => undefined);
   }, [
     bakePoseOverlay, caption, cutPoseIds, effects, filter, fontsReadyTick, frame, frameOverlay,
-    inlineCamera.isOpen, inlineCamera.viewMode, layout, paperBackground, selectedStickerId, shots,
+    inlineCamera.isOpen, inlineCamera.viewMode, layout, motion.activeShots, paperBackground, selectedStickerId,
     showDateStamp, splitMode, stickers, styleOverrides,
   ]);
 
@@ -175,12 +179,10 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
         toolbar={inlineCamera.isOpen ? (
           <ViewfinderToolbar
             cameraViewMode={inlineCamera.viewMode} onToggleCameraViewMode={inlineCamera.onToggleViewMode}
-            frameTag={frameTag} filterLabel={activeSlotFilter.label}
-            devices={inlineCamera.devices} selectedDeviceId={inlineCamera.selectedDeviceId}
-            onStartCamera={(id) => inlineCamera.onStartCamera(id)}
-            splitMode={splitMode} captureSide={inlineCamera.captureSide}
-            onChangeCaptureSide={inlineCamera.onChangeCaptureSide} isCapturing={isCapturing}
-            showSplitLine={inlineCamera.showSplitLine} onToggleSplitLine={inlineCamera.onToggleSplitLine}
+            frameTag={frameTag} filterLabel={activeSlotFilter.label} devices={inlineCamera.devices}
+            selectedDeviceId={inlineCamera.selectedDeviceId} onStartCamera={(id) => inlineCamera.onStartCamera(id)}
+            splitMode={splitMode} captureSide={inlineCamera.captureSide} onChangeCaptureSide={inlineCamera.onChangeCaptureSide}
+            isCapturing={isCapturing} showSplitLine={inlineCamera.showSplitLine} onToggleSplitLine={inlineCamera.onToggleSplitLine}
             ghostOverlay={inlineCamera.ghostOverlay} onToggleGhostOverlay={inlineCamera.onToggleGhostOverlay}
             ghostOpacity={inlineCamera.ghostOpacity} onChangeGhostOpacity={inlineCamera.onChangeGhostOpacity}
             ghostFlip={inlineCamera.ghostFlip} onToggleGhostFlip={inlineCamera.onToggleGhostFlip}
@@ -190,22 +192,20 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
             showCompositionGrid={inlineCamera.showCompositionGrid} onToggleCompositionGrid={inlineCamera.onToggleCompositionGrid}
           />
         ) : undefined}
-        overlay={isSlotView ? (
-          !isCameraReady ? (
-            <div className="absolute inset-0 z-10 bg-[#161514]/88">
-              <CameraEmptyState
-                cameraStatus={inlineCamera.cameraStatus} cameraError={inlineCamera.cameraError}
-                onStartCamera={() => inlineCamera.onStartCamera()} onTriggerUpload={() => fileInputRef.current?.click()}
-              />
+        overlay={isSlotView ? (!isCameraReady ? (
+          <div className="absolute inset-0 z-10 bg-[#161514]/88">
+            <CameraEmptyState
+              cameraStatus={inlineCamera.cameraStatus} cameraError={inlineCamera.cameraError}
+              onStartCamera={() => inlineCamera.onStartCamera()} onTriggerUpload={() => fileInputRef.current?.click()}
+            />
+          </div>
+        ) : (
+          <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
+            <div className="pointer-events-auto">
+              <CameraZoomPill zoom={inlineCamera.cameraZoom} onChangeZoom={inlineCamera.onChangeCameraZoom} disabled={isCapturing} />
             </div>
-          ) : (
-            <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
-              <div className="pointer-events-auto">
-                <CameraZoomPill zoom={inlineCamera.cameraZoom} onChangeZoom={inlineCamera.onChangeCameraZoom} disabled={isCapturing} />
-              </div>
-            </div>
-          )
-        ) : undefined}
+          </div>
+        )) : undefined}
       >
         {inlineCamera.isOpen && inlineCamera.viewMode === 'hybrid' ? (
             <HybridCameraStage
@@ -250,12 +250,21 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
         )}
       </DispenserChute>
 
+      {!inlineCamera.isOpen && motion.hasMotion && (
+        <MotionExportBar
+          isPlaying={motion.isPlaying} onTogglePlay={motion.togglePlay} motionStyle={motionStyle} onToggleStyle={onToggleMotionStyle}
+          isExportingMotion={isExportingMotion} isDisabled={isCapturing || filledCount === 0}
+          onSaveGif={() => onDownloadMotion('gif')} onSaveVideo={() => onDownloadMotion('video')}
+        />
+      )}
+
       {inlineCamera.isOpen ? (
         <ViewfinderFooter
           timerSeconds={inlineCamera.timerSeconds} onChangeTimer={inlineCamera.onChangeTimer}
-          isCapturing={isCapturing} isCameraReady={isCameraReady} shutterLabel={shutterLabel}
-          onCloseCamera={inlineCamera.onClose} onStartCapture={inlineCamera.onStartCapture}
-          onCancelCapture={inlineCamera.onCancelCapture}
+          motionDuration={inlineCamera.motionDuration} onChangeMotionDuration={inlineCamera.onChangeMotionDuration}
+          isRecordingMotion={inlineCamera.isRecordingMotion} isCapturing={isCapturing} isCameraReady={isCameraReady}
+          shutterLabel={shutterLabel} onCloseCamera={inlineCamera.onClose}
+          onStartCapture={inlineCamera.onStartCapture} onCancelCapture={inlineCamera.onCancelCapture}
         />
       ) : (
         <DispenserActionsFooter

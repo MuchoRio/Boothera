@@ -71,6 +71,15 @@ export interface FrameCustomizationState {
     defaultFilterId: FilterId,
     splitModeChanged: boolean,
   ) => void;
+  hydrateFrameState: (saved: {
+    frameId?: FrameId;
+    paperBackground?: PaperBackgroundConfig;
+    frameOverlay?: FrameOverlayId;
+    slotFilterOverrides?: Record<number, FilterId>;
+    cutOverlayOverrides?: Record<number, FrameOverlayId>;
+    bakePoseOverlay?: boolean;
+    poseCustomization?: PoseCustomization;
+  }) => void;
 }
 
 function readFileAsDataUrl(file: File, onLoad: (url: string) => void): void {
@@ -234,6 +243,27 @@ export function useFrameCustomization(): FrameCustomizationState {
 
   const toggleBakePoseOverlay = useCallback(() => setBakePoseOverlay((prev) => !prev), []);
 
+  const hydrateFrameState = useCallback(
+    (saved: {
+      frameId?: FrameId;
+      paperBackground?: PaperBackgroundConfig;
+      frameOverlay?: FrameOverlayId;
+      slotFilterOverrides?: Record<number, FilterId>;
+      cutOverlayOverrides?: Record<number, FrameOverlayId>;
+      bakePoseOverlay?: boolean;
+      poseCustomization?: PoseCustomization;
+    }) => {
+      if (saved.frameId) setFrameId(saved.frameId);
+      if (saved.paperBackground) setPaperBackground({ ...DEFAULT_PAPER_BACKGROUND, ...saved.paperBackground });
+      if (saved.frameOverlay) setFrameOverlay(saved.frameOverlay);
+      if (saved.slotFilterOverrides) setSlotFilterOverrides(saved.slotFilterOverrides);
+      if (saved.cutOverlayOverrides) setCutOverlayOverrides(saved.cutOverlayOverrides);
+      if (typeof saved.bakePoseOverlay === 'boolean') setBakePoseOverlay(saved.bakePoseOverlay);
+      if (saved.poseCustomization) setPoseCustomization(saved.poseCustomization);
+    },
+    [],
+  );
+
   return {
     frameId,
     selectPresetFrame,
@@ -263,5 +293,6 @@ export function useFrameCustomization(): FrameCustomizationState {
     applyOverlayForScope,
     clearCutOverlayOverrides,
     sanitizeForLayout,
+    hydrateFrameState,
   };
 }

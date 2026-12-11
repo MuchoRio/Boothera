@@ -36,7 +36,33 @@ export type FilterId =
 
 export type FrameId = 'white' | 'obsidian' | 'cream' | 'blush' | 'sky' | 'matcha';
 
-export type PaperPatternId = 'polka' | 'gingham' | 'checker' | 'stripes' | 'grid' | 'stars';
+export type PaperPatternId =
+  | 'polka'
+  | 'waves'
+  | 'swirl'
+  | 'wavy-checker'
+  | 'terrazzo'
+  | 'aura'
+  | 'scallop'
+  | 'hearts'
+  | 'bows'
+  | 'clouds'
+  | 'confetti'
+  | 'sparkles'
+  | 'diagonal'
+  | 'gingham'
+  | 'checker'
+  | 'stripes'
+  | 'grid'
+  | 'stars';
+
+export type PaperPatternScale = 'compact' | 'normal' | 'bold';
+
+export type StripFrameStyle = 'framed' | 'seamless';
+
+export type MotionClipDuration = 0 | 1.5 | 2;
+
+export type MotionPlaybackStyle = 'loop' | 'boomerang';
 
 export type EffectTargetSide = 'both' | 'left' | 'right';
 
@@ -45,9 +71,11 @@ export interface PaperBackgroundConfig {
   customColor: string;
   patternId: PaperPatternId;
   patternColor: string;
+  patternScale?: PaperPatternScale;
   imageDataUrl: string | null;
   imageFit: 'cover' | 'tile';
   framed1Cut?: boolean;
+  stripFrameStyle?: StripFrameStyle;
 }
 
 export interface PoseCustomization {
@@ -69,6 +97,7 @@ export interface CapturedShot {
   id: string;
   dataUrl: string;
   originalUrl?: string;
+  motionFrames?: string[];
   source: 'camera' | 'upload';
   capturedAt: number;
 }

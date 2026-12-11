@@ -40,7 +40,7 @@ export default function ClassicStripWorkspace({
   const prevCapturingRef = useRef<boolean>(session.isCapturing);
 
   useEffect(() => {
-    if (session.splitMode !== splitMode) {
+    if (session.hydrated && session.splitMode !== splitMode) {
       session.setSplitMode(splitMode);
     }
   }, [session, splitMode]);
@@ -152,6 +152,9 @@ export default function ClassicStripWorkspace({
               stickers={session.stickers} selectedStickerId={session.selectedStickerId} caption={session.caption}
               showDateStamp={session.showDateStamp} soundEnabled={session.soundEnabled} filledCount={session.filledCount}
               canUndo={session.canUndo} isCapturing={session.isCapturing} isExporting={session.isExporting}
+              isExportingMotion={session.isExportingMotion} motionStyle={session.motionStyle}
+              onToggleMotionStyle={() => session.setMotionStyle((p) => (p === 'boomerang' ? 'loop' : 'boomerang'))}
+              onDownloadMotion={session.downloadMotion}
               statusNotice={session.statusNotice} replaySignal={replaySignal} isEditStripOpen={activeSheet === 'strip-edit'}
               hasStripDecor={session.stickers.length > 0}
               onToggleEditStrip={() => setActiveSheet((prev) => (prev === 'strip-edit' ? null : 'strip-edit'))}
@@ -178,7 +181,9 @@ export default function ClassicStripWorkspace({
                 customRefImageUrl: session.frameConfig.poseCustomization.customRefImageUrl,
                 onCycleCutPose: (cutIdx, delta) => session.frameConfig.cycleCutPose(session.splitMode, cutIdx, delta),
                 onToggleIdeaCard: session.frameConfig.toggleIdeaCard, onClearPoseRefImage: session.frameConfig.clearPoseRefImage,
-                timerSeconds: session.timerSeconds, onChangeTimer: session.setTimerSeconds, activeCountdown: session.activeCountdown,
+                timerSeconds: session.timerSeconds, onChangeTimer: session.setTimerSeconds,
+                motionDuration: session.motionDuration, onChangeMotionDuration: session.setMotionDuration,
+                isRecordingMotion: session.isRecordingMotion, activeCountdown: session.activeCountdown,
                 focusSlot, isSlotTargeted: selectedSlotIndex !== null && selectedSlotIndex < session.totalSlots,
                 onSelectSlot: (idx) => setSelectedSlotIndex(idx), flashActive: session.flashActive,
                 onStartCapture: handleStartCapture, onCancelCapture: session.cancelCapture,

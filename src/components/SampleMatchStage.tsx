@@ -3,13 +3,16 @@ import { SAMPLE_PANEL_ASPECT, buildSampleMatchPanels, resolveLiveSampleLayout, t
 import { computeSampleMatchGeometry, renderSampleMatchCanvas } from '../engine/sampleMatchRenderer';
 import { playPrintDeliver } from '../engine/shutterAudio';
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
+import { useMotionPlayback } from '../hooks/useMotionPlayback';
 import { useStickerDrag } from '../hooks/useStickerDrag';
 import type {
-  CameraStatus, CapturedShot, EffectOptions, FilterPreset, FramePreset, PaperBackgroundConfig, StripSticker, TimerSeconds,
+  CameraStatus, CapturedShot, EffectOptions, FilterPreset, FramePreset,
+  MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig, StripSticker, TimerSeconds,
 } from '../types/booth';
 import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../types/sampleMatch';
 import { DispenserActionsFooter } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
+import { MotionExportBar } from './MotionExportBar';
 import { PoseMatchHeader } from './PoseMatchHeader';
 import { PoseRetakeBar } from './PoseRetakeBar';
 import { SampleLiveToolbar } from './SampleLiveToolbar';
@@ -24,29 +27,32 @@ interface SampleMatchStageProps {
   caption: string; showDateStamp: boolean; soundEnabled: boolean; videoRef: React.RefObject<HTMLVideoElement | null>;
   stickers: ReadonlyArray<StripSticker>; selectedStickerId: string | null;
   cameraStatus: CameraStatus; cameraError: string | null; devices: CameraDeviceOption[]; selectedDeviceId: string;
-  isCameraOpen: boolean; isCapturing: boolean; isExporting: boolean;
+  isCameraOpen: boolean; isCapturing: boolean; isRecordingMotion?: boolean; isExporting: boolean; isExportingMotion?: boolean;
   activeCountdown: number | null; flashActive: boolean; statusNotice: string | null;
-  mirror: boolean; cameraZoom: number; cameraBrightness: number; hasHardwareWide: boolean; showCompositionGrid: boolean; timerSeconds: TimerSeconds;
+  mirror: boolean; cameraZoom: number; cameraBrightness: number; hasHardwareWide: boolean; showCompositionGrid: boolean;
+  timerSeconds: TimerSeconds; motionDuration: MotionClipDuration; motionStyle: MotionPlaybackStyle;
   onStartCamera: () => void; onSwitchCamera: (deviceId: string) => void; onReattachStream: () => void;
   onOpenCamera: () => void; onCloseCamera: () => void; onStartCapture: () => void; onCancelCapture: () => void;
   onSelectUserSlot: (idx: number) => void; onToggleMirror: () => void; onChangeZoom: (val: number) => void; onToggleWideCam: () => void;
-  onToggleGrid: () => void; onChangeTimer: (sec: TimerSeconds) => void; onChangeCaptureMode: (mode: SampleCaptureMode) => void;
+  onToggleGrid: () => void; onChangeTimer: (sec: TimerSeconds) => void; onChangeMotionDuration: (sec: MotionClipDuration) => void;
+  onToggleMotionStyle: () => void; onChangeCaptureMode: (mode: SampleCaptureMode) => void;
   onToggleOutputLayout: () => void; onSwapPosition: () => void;
   onSelectSticker: (id: string | null) => void; onMoveSticker: (id: string, xPct: number, yPct: number) => void; onOpenStickers: () => void;
-  onClearUserShots: () => void; onRetakeSlot: (idx: number) => void; onCropSlot: (idx: number) => void; onRetakeAll: () => void; onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void;
+  onClearUserShots: () => void; onRetakeSlot: (idx: number) => void; onCropSlot: (idx: number) => void; onRetakeAll: () => void;
+  onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void; onDownloadMotion: (format: 'gif' | 'video') => void;
 }
 
 export function SampleMatchStage(props: SampleMatchStageProps) {
   const {
     config, pairSamples, pairAspects, userShots, userSlotCount, filledCount, focusUserSlot, selectedUserSlot,
     filter, effects, frame, paperBackground, caption, showDateStamp, soundEnabled, videoRef, stickers, selectedStickerId,
-    cameraStatus, cameraError, devices, selectedDeviceId, isCameraOpen, isCapturing, isExporting,
+    cameraStatus, cameraError, devices, selectedDeviceId, isCameraOpen, isCapturing, isRecordingMotion = false, isExporting, isExportingMotion = false,
     activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness, hasHardwareWide,
-    showCompositionGrid, timerSeconds, onStartCamera, onSwitchCamera, onReattachStream, onOpenCamera,
+    showCompositionGrid, timerSeconds, motionDuration, motionStyle, onStartCamera, onSwitchCamera, onReattachStream, onOpenCamera,
     onCloseCamera, onStartCapture, onCancelCapture, onSelectUserSlot, onToggleMirror,
-    onChangeZoom, onToggleWideCam, onToggleGrid, onChangeTimer, onChangeCaptureMode, onToggleOutputLayout, onSwapPosition,
-    onSelectSticker, onMoveSticker, onOpenStickers,
-    onClearUserShots, onRetakeSlot, onCropSlot, onRetakeAll, onUploadUserPhotos, onDownloadPng,
+    onChangeZoom, onToggleWideCam, onToggleGrid, onChangeTimer, onChangeMotionDuration, onToggleMotionStyle,
+    onChangeCaptureMode, onToggleOutputLayout, onSwapPosition, onSelectSticker, onMoveSticker, onOpenStickers,
+    onClearUserShots, onRetakeSlot, onCropSlot, onRetakeAll, onUploadUserPhotos, onDownloadPng, onDownloadMotion,
   } = props;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -78,6 +84,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   });
   const activePairAspect = pairAspects[focusUserSlot] ?? SAMPLE_PANEL_ASPECT;
   const liveLayout = resolveLiveSampleLayout(activePairAspect, liveLayoutPref);
+  const motion = useMotionPlayback(userShots, motionStyle, isCameraOpen);
 
   const triggerDelivery = useCallback(() => {
     if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
@@ -136,7 +143,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     const targetCanvas = document.createElement('canvas');
     let cancelled = false;
     renderSampleMatchCanvas(targetCanvas, {
-      config, pairSampleUrls: pairSamples.map((s) => s?.url ?? null), pairAspects, userShots,
+      config, pairSampleUrls: pairSamples.map((s) => s?.url ?? null), pairAspects, userShots: motion.activeShots,
       filter, frame, paperBackground,
       grainLevel: effects.grainLevel, vignette: effects.vignette, ledDateStamp: effects.ledDateStamp,
       caption, showDateStamp, stickers, selectedStickerId, scale: 1,
@@ -153,8 +160,8 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     return () => { cancelled = true; };
   }, [
     caption, config, effects.grainLevel, effects.ledDateStamp, effects.vignette,
-    filter, fontsReadyTick, frame, isCameraOpen, pairAspects, pairSamples, paperBackground,
-    selectedStickerId, showDateStamp, stickers, userShots,
+    filter, fontsReadyTick, frame, isCameraOpen, motion.activeShots, pairAspects, pairSamples, paperBackground,
+    selectedStickerId, showDateStamp, stickers,
   ]);
 
   const activeUserPanel = panels.find((p) => p.role === 'user' && p.userShotIndex === focusUserSlot);
@@ -230,9 +237,20 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
         <PoseRetakeBar userShots={userShots} userSlotCount={userSlotCount} isCapturing={isCapturing} onRetakeSlot={onRetakeSlot} onCropSlot={onCropSlot} onRetakeAll={onRetakeAll} />
       )}
 
+      {!isCameraOpen && motion.hasMotion && (
+        <MotionExportBar
+          isPlaying={motion.isPlaying} onTogglePlay={motion.togglePlay}
+          motionStyle={motionStyle} onToggleStyle={onToggleMotionStyle}
+          isExportingMotion={isExportingMotion} isDisabled={isCapturing || filledCount === 0}
+          onSaveGif={() => onDownloadMotion('gif')} onSaveVideo={() => onDownloadMotion('video')}
+        />
+      )}
+
       {isCameraOpen ? (
         <ViewfinderFooter
           timerSeconds={timerSeconds} onChangeTimer={onChangeTimer}
+          motionDuration={motionDuration} onChangeMotionDuration={onChangeMotionDuration}
+          isRecordingMotion={isRecordingMotion}
           isCapturing={isCapturing} isCameraReady={cameraStatus === 'ready'} shutterLabel={shutterLabel}
           onCloseCamera={onCloseCamera} onStartCapture={onStartCapture} onCancelCapture={onCancelCapture}
         />

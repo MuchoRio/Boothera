@@ -1,4 +1,4 @@
-import type { FramePreset, PaperBackgroundConfig, PaperPatternId } from '../types/booth';
+import type { FramePreset, PaperBackgroundConfig, PaperPatternId, PaperPatternScale } from '../types/booth';
 
 export interface PaperPatternSpec {
   id: PaperPatternId;
@@ -7,6 +7,18 @@ export interface PaperPatternSpec {
 
 export const PAPER_PATTERN_PRESETS: readonly PaperPatternSpec[] = [
   { id: 'polka', label: 'Polka Dot' },
+  { id: 'waves', label: 'Waves' },
+  { id: 'swirl', label: 'Swirl' },
+  { id: 'wavy-checker', label: 'Wavy Check' },
+  { id: 'terrazzo', label: 'Terrazzo' },
+  { id: 'aura', label: 'Aura Blur' },
+  { id: 'scallop', label: 'Scallop' },
+  { id: 'hearts', label: 'Hearts' },
+  { id: 'bows', label: 'Ribbons' },
+  { id: 'clouds', label: 'Clouds' },
+  { id: 'confetti', label: 'Confetti' },
+  { id: 'sparkles', label: 'Sparkles' },
+  { id: 'diagonal', label: 'Diagonal' },
   { id: 'gingham', label: 'Gingham' },
   { id: 'checker', label: 'Checker' },
   { id: 'stripes', label: 'Pin Stripes' },
@@ -14,11 +26,22 @@ export const PAPER_PATTERN_PRESETS: readonly PaperPatternSpec[] = [
   { id: 'stars', label: 'Micro Stars' },
 ];
 
+export const PAPER_PATTERN_SCALES: ReadonlyArray<{ id: PaperPatternScale; label: string; multiplier: number }> = [
+  { id: 'compact', label: 'Compact', multiplier: 0.72 },
+  { id: 'normal', label: 'Normal', multiplier: 1 },
+  { id: 'bold', label: 'Bold', multiplier: 1.38 },
+];
+
+export function resolvePatternScaleMultiplier(scale?: PaperPatternScale): number {
+  return PAPER_PATTERN_SCALES.find((item) => item.id === scale)?.multiplier ?? 1;
+}
+
 export const DEFAULT_PAPER_BACKGROUND: PaperBackgroundConfig = {
   mode: 'preset',
   customColor: '#F3ECE0',
   patternId: 'polka',
   patternColor: '#D97B8A',
+  patternScale: 'normal',
   imageDataUrl: null,
   imageFit: 'cover',
 };

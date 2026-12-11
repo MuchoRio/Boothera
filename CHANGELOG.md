@@ -4,6 +4,14 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.18.0] - 2026-12-11
+
+### Added
+- **Live Motion Strips (1.5s / 2s Clips + GIF & Video Export)**: Pre-shutter camera burst recorder (`motionCapture.ts`) captures 1.5s or 2s live clips (toggleable right in `ViewfinderFooter`) across all 3 modes (`Pose Match`, `Free Strip`, `Split L | R`), with live animated Play/Pause strip preview (`useMotionPlayback.ts`), `Loop` & `Boomerang` styles (`MotionExportBar`), pure zero-dependency GIF89a encoding (`gifEncoder.ts`), and native MP4/WebM `MediaRecorder` video export (`motionExporter.ts`).
+- **18 Procedural Vector Paper Patterns & Scale Controls**: Expanded `paperPatterns.ts` and added `paperArtisticPatterns.ts` with 12 artistic styles (`Waves`, `Swirl`, `Wavy Check`, `Terrazzo`, `Aura Blur`, `Scallop`, `Hearts`, `Ribbons`, `Clouds`, `Confetti`, `Sparkles`, `Diagonal`) alongside the 6 classic patterns, complete with live mini canvas swatches (`PaperPatternSwatch`), `Compact | Normal | Bold` scale controls (`PaperPatternGrid`), and full unlock inside Pose Match (`SampleFramedFinishControls`) as well as `Free Strip` and `Split L | R`.
+- **Global `Framed Strip` | `Seamless` Toggle for `Free Strip` & `Split L | R`**: Exposed unified border/seamless switching (`isStripSeamless` + `resolveEffectiveLayout`) in `LayoutFrameControls` for all grid sizes (`1-Cut`..`6-Cut`) without switching to Pose Match.
+- **Automatic IndexedDB Session Persistence (`studioStorage.ts`)**: Persists captured and imported photos (with lossless `originalUrl`), live motion clips, custom poses, imported paper backgrounds, stickers, and last active workspace (`useDebouncedStorage` with `pagehide` flush) across page reloads with no `localStorage` 5 MB quota failures.
+
 ## [1.17.0] - 2026-12-11
 
 ### Fixed

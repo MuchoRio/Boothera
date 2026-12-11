@@ -1,5 +1,7 @@
 import { Layers } from 'lucide-react';
-import type { FilterId, FrameId, FramePreset, StripSticker, TimerSeconds } from '../types/booth';
+import type {
+  FilterId, FrameId, FramePreset, PaperBackgroundConfig, StripSticker, TimerSeconds,
+} from '../types/booth';
 import type {
   SampleAssetItem, SampleCaptureMode, SampleCategory, SampleFrameStyle,
   SampleMatchConfig, SampleOutputLayout, SamplePairCount, SamplePosition,
@@ -27,7 +29,7 @@ interface SampleMatchControlsProps {
   activeTab: PoseSetupTabId; onChangeTab: (tab: PoseSetupTabId) => void;
   filledCount: number; stickerEditor: StickerEditorBridge;
   activePairIndex: number; activePairSampleId: string;
-  filterId: FilterId; frameId: FrameId; frame: FramePreset;
+  filterId: FilterId; frameId: FrameId; frame: FramePreset; paperBackground: PaperBackgroundConfig;
   caption: string; showDateStamp: boolean; timerSeconds: TimerSeconds;
   onSelectPairIndex: (idx: number) => void; onSelectSample: (id: string) => void;
   onUploadCustomSample: (file: File, category: SampleCategory) => void; onUploadPoseFile?: (file: File, category: SampleCategory) => void; onEditActivePose?: () => void;
@@ -35,7 +37,9 @@ interface SampleMatchControlsProps {
   onChangeFrameStyle: (style: SampleFrameStyle) => void; onChangePairCount: (count: SamplePairCount) => void;
   onChangeCaptureMode: (mode: SampleCaptureMode) => void; onChangeTimer: (sec: TimerSeconds) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void; onSelectFilter: (id: FilterId) => void;
-  onSelectFrame: (id: FrameId) => void; onChangeCaption: (value: string) => void; onToggleDateStamp: () => void;
+  onSelectFrame: (id: FrameId) => void; onChangePaperBackground: React.Dispatch<React.SetStateAction<PaperBackgroundConfig>>;
+  onUploadPaperImage: (file: File) => void; onClearPaperImage: () => void;
+  onChangeCaption: (value: string) => void; onToggleDateStamp: () => void;
 }
 
 const SETUP_TABS: ReadonlyArray<{ id: PoseSetupTabId; label: string }> = [
@@ -47,11 +51,12 @@ const SETUP_TABS: ReadonlyArray<{ id: PoseSetupTabId; label: string }> = [
 
 export function SampleMatchControls({
   config, samples, activeTab, onChangeTab, filledCount, stickerEditor,
-  activePairIndex, activePairSampleId, filterId, frameId, frame,
+  activePairIndex, activePairSampleId, filterId, frameId, frame, paperBackground,
   caption, showDateStamp, timerSeconds,
   onSelectPairIndex, onSelectSample, onUploadCustomSample, onUploadPoseFile, onEditActivePose, onChangePosition,
   onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangeCaptureMode,
   onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onSelectFrame,
+  onChangePaperBackground, onUploadPaperImage, onClearPaperImage,
   onChangeCaption, onToggleDateStamp,
 }: SampleMatchControlsProps) {
   const isSide = config.outputLayout === 'side';
@@ -69,6 +74,10 @@ export function SampleMatchControls({
     <SampleFramedFinishControls
       frameId={frameId}
       onSelectFrame={onSelectFrame}
+      paperBackground={paperBackground}
+      onChangePaperBackground={onChangePaperBackground}
+      onUploadPaperImage={onUploadPaperImage}
+      onClearPaperImage={onClearPaperImage}
       caption={caption}
       onChangeCaption={onChangeCaption}
       showDateStamp={showDateStamp}
@@ -205,28 +214,20 @@ export function SampleMatchControls({
               Frame Output
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: 'seamless' as const, label: 'Seamless' },
-                { id: 'framed' as const, label: 'Framed Strip' },
-              ].map((opt) => {
-                const active = config.frameStyle === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onChangeFrameStyle(opt.id)}
-                    className="h-10 shrink-0 whitespace-nowrap rounded-xl border px-2.5 text-xs font-semibold transition-colors"
-                    style={{
-                      backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
-                      borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
-                      color: active ? 'var(--hb-surface)' : 'var(--hb-ink)',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+        {(
+          [{ id: 'seamless' as const, label: 'Seamless' }, { id: 'framed' as const, label: 'Framed Strip' }]
+        ).map((opt) => {
+          const active = config.frameStyle === opt.id;
+          return (
+            <button key={opt.id} type="button" aria-pressed={active} onClick={() => onChangeFrameStyle(opt.id)}
+              className="h-10 shrink-0 whitespace-nowrap rounded-xl border px-2.5 text-xs font-semibold transition-colors"
+              style={{
+                backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
+                borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
+                color: active ? 'var(--hb-surface)' : 'var(--hb-ink)',
+              }}>{opt.label}</button>
+          );
+        })}
             </div>
             {framedControls}
           </div>

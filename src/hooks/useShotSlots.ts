@@ -70,11 +70,16 @@ export function useShotSlots(initialCount: number, totalSlots: number) {
     });
   }, [totalSlots]);
 
+  const hydrateShots = useCallback((saved: ReadonlyArray<CapturedShot | null>, targetCount: number) => {
+    setState({ shots: resizeSlots(saved, targetCount), history: [] });
+  }, []);
+
   return {
     shots: state.shots,
     canUndo: state.history.length > 0,
     updateShotsWithHistory,
     resizeForMode,
+    hydrateShots,
     swapCut,
     clearSlot,
     resetSlots,

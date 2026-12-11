@@ -4,6 +4,7 @@ import type {
   FilterPreset,
   FramePreset,
   GrainLevel,
+  MotionPlaybackStyle,
   PaperBackgroundConfig,
   StripSticker,
 } from '../types/booth';
@@ -11,6 +12,8 @@ import type { SampleMatchConfig, SampleMatchPanelSpec } from '../types/sampleMat
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
 import { drawVignette, loadCachedImage } from './imageCache';
 import { clampCaption, computeCoverCropRect, formatDateStamp, formatLedDateStamp } from './layoutMath';
+import { getMaxMotionFrameCount, getShotsAtMotionStep } from './motionCapture';
+import { exportAnimatedStripGif, exportAnimatedStripVideo } from './motionExporter';
 import { drawFooterReadabilityPill, drawPaperBackground } from './paperRenderer';
 import { drawStickers } from './stickerRenderer';
 
@@ -257,4 +260,24 @@ export async function exportSampleMatchPng(options: SampleMatchRenderOptions): P
   const d = options.date ?? new Date();
   const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
   return { blob, filename: `boothera-pose-${stamp}.png` };
+}
+
+export async function exportSampleMatchMotion(
+  options: SampleMatchRenderOptions,
+  style: MotionPlaybackStyle,
+  format: 'gif' | 'video',
+): Promise<{ blob: Blob; filename: string }> {
+  const frameCount = getMaxMotionFrameCount(options.userShots);
+  const d = options.date ?? new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+  const params = {
+    frameCount,
+    style,
+    baseFilename: `boothera-pose-live-${stamp}`,
+    renderStepCanvas: async (targetCanvas: HTMLCanvasElement, stepIdx: number) => {
+      const stepShots = getShotsAtMotionStep(options.userShots, stepIdx, 'loop');
+      await renderSampleMatchCanvas(targetCanvas, { ...options, userShots: stepShots, scale: 1, selectedStickerId: null });
+    },
+  };
+  return format === 'gif' ? exportAnimatedStripGif(params) : exportAnimatedStripVideo(params);
 }

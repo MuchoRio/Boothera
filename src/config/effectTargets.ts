@@ -1,4 +1,4 @@
-import type { EffectTargetSide, FrameId, PaperBackgroundConfig } from '../types/booth';
+import type { EffectTargetSide, FrameId, LayoutId, PaperBackgroundConfig } from '../types/booth';
 
 export const EFFECT_TARGET_SIDES: ReadonlyArray<{ id: EffectTargetSide; label: string }> = [
   { id: 'both', label: 'Both' },
@@ -43,8 +43,20 @@ export function isOneCutFramed(
   paperBg?: PaperBackgroundConfig,
   frameId?: FrameId,
 ): boolean {
+  if (paperBg?.stripFrameStyle === 'seamless') return false;
+  if (paperBg?.stripFrameStyle === 'framed') return true;
   if (typeof paperBg?.framed1Cut === 'boolean') {
     return paperBg.framed1Cut;
   }
   return Boolean((paperBg && paperBg.mode !== 'preset') || (frameId && frameId !== 'white'));
+}
+
+export function isStripSeamless(
+  layoutId: LayoutId,
+  paperBg?: PaperBackgroundConfig,
+  frameId?: FrameId,
+): boolean {
+  if (paperBg?.stripFrameStyle === 'seamless') return true;
+  if (paperBg?.stripFrameStyle === 'framed') return false;
+  return layoutId === '1cut' && !isOneCutFramed(paperBg, frameId);
 }

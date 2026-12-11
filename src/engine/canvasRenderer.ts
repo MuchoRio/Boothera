@@ -3,7 +3,7 @@ import { getCutShapeForIndex } from '../config/frameOverlays';
 import { getFilterPreset } from '../config/presets';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
-import type { CapturedShot, MoodLightConfig, SplitMode, StripCutGroup, StripRenderOptions, StripSlotRect } from '../types/booth';
+import type { CapturedShot, MoodLightConfig, MotionPlaybackStyle, SplitMode, StripCutGroup, StripRenderOptions, StripSlotRect } from '../types/booth';
 import { drawCutOverlayDecorations } from './cutDecorations';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
 import { drawVignette, loadCachedImage } from './imageCache';
@@ -16,6 +16,8 @@ import {
   formatDateStamp,
   formatLedDateStamp,
 } from './layoutMath';
+import { getMaxMotionFrameCount, getShotsAtMotionStep } from './motionCapture';
+import { exportAnimatedStripGif, exportAnimatedStripVideo } from './motionExporter';
 import { drawMoodLightOnCut } from './moodLightRenderer';
 import { drawFooterReadabilityPill, drawPaperBackground } from './paperRenderer';
 import {
@@ -198,7 +200,7 @@ export async function renderPhotoStrip(
     }
     ctx.restore();
 
-    if (options.layout.paddingX > 0 || options.layout.slotRadius > 0) {
+    if (effectiveLayout.paddingX > 0 || effectiveLayout.slotRadius > 0) {
       ctx.save();
       traceCutShapePath(ctx, cut.x, cut.y, cut.width, cut.height, cut.radius, cutShape);
       ctx.strokeStyle = options.frame.borderColor;
@@ -248,4 +250,24 @@ export async function exportStripPng(
     blob,
     filename: buildExportFilename(options.layout.id, options.splitMode, options.date),
   };
+}
+
+export async function exportStripMotion(
+  shots: ReadonlyArray<CapturedShot | null>,
+  options: StripRenderOptions,
+  style: MotionPlaybackStyle,
+  format: 'gif' | 'video',
+): Promise<{ blob: Blob; filename: string }> {
+  const frameCount = getMaxMotionFrameCount(shots);
+  const baseFilename = buildExportFilename(options.layout.id, options.splitMode, options.date).replace(/\.png$/i, '-live');
+  const params = {
+    frameCount,
+    style,
+    baseFilename,
+    renderStepCanvas: async (targetCanvas: HTMLCanvasElement, stepIdx: number) => {
+      const stepShots = getShotsAtMotionStep(shots, stepIdx, 'loop');
+      await renderPhotoStrip(targetCanvas, stepShots, { ...options, scale: 1, selectedStickerId: null });
+    },
+  };
+  return format === 'gif' ? exportAnimatedStripGif(params) : exportAnimatedStripVideo(params);
 }

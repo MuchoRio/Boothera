@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { isStripSeamless } from '../config/effectTargets';
 import { LAYOUT_PRESETS } from '../config/presets';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
-import type { LayoutId, SplitMode } from '../types/booth';
+import type { LayoutId, SplitMode, StripFrameStyle } from '../types/booth';
 import { PaperControls } from './PaperControls';
 
 interface LayoutFrameControlsProps {
@@ -19,9 +20,53 @@ export function LayoutFrameControls({
 }: LayoutFrameControlsProps) {
   const [subTab, setSubTab] = useState<'grid' | 'frame'>('grid');
   const hasCustomPaper = frameConfig.paperBackground.mode !== 'preset';
+  const isSeamless = isStripSeamless(layoutId, frameConfig.paperBackground, frameConfig.frameId);
+  const currentStyle: StripFrameStyle = isSeamless ? 'seamless' : 'framed';
+
+  const setFrameStyle = (style: StripFrameStyle) => {
+    frameConfig.setPaperBackground((prev) => ({
+      ...prev,
+      stripFrameStyle: style,
+      framed1Cut: style === 'framed',
+    }));
+  };
 
   return (
     <div className="space-y-3">
+      <div className="space-y-1.5">
+        <span className="block text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
+          Frame Style
+        </span>
+        <div
+          role="group"
+          aria-label="Frame output style"
+          className="grid grid-cols-2 gap-1.5 rounded-xl border p-1"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+        >
+          {([
+            { id: 'framed' as const, label: 'Framed Strip' },
+            { id: 'seamless' as const, label: 'Seamless' },
+          ]).map((opt) => {
+            const active = currentStyle === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFrameStyle(opt.id)}
+                className="h-8 shrink-0 whitespace-nowrap rounded-lg px-2 text-xs font-semibold transition-colors"
+                style={{
+                  backgroundColor: active ? 'var(--hb-ink)' : 'transparent',
+                  color: active ? 'var(--hb-surface)' : 'var(--hb-muted)',
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div
         role="tablist"
         aria-label="Layout and frame sections"
@@ -52,7 +97,7 @@ export function LayoutFrameControls({
             color: subTab === 'frame' ? 'var(--hb-surface)' : 'var(--hb-muted)',
           }}
         >
-          <span>Frame</span>
+          <span>Paper &amp; Pattern</span>
           {hasCustomPaper && (
             <span
               aria-hidden="true"

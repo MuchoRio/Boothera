@@ -1,6 +1,7 @@
-import { computeRelativeLuminance } from '../config/paperPatterns';
+import { computeRelativeLuminance, resolvePatternScaleMultiplier } from '../config/paperPatterns';
 import type { FramePreset, PaperBackgroundConfig } from '../types/booth';
 import { computeCoverCropRect } from './layoutMath';
+import { drawArtisticPatternTile } from './paperArtisticPatterns';
 
 function drawPatternTile(
   ctx: CanvasRenderingContext2D,
@@ -9,14 +10,20 @@ function drawPatternTile(
   paperBg: PaperBackgroundConfig,
   scale: number,
 ): void {
-  const step = Math.round(28 * scale);
+  const effectiveScale = scale * resolvePatternScaleMultiplier(paperBg.patternScale);
+  const step = Math.round(28 * effectiveScale);
   const accent = paperBg.patternColor || '#D97B8A';
   ctx.save();
   ctx.fillStyle = accent;
   ctx.strokeStyle = accent;
 
+  if (drawArtisticPatternTile(ctx, width, height, paperBg.patternId, accent, effectiveScale)) {
+    ctx.restore();
+    return;
+  }
+
   if (paperBg.patternId === 'polka') {
-    const r = Math.max(2, 4.2 * scale);
+    const r = Math.max(2, 4.2 * effectiveScale);
     ctx.globalAlpha = 0.72;
     for (let row = 0; row * step < height + step; row += 1) {
       const offsetX = row % 2 === 1 ? step * 0.5 : 0;
@@ -36,14 +43,14 @@ function drawPatternTile(
       }
     }
   } else if (paperBg.patternId === 'gingham') {
-    const band = Math.round(18 * scale);
+    const band = Math.round(18 * effectiveScale);
     ctx.globalAlpha = 0.16;
     for (let x = 0; x < width; x += band * 2) ctx.fillRect(x, 0, band, height);
     for (let y = 0; y < height; y += band * 2) ctx.fillRect(0, y, width, band);
   } else if (paperBg.patternId === 'stripes') {
     ctx.globalAlpha = 0.28;
-    ctx.lineWidth = Math.max(1.5, 2.5 * scale);
-    const gap = Math.round(16 * scale);
+    ctx.lineWidth = Math.max(1.5, 2.5 * effectiveScale);
+    const gap = Math.round(16 * effectiveScale);
     for (let x = 0; x < width; x += gap) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
@@ -52,8 +59,8 @@ function drawPatternTile(
     }
   } else if (paperBg.patternId === 'grid') {
     ctx.globalAlpha = 0.25;
-    ctx.lineWidth = Math.max(1, 1.2 * scale);
-    const gap = Math.round(22 * scale);
+    ctx.lineWidth = Math.max(1, 1.2 * effectiveScale);
+    const gap = Math.round(22 * effectiveScale);
     for (let x = 0; x < width; x += gap) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
     }
@@ -62,9 +69,9 @@ function drawPatternTile(
     }
   } else if (paperBg.patternId === 'stars') {
     ctx.globalAlpha = 0.72;
-    const arm = 4.5 * scale;
-    const gap = Math.round(34 * scale);
-    ctx.lineWidth = Math.max(1.2, 1.6 * scale);
+    const arm = 4.5 * effectiveScale;
+    const gap = Math.round(34 * effectiveScale);
+    ctx.lineWidth = Math.max(1.2, 1.6 * effectiveScale);
     ctx.lineCap = 'round';
     for (let row = 0; row * gap < height + gap; row += 1) {
       const shift = row % 2 === 1 ? gap * 0.5 : 0;
