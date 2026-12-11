@@ -4,6 +4,19 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.12.0] - 2026-12-11
+
+### Changed
+- **Pose Match Rebrand**: Renamed all user-facing `Sample Match` labels across the studio header, cover, dispenser, gallery, controls, and exports (`boothera-pose-*.png`) to **Pose Match**.
+- **3-Tab Pose Match Inspector (`Layout` | `Poses` | `Style`)**: Reorganized the right control panel into clean tabs and fixed the duplicate `Framed Paper & Stamp` panel bug.
+- **Circular Paper Swatches**: Replaced truncated 3-column paper pill buttons with a single row of 6 circular paper swatches displaying the full active paper name cleanly.
+
+### Added
+- **`Side` (Side-by-Side) & `Stack` (Top/Bottom) Final Strip Switching**: Added instant post-capture and pre-capture switching between vertical `Stack` (`1x2`/`1x4`/`1x6`) and horizontal `Side` (`2x1`/`2x2`/`2x3`) layouts across `PoseMatchHeader`, `SampleMatchControls` (`Arrangement` + dynamic `Order`), `PosePairExamples` mini-diagrams, `35MM PRINT TRAY` live preview, and 2x PNG exports.
+- **44 New Solo, Duo & Group Poses (`Total: 68`)**: Expanded the built-in Pose Gallery to `22` Solo, `33` Duo, and `13` Group references (`kitten-white-peace-blep.jpg`, `monkey-earphone-shaka.jpg`, `monkey-pink-bow-blep.jpg`, `monkey-red-hoodie-sass.jpg`, `monkey-sunset-squint.jpg`, `monkey-hoodie-shaka.jpg`, `monkey-close-blep.jpg`, `chihuahua-cap-scream.jpg`, `chihuahua-croc-hat.jpg`, `chihuahua-derp-blep.jpg`, `kitten-floral-wink-blep.jpg`, `kitten-crosseyed-blep.jpg`, `cat-shock-gasp.jpg`, `cat-grey-wink-blep.jpg`, `cat-shades-adjust.jpg`, `kitten-paw-heart.jpg`, `kitten-red-rose.jpg`, `cat-chick-hat-blep.jpg`, `cat-pink-helmet-shades.jpg`, `cat-wink-shock-selfie.jpg`, `monkey-think-idea-duo.jpg`, `husky-cat-grumpy-glare.jpg`, `samoyed-cat-blep-hug.jpg`, `cat-hamster-tower-peace.jpg`, `deer-blep-dog-smile.jpg`, `cat-lion-bunny-duo.jpg`, `pom-happy-sleepy-duo.jpg`, `kitten-cap-biscuit-duo.jpg`, `kitten-kiss-marks-duo.jpg`, `kitten-peek-closeup-duo.jpg`, `cat-cheek-cuddle-duo.jpg`, `cat-eyes-closeup-duo.jpg`, `cat-cheek-bite-duo.jpg`, `cat-cheek-kiss-duo.jpg`, `kitten-glasses-duo.jpg`, `shiba-selfie-trio.jpg`, `shiba-squish-trio.jpg`, `chimp-hug-trio.jpg`, `cat-paris-selfie-trio.jpg`, `cat-sunglasses-trio.jpg`, `cat-scarf-trio.jpg`, `bears-heart-trio.jpg`, `bears-hug-trio.jpg`, `bears-peek-trio.jpg`).
+- **Visual Pair Layout Examples**: Added live mini-strip diagram cards for `1 Pair (2 cuts)`, `2 Pairs (4 cuts)`, and `3 Pairs (6 cuts)` that update with `Pose Top` / `You Top` and `Seamless` / `Framed Strip`.
+- **`Fit All` | `Zoom` Print Tray Toggle**: Defaulted multi-pair and tall portrait strips to `Fit All` so all paired cuts and footer stamps remain visible at once without scroll clipping.
+
 ## [1.11.0] - 2026-12-11
 
 ### Changed

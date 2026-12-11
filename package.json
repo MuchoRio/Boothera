@@ -1,8 +1,8 @@
 {
   "name": "boothera",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "private": true,
-  "description": "Boothera: Match the Pose. Print the Era. Browser-only self-photo studio with Sample Match, live WebRTC countdown, film filters, and 2x PNG export.",
+  "description": "Boothera: Match the Pose. Print the Era. Browser-only self-photo studio with Pose Match, live WebRTC countdown, film filters, and 2x PNG export.",
   "type": "module",
   "scripts": {
     "dev": "vite",

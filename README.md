@@ -8,14 +8,14 @@
 
 **Live Studio:** [muchorio.github.io/Boothera](https://muchorio.github.io/Boothera/)
 
-**Browser-only Korean self-photo studio** built around **Sample Match** pose pairing, 24 Solo/Duo/Group meme references, custom sample uploads, 12 film filters, Framed Strip paper presets with footer captions and date stamps, live WebRTC countdown, and high-resolution 2x PNG export (`boothera-*.png`).
+**Browser-only Korean self-photo studio** built around **Pose Match** pairing, 68 Solo/Duo/Group pose references, custom pose uploads, 12 film filters, Framed Strip paper presets with footer captions and date stamps, live WebRTC countdown, and high-resolution 2x PNG export (`boothera-*.png`).
 
 All camera frames and uploaded photos are processed locally on HTML5 Canvas inside your browser. Zero images are uploaded or stored on any server.
 
 ## Features
 
-- **Focused `Sample Match Studio` & 4 Color Palettes**: Opens with the `BOOTH / ERA` Welcome Cover, then launches into the **`35MM PRINT TRAY`** (`Sample Match Dispenser`) with smart auto-adapting live view (`Side` for portrait/square poses, `Stack` for wide poses), `Flip Cam` multi-lens switching, `35MM PRINT TRAY` delivery animation, and 4 live WCAG AA palettes (**Forest Green**, **Vintage Cobalt**, **Signal Orange**, **Espresso Ink**).
-- **Framed & Seamless Outputs**: Switch between `Seamless Borderless` and `Framed Strip` (revealing 6 studio paper presets, custom footer caption, and toggleable date stamp) across `1`, `2`, or `3` independent pose pairs with `Sample Top` / `You Top` swapping.
+- **Focused `Pose Match Studio` & 4 Color Palettes**: Opens with the `BOOTH / ERA` Welcome Cover, then launches into the **`35MM PRINT TRAY`** (`Pose Match Dispenser`) with `Fit All` | `Zoom` preview modes, smart auto-adapting live view (`Side` for portrait/square poses, `Stack` for wide poses), `Flip Cam` multi-lens switching, `35MM PRINT TRAY` delivery animation, and 4 live WCAG AA palettes (**Forest Green**, **Vintage Cobalt**, **Signal Orange**, **Espresso Ink**).
+- **3-Tab Studio Inspector & Visual Pair Examples**: Organized into `Layout` (live mini-strip diagrams for `1 Pair`, `2 Pairs`, `3 Pairs`, `Pose Top` / `You Top`, `Seamless` / `Framed Strip`), `Poses` (68 built-in + custom pose gallery), and `Style` (circular paper swatches, footer caption, date stamp, and 12 film filters).
 - **Lazy-Loaded Classic Strip Engine**: Full multi-cut (`1-Cut` through `6-Cut`), `Solo Frame` & `Split L | R` modes, `Mood Light`, `Print Window`, `Pose Guides`, and iOS sticker tools remain preserved behind `FEATURE_FLAGS.showClassicStripModes` and load lazily on demand.
 - **Mode-Aware Cut Styles, Custom Poses & Idea Cards**: Choose from 10 cut styles (`Clean`, `Shape Mix`, `Film Roll`, `Instant Border`, `Editorial Frame`, `Stamp Perf`, `Washi Tape`, `Retro VHS`, mode-scoped **`Couple Poses`** with 12 poses, or **`Solo Guides`** with 10 guides), pick poses per cut (`01..06`), apply Packs (`K-Idol Classic`, `Chaotic Cat Energy`), Shuffle, or open the non-printed **Pose Idea Card** with optional reference photo import.
 - **Custom Paper Color, Patterns & Image Import**: Pick any of 6 studio paper presets, dial a custom hex solid color with adaptive WCAG contrast, apply 6 procedural patterns (`Polka Dot`, `Gingham`, `Checker`, `Pin Stripes`, `Grid`, `Micro Stars`), or upload your own `Cover`/`Tile` background image.
