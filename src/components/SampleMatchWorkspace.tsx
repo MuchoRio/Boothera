@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { isWideZoom } from '../config/cameraOptics';
 import type { useCameraStream } from '../hooks/useCameraStream';
 import type { useSampleMatch } from '../hooks/useSampleMatch';
@@ -10,7 +11,7 @@ import type {
   PaperBackgroundConfig,
   TimerSeconds,
 } from '../types/booth';
-import { SampleMatchControls } from './SampleMatchControls';
+import { SampleMatchControls, type PoseSetupTabId } from './SampleMatchControls';
 import { SampleMatchStage } from './SampleMatchStage';
 
 interface SampleMatchWorkspaceProps {
@@ -43,6 +44,15 @@ interface SampleMatchWorkspaceProps {
 
 export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
   const { sampleMatch, camera } = props;
+  const [setupTab, setSetupTab] = useState<PoseSetupTabId>('layout');
+  const controlsRef = useRef<HTMLDivElement | null>(null);
+
+  const openStickersTab = () => {
+    setSetupTab('stickers');
+    window.requestAnimationFrame(() => {
+      controlsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  };
 
   return (
     <main className="mx-auto w-full max-w-[960px] flex-1 px-4 pt-3 pb-12 sm:px-6 sm:pt-4">
@@ -64,6 +74,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           showDateStamp={props.showDateStamp}
           soundEnabled={props.soundEnabled}
           videoRef={camera.videoRef}
+          stickers={sampleMatch.stickers}
+          selectedStickerId={sampleMatch.selectedStickerId}
           cameraStatus={camera.status}
           cameraError={camera.errorMessage}
           devices={camera.devices}
@@ -100,6 +112,9 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onChangeCaptureMode={sampleMatch.setCaptureMode}
           onToggleOutputLayout={sampleMatch.toggleOutputLayout}
           onSwapPosition={sampleMatch.swapPosition}
+          onSelectSticker={sampleMatch.setSelectedStickerId}
+          onMoveSticker={sampleMatch.moveSticker}
+          onOpenStickers={openStickersTab}
           onClearUserShots={sampleMatch.clearUserShots}
           onRetakeSlot={(idx) => { sampleMatch.retakeSlot(idx); props.onOpenCamera(); }}
           onRetakeAll={() => { sampleMatch.retakeAll(); props.onOpenCamera(); }}
@@ -107,10 +122,21 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onDownloadPng={sampleMatch.downloadPng}
         />
 
-        <div className="lg:sticky lg:top-4">
+        <div ref={controlsRef} className="lg:sticky lg:top-4">
           <SampleMatchControls
             config={sampleMatch.config}
             samples={sampleMatch.allSamples}
+            activeTab={setupTab}
+            onChangeTab={setSetupTab}
+            filledCount={sampleMatch.filledCount}
+            stickerEditor={{
+              stickers: sampleMatch.stickers,
+              selectedStickerId: sampleMatch.selectedStickerId,
+              onAddSticker: sampleMatch.addSticker,
+              onUpdateSticker: sampleMatch.updateSticker,
+              onRemoveSticker: sampleMatch.removeSticker,
+              onClearStickers: sampleMatch.clearStickers,
+            }}
             activePairIndex={sampleMatch.activePairIndex}
             activePairSampleId={sampleMatch.pairSamples[sampleMatch.activePairIndex]?.id ?? sampleMatch.config.sampleId}
             filterId={props.filterId}

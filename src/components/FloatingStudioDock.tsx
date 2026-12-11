@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { LayoutGrid, SlidersHorizontal, UserRound, X } from 'lucide-react';
+import { LayoutGrid, SlidersHorizontal, SmilePlus, UserRound, X } from 'lucide-react';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
 import type { EffectOptions, FilterId, LayoutId, SplitMode } from '../types/booth';
 import { EffectsControls } from './EffectsControls';
@@ -14,6 +14,10 @@ interface FloatingStudioDockProps {
   layoutCustomActive: boolean;
   filterCustomActive: boolean;
   poseCustomActive: boolean;
+  isStickersOpen?: boolean;
+  onToggleStickers?: () => void;
+  stickerCount?: number;
+  canEditStickers?: boolean;
 }
 
 interface StudioOptionPanelProps {
@@ -134,6 +138,10 @@ export function FloatingStudioDock({
   layoutCustomActive,
   filterCustomActive,
   poseCustomActive,
+  isStickersOpen = false,
+  onToggleStickers,
+  stickerCount = 0,
+  canEditStickers = false,
 }: FloatingStudioDockProps) {
   const activeFlags: Record<DockSheetId, boolean> = {
     layout: layoutCustomActive,
@@ -172,6 +180,22 @@ export function FloatingStudioDock({
             </button>
           );
         })}
+        {onToggleStickers && canEditStickers && (
+          <button
+            type="button"
+            aria-expanded={isStickersOpen}
+            aria-haspopup="dialog"
+            onClick={onToggleStickers}
+            className="relative inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-xs font-bold transition-colors"
+            style={{
+              backgroundColor: isStickersOpen ? 'var(--hb-accent)' : 'transparent',
+              color: isStickersOpen ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
+            }}
+          >
+            <SmilePlus className="h-4 w-4" />
+            <span>{stickerCount > 0 ? `Stickers (${stickerCount})` : 'Stickers'}</span>
+          </button>
+        )}
       </div>
     </nav>
   );

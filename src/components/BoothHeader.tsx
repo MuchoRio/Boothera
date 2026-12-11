@@ -62,30 +62,6 @@ export function BoothHeader({
             className="order-3 inline-flex w-full justify-center rounded-xl border p-1 sm:order-2 sm:w-auto"
             style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
           >
-            <button
-              type="button"
-              aria-pressed={!isSampleMatch && splitMode === 'full'}
-              onClick={() => onChangeSplitMode('full')}
-              className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3"
-              style={{
-                backgroundColor: !isSampleMatch && splitMode === 'full' ? 'var(--hb-accent)' : 'transparent',
-                color: !isSampleMatch && splitMode === 'full' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
-              }}
-            >
-              Solo Frame
-            </button>
-            <button
-              type="button"
-              aria-pressed={!isSampleMatch && splitMode === 'half'}
-              onClick={() => onChangeSplitMode('half')}
-              className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3"
-              style={{
-                backgroundColor: !isSampleMatch && splitMode === 'half' ? 'var(--hb-accent)' : 'transparent',
-                color: !isSampleMatch && splitMode === 'half' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
-              }}
-            >
-              Split L | R
-            </button>
             {onSelectSampleMatch && (
               <button
                 type="button"
@@ -100,6 +76,30 @@ export function BoothHeader({
                 Pose Match
               </button>
             )}
+            <button
+              type="button"
+              aria-pressed={!isSampleMatch && splitMode === 'full'}
+              onClick={() => onChangeSplitMode('full')}
+              className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3"
+              style={{
+                backgroundColor: !isSampleMatch && splitMode === 'full' ? 'var(--hb-accent)' : 'transparent',
+                color: !isSampleMatch && splitMode === 'full' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+              }}
+            >
+              Free Strip
+            </button>
+            <button
+              type="button"
+              aria-pressed={!isSampleMatch && splitMode === 'half'}
+              onClick={() => onChangeSplitMode('half')}
+              className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3"
+              style={{
+                backgroundColor: !isSampleMatch && splitMode === 'half' ? 'var(--hb-accent)' : 'transparent',
+                color: !isSampleMatch && splitMode === 'half' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+              }}
+            >
+              Split L | R
+            </button>
           </div>
         ) : (
           <div className="order-3 flex w-full justify-center sm:order-2 sm:w-auto">

@@ -15,12 +15,14 @@ interface WelcomeCoverProps {
   onToggleSound: () => void;
   splitMode: SplitMode;
   onChangeSplitMode: (mode: SplitMode) => void;
+  isSampleMatch?: boolean;
+  onSelectSampleMatch?: () => void;
   filledCount: number;
   onEnterBooth: () => void;
   showClassicModes?: boolean;
 }
 
-const SAMPLE_HIGHLIGHT_CHIPS = ['Solo · Duo · Trio · Group', 'Top / Bottom Swap', '2x PNG'] as const;
+const SAMPLE_HIGHLIGHT_CHIPS = ['Solo · Duo · Trio · Group', '0.5x Wide Cam', 'Stickers · 2x PNG'] as const;
 
 export function WelcomeCover({
   theme,
@@ -31,12 +33,20 @@ export function WelcomeCover({
   onToggleSound,
   splitMode,
   onChangeSplitMode,
+  isSampleMatch = true,
+  onSelectSampleMatch,
   filledCount,
   onEnterBooth,
   showClassicModes = FEATURE_FLAGS.showClassicStripModes,
 }: WelcomeCoverProps) {
   const isSplit = splitMode === 'half';
   const [firstSample, secondSample] = pickCoverSamples();
+  const modeSpecLabel = isSampleMatch ? 'POSE MATCH' : (isSplit ? 'SPLIT L | R' : 'FREE STRIP');
+  const coverSummary = isSampleMatch
+    ? `Match the Pose. Print the Era. Pick from ${BUILTIN_SAMPLE_ASSETS.length} Solo, Duo, Trio, and Group poses, shoot in 0.5x wide, or decorate with iOS stickers.`
+    : isSplit
+      ? 'Two halves, one frame. Connect poses side by side without reference cards, decorate with stickers, and export 2x PNG.'
+      : 'Free-form 1-Cut to 6-Cut photobooth strip without pose prompts. Add film filters, custom paper, and drag-and-drop stickers.';
 
   return (
     <div className="hb-stage-in flex min-h-[100dvh] flex-col px-4 py-4 sm:px-6 sm:py-5">
@@ -91,7 +101,7 @@ export function WelcomeCover({
           >
             <span>NO. 01</span>
             <span>·</span>
-            <span>{showClassicModes ? 'HALF-FRAME STUDIO' : 'POSE MATCH STUDIO'}</span>
+            <span>{showClassicModes ? 'BOOTHERA STUDIO' : 'POSE MATCH STUDIO'}</span>
           </div>
 
           <div className="inline-flex items-stretch gap-3.5">
@@ -104,67 +114,76 @@ export function WelcomeCover({
               className="font-mono-tabular flex flex-col justify-between py-1 text-[11px] font-semibold"
               style={{ color: 'var(--hb-muted)' }}
             >
-              <span>{showClassicModes ? '24×36MM' : 'POSE MATCH'}</span>
+              <span>{showClassicModes ? modeSpecLabel : 'POSE MATCH'}</span>
               <span>1:1 BROWSER</span>
             </div>
           </div>
 
           <p className="max-w-md text-sm leading-relaxed sm:text-base" style={{ color: 'var(--hb-muted)' }}>
-            {showClassicModes
-              ? 'Two halves, one frame. Shoot solo or connect poses side by side privately in your browser.'
-              : `Match the Pose. Print the Era. Pick from ${BUILTIN_SAMPLE_ASSETS.length} Solo, Duo, Trio, and Group poses or upload your own, privately in your browser.`}
+            {coverSummary}
           </p>
 
-          {showClassicModes ? (
+          {showClassicModes && (
             <div
               role="group"
               aria-label="Booth mode selector"
-              className="inline-flex items-center gap-1 rounded-xl border p-1"
+              className="inline-flex flex-wrap items-center gap-1 rounded-xl border p-1"
               style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
             >
               <button
                 type="button"
-                aria-pressed={!isSplit}
-                onClick={() => onChangeSplitMode('full')}
-                className="h-10 shrink-0 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-colors"
+                aria-pressed={isSampleMatch}
+                onClick={() => onSelectSampleMatch?.()}
+                className="h-10 shrink-0 whitespace-nowrap rounded-lg px-3.5 text-xs font-semibold transition-colors"
                 style={{
-                  backgroundColor: !isSplit ? 'var(--hb-accent)' : 'transparent',
-                  color: !isSplit ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+                  backgroundColor: isSampleMatch ? 'var(--hb-accent)' : 'transparent',
+                  color: isSampleMatch ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
                 }}
               >
-                Solo Frame
+                Pose Match
               </button>
-
               <button
                 type="button"
-                aria-pressed={isSplit}
-                onClick={() => onChangeSplitMode('half')}
-                className="h-10 shrink-0 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-colors"
+                aria-pressed={!isSampleMatch && !isSplit}
+                onClick={() => onChangeSplitMode('full')}
+                className="h-10 shrink-0 whitespace-nowrap rounded-lg px-3.5 text-xs font-semibold transition-colors"
                 style={{
-                  backgroundColor: isSplit ? 'var(--hb-accent)' : 'transparent',
-                  color: isSplit ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+                  backgroundColor: !isSampleMatch && !isSplit ? 'var(--hb-accent)' : 'transparent',
+                  color: !isSampleMatch && !isSplit ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+                }}
+              >
+                Free Strip
+              </button>
+              <button
+                type="button"
+                aria-pressed={!isSampleMatch && isSplit}
+                onClick={() => onChangeSplitMode('half')}
+                className="h-10 shrink-0 whitespace-nowrap rounded-lg px-3.5 text-xs font-semibold transition-colors"
+                style={{
+                  backgroundColor: !isSampleMatch && isSplit ? 'var(--hb-accent)' : 'transparent',
+                  color: !isSampleMatch && isSplit ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
                 }}
               >
                 Split L | R
               </button>
             </div>
-          ) : (
-            <div aria-label="Pose Match highlights" className="flex flex-wrap items-center gap-2">
-              {SAMPLE_HIGHLIGHT_CHIPS.map((chip) => (
-                <span
-                  key={chip}
-                  className="font-mono-tabular inline-flex h-8 items-center rounded-lg border px-3 text-[11px] font-semibold"
-                  style={{
-                    backgroundColor: 'var(--hb-surface-alt)',
-                    borderColor: 'var(--hb-border)',
-                    color: 'var(--hb-ink)',
-                  }}
-                >
-                  {chip}
-                </span>
-              ))}
-            </div>
           )}
+
+          <div aria-label="Studio highlights" className="flex flex-wrap items-center gap-2">
+            {SAMPLE_HIGHLIGHT_CHIPS.map((chip) => (
+              <span
+                key={chip}
+                className="font-mono-tabular inline-flex h-8 items-center rounded-lg border px-3 text-[11px] font-semibold"
+                style={{
+                  backgroundColor: 'var(--hb-surface-alt)',
+                  borderColor: 'var(--hb-border)',
+                  color: 'var(--hb-ink)',
+                }}
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
 
           <button
             type="button"
@@ -191,7 +210,7 @@ export function WelcomeCover({
           className="w-full cursor-pointer rounded-2xl transition-transform hover:-translate-y-0.5"
         >
           <DispenserChute isDelivering={true}>
-            {showClassicModes ? (
+            {showClassicModes && !isSampleMatch ? (
               <div className="flex items-center justify-center gap-3.5 py-1">
                 <SampleStripCard
                   isSplit={isSplit}
@@ -201,7 +220,7 @@ export function WelcomeCover({
                 <div className="hidden sm:block">
                   <SampleStripCard
                     isSplit={isSplit}
-                    footerLabel={isSplit ? 'SPLIT L | R' : 'SOLO CUT'}
+                    footerLabel={isSplit ? 'SPLIT L | R' : 'FREE CUT'}
                     rotateClass="rotate-[2deg]"
                   />
                 </div>

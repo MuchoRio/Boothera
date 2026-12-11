@@ -261,8 +261,9 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
         <DispenserActionsFooter
           filledCount={filledCount} isCapturing={isCapturing} isExporting={isExporting}
           showDeliveredBanner={justDelivered && filledCount > 0 && !isDelivering}
+          stickerCount={stickers.length}
           onOpenCamera={onOpenCamera} onTriggerUpload={() => fileInputRef.current?.click()}
-          onDownloadStrip={onDownloadStrip}
+          onOpenStickers={onToggleEditStrip} onDownloadStrip={onDownloadStrip}
         />
       )}
 

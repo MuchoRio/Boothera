@@ -80,7 +80,7 @@ export function SampleMatchCoverCard({
           />
         )}
         <span className="font-mono-tabular absolute top-1 left-1 rounded bg-black/70 px-1.5 py-0.5 text-[8px] font-semibold tracking-wider text-white">
-          REF
+          POSE
         </span>
       </div>
 

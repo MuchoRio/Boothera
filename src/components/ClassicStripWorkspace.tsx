@@ -29,7 +29,7 @@ export default function ClassicStripWorkspace({
   onCameraOpenChange,
   registerControls,
 }: ClassicStripWorkspaceProps) {
-  const session = useBoothSession(camera.videoRef, splitMode);
+  const session = useBoothSession(camera.videoRef, splitMode, camera.isHardwareWideActive);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [cameraViewMode, setCameraViewMode] = useState<'hybrid' | 'slot'>('hybrid');
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(null);
@@ -56,6 +56,12 @@ export default function ClassicStripWorkspace({
   useEffect(() => {
     onCameraOpenChange?.(isCameraOpen);
   }, [isCameraOpen, onCameraOpenChange]);
+
+  useEffect(() => {
+    if (isCameraOpen && camera.status === 'ready') {
+      camera.applyZoomMode(session.cameraZoom).catch(() => undefined);
+    }
+  }, [camera.applyZoomMode, camera.status, isCameraOpen, session.cameraZoom]);
 
   useEffect(() => {
     registerControls?.({
@@ -219,7 +225,7 @@ export default function ClassicStripWorkspace({
         </div>
 
         <p className="font-mono-tabular mt-5 text-center text-[11px]" style={{ color: 'var(--hb-muted)' }}>
-          boothera · private browser studio
+          boothera · match the pose. print the era.
         </p>
       </main>
 
@@ -232,6 +238,10 @@ export default function ClassicStripWorkspace({
           session.effects.moodLight.enabled || session.effects.printWindow.enabled
         }
         poseCustomActive={session.frameConfig.frameOverlay !== 'none' || hasCustomOverlayOverrides(session.frameConfig.cutOverlayOverrides)}
+        isStickersOpen={activeSheet === 'strip-edit'}
+        onToggleStickers={() => setActiveSheet((prev) => (prev === 'strip-edit' ? null : 'strip-edit'))}
+        stickerCount={session.stickers.length}
+        canEditStickers={session.filledCount > 0}
       />
     </>
   );

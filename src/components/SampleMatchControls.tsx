@@ -1,72 +1,59 @@
-import { useState } from 'react';
 import { Layers } from 'lucide-react';
-import type { FilterId, FrameId, FramePreset, TimerSeconds } from '../types/booth';
+import type { FilterId, FrameId, FramePreset, StripSticker, TimerSeconds } from '../types/booth';
 import type {
-  SampleAssetItem,
-  SampleCaptureMode,
-  SampleCategory,
-  SampleFrameStyle,
-  SampleMatchConfig,
-  SampleOutputLayout,
-  SamplePairCount,
-  SamplePosition,
+  SampleAssetItem, SampleCaptureMode, SampleCategory, SampleFrameStyle,
+  SampleMatchConfig, SampleOutputLayout, SamplePairCount, SamplePosition,
 } from '../types/sampleMatch';
 import { PoseCaptureControls } from './PoseCaptureControls';
 import { PoseFilterControls } from './PoseFilterControls';
 import { PosePairExamples } from './PosePairExamples';
 import { SampleFramedFinishControls } from './SampleFramedFinishControls';
 import { SampleGalleryPicker } from './SampleGalleryPicker';
+import { StickerControls } from './StickerControls';
 
-type SetupTabId = 'layout' | 'poses' | 'style';
+export type PoseSetupTabId = 'layout' | 'poses' | 'style' | 'stickers';
 
-interface SampleMatchControlsProps {
-  config: SampleMatchConfig;
-  samples: readonly SampleAssetItem[];
-  activePairIndex: number;
-  activePairSampleId: string;
-  filterId: FilterId;
-  frameId: FrameId;
-  frame: FramePreset;
-  caption: string;
-  showDateStamp: boolean;
-  timerSeconds: TimerSeconds;
-  onSelectPairIndex: (idx: number) => void;
-  onSelectSample: (id: string) => void;
-  onUploadCustomSample: (file: File, category: SampleCategory) => void;
-  onChangePosition: (pos: SamplePosition) => void;
-  onChangeOutputLayout: (layout: SampleOutputLayout) => void;
-  onChangeFrameStyle: (style: SampleFrameStyle) => void;
-  onChangePairCount: (count: SamplePairCount) => void;
-  onChangeCaptureMode: (mode: SampleCaptureMode) => void;
-  onChangeTimer: (sec: TimerSeconds) => void;
-  onChangeFilterOnlyUser: (onlyUser: boolean) => void;
-  onSelectFilter: (id: FilterId) => void;
-  onSelectFrame: (id: FrameId) => void;
-  onChangeCaption: (value: string) => void;
-  onToggleDateStamp: () => void;
+export interface StickerEditorBridge {
+  stickers: ReadonlyArray<StripSticker>;
+  selectedStickerId: string | null;
+  onAddSticker: (content: string, outlined?: boolean) => void;
+  onUpdateSticker: (id: string, patch: { size?: number; rotation?: number; outlined?: boolean }) => void;
+  onRemoveSticker: (id: string) => void;
+  onClearStickers: () => void;
 }
 
-const SETUP_TABS: ReadonlyArray<{ id: SetupTabId; label: string }> = [
+interface SampleMatchControlsProps {
+  config: SampleMatchConfig; samples: readonly SampleAssetItem[];
+  activeTab: PoseSetupTabId; onChangeTab: (tab: PoseSetupTabId) => void;
+  filledCount: number; stickerEditor: StickerEditorBridge;
+  activePairIndex: number; activePairSampleId: string;
+  filterId: FilterId; frameId: FrameId; frame: FramePreset;
+  caption: string; showDateStamp: boolean; timerSeconds: TimerSeconds;
+  onSelectPairIndex: (idx: number) => void; onSelectSample: (id: string) => void;
+  onUploadCustomSample: (file: File, category: SampleCategory) => void;
+  onChangePosition: (pos: SamplePosition) => void; onChangeOutputLayout: (layout: SampleOutputLayout) => void;
+  onChangeFrameStyle: (style: SampleFrameStyle) => void; onChangePairCount: (count: SamplePairCount) => void;
+  onChangeCaptureMode: (mode: SampleCaptureMode) => void; onChangeTimer: (sec: TimerSeconds) => void;
+  onChangeFilterOnlyUser: (onlyUser: boolean) => void; onSelectFilter: (id: FilterId) => void;
+  onSelectFrame: (id: FrameId) => void; onChangeCaption: (value: string) => void; onToggleDateStamp: () => void;
+}
+
+const SETUP_TABS: ReadonlyArray<{ id: PoseSetupTabId; label: string }> = [
   { id: 'layout', label: 'Layout' },
   { id: 'poses', label: 'Poses' },
   { id: 'style', label: 'Style' },
+  { id: 'stickers', label: 'Stickers' },
 ];
 
 export function SampleMatchControls({
-  config,
-  samples,
-  activePairIndex,
-  activePairSampleId,
-  filterId,
-  frameId,
-  frame,
+  config, samples, activeTab, onChangeTab, filledCount, stickerEditor,
+  activePairIndex, activePairSampleId, filterId, frameId, frame,
   caption, showDateStamp, timerSeconds,
   onSelectPairIndex, onSelectSample, onUploadCustomSample, onChangePosition,
   onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangeCaptureMode,
   onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onSelectFrame,
   onChangeCaption, onToggleDateStamp,
 }: SampleMatchControlsProps) {
-  const [activeTab, setActiveTab] = useState<SetupTabId>('layout');
 
   const isSide = config.outputLayout === 'side';
   const orderOptions = isSide
@@ -112,7 +99,7 @@ export function SampleMatchControls({
       <div
         role="tablist"
         aria-label="Pose Match setup tabs"
-        className="grid grid-cols-3 gap-1 rounded-xl border p-1"
+        className="grid grid-cols-4 gap-1 rounded-xl border p-1"
         style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
       >
         {SETUP_TABS.map((tab) => {
@@ -123,8 +110,8 @@ export function SampleMatchControls({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveTab(tab.id)}
-              className="h-8 shrink-0 whitespace-nowrap rounded-lg text-xs font-semibold transition-colors"
+              onClick={() => onChangeTab(tab.id)}
+              className="h-8 shrink-0 whitespace-nowrap rounded-lg px-1 text-xs font-semibold transition-colors"
               style={{
                 backgroundColor: active ? 'var(--hb-ink)' : 'transparent',
                 color: active ? 'var(--hb-surface)' : 'var(--hb-muted)',
@@ -287,6 +274,24 @@ export function SampleMatchControls({
             onChangeFilterOnlyUser={onChangeFilterOnlyUser}
           />
         </div>
+      )}
+
+      {activeTab === 'stickers' && (
+        filledCount === 0 ? (
+          <div
+            className="rounded-xl border border-dashed p-4 text-center space-y-1.5"
+            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+          >
+            <p className="text-xs font-semibold" style={{ color: 'var(--hb-ink)' }}>
+              Take or upload your photo first
+            </p>
+            <p className="text-[11px]" style={{ color: 'var(--hb-muted)' }}>
+              Finish capturing your Pose Match strip to add &amp; drag iOS stickers right on top of it.
+            </p>
+          </div>
+        ) : (
+          <StickerControls {...stickerEditor} />
+        )
       )}
     </aside>
   );

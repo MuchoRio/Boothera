@@ -87,7 +87,12 @@ export function App() {
         soundEnabled={studio.soundEnabled}
         onToggleSound={() => studio.setSoundEnabled((prev) => !prev)}
         splitMode={studio.splitMode}
-        onChangeSplitMode={studio.setSplitMode}
+        onChangeSplitMode={(mode) => {
+          sampleMatch.setEnabled(false);
+          studio.setSplitMode(mode);
+        }}
+        isSampleMatch={sampleMatch.enabled}
+        onSelectSampleMatch={() => sampleMatch.setEnabled(true)}
         filledCount={sampleMatch.enabled ? sampleMatch.filledCount : classicFilledCount}
         onEnterBooth={() => setHasEnteredBooth(true)}
         showClassicModes={FEATURE_FLAGS.showClassicStripModes}

@@ -137,14 +137,28 @@ export function StripEditSheet(props: StripEditSheetProps) {
 
       <div className="flex-1 overflow-y-auto p-3.5">
         {activeTab === 'stickers' && (
-          <StickerControls
-            stickers={stickers}
-            selectedStickerId={selectedStickerId}
-            onAddSticker={onAddSticker}
-            onUpdateSticker={onUpdateSticker}
-            onRemoveSticker={onRemoveSticker}
-            onClearStickers={onClearStickers}
-          />
+          filledCount === 0 ? (
+            <div
+              className="rounded-xl border border-dashed p-4 text-center space-y-1.5"
+              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+            >
+              <p className="text-xs font-semibold" style={{ color: 'var(--hb-ink)' }}>
+                Finish shooting first to add stickers
+              </p>
+              <p className="text-[11px]" style={{ color: 'var(--hb-muted)' }}>
+                Take or upload a photo, then tap stickers and drag them onto your strip.
+              </p>
+            </div>
+          ) : (
+            <StickerControls
+              stickers={stickers}
+              selectedStickerId={selectedStickerId}
+              onAddSticker={onAddSticker}
+              onUpdateSticker={onUpdateSticker}
+              onRemoveSticker={onRemoveSticker}
+              onClearStickers={onClearStickers}
+            />
+          )
         )}
 
         {activeTab === 'stamp' && (
