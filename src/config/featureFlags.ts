@@ -1,8 +1,8 @@
 /**
  * Reversible studio mode visibility flags.
- * Flip `showClassicStripModes` back to `true` to restore `Solo Frame` and `Split L | R`
- * in both `WelcomeCover` and `BoothHeader` without rewriting any strip logic.
+ * Enables `Free Strip` and `Split L | R` alongside `Pose Match`
+ * in both `WelcomeCover` and `BoothHeader`.
  */
 export const FEATURE_FLAGS = {
-  showClassicStripModes: false,
+  showClassicStripModes: true,
 } as const;

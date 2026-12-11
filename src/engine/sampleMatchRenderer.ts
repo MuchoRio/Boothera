@@ -5,12 +5,14 @@ import type {
   FramePreset,
   GrainLevel,
   PaperBackgroundConfig,
+  StripSticker,
 } from '../types/booth';
 import type { SampleMatchConfig, SampleMatchPanelSpec } from '../types/sampleMatch';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
 import { drawVignette, loadCachedImage } from './imageCache';
 import { clampCaption, computeCoverCropRect, formatDateStamp, formatLedDateStamp } from './layoutMath';
 import { drawFooterReadabilityPill, drawPaperBackground } from './paperRenderer';
+import { drawStickers } from './stickerRenderer';
 
 export interface SampleMatchPanelRect extends SampleMatchPanelSpec {
   x: number;
@@ -42,6 +44,8 @@ export interface SampleMatchRenderOptions {
   ledDateStamp: boolean;
   caption: string;
   showDateStamp: boolean;
+  stickers?: ReadonlyArray<StripSticker>;
+  selectedStickerId?: string | null;
   scale?: number;
   date?: Date;
   shouldAbort?: () => boolean;
@@ -234,11 +238,15 @@ export async function renderSampleMatchCanvas(
     }
     ctx.restore();
   }
+
+  if (options.stickers && options.stickers.length > 0) {
+    drawStickers(ctx, options.stickers, geometry.width, geometry.height, scale, options.selectedStickerId);
+  }
 }
 
 export async function exportSampleMatchPng(options: SampleMatchRenderOptions): Promise<{ blob: Blob; filename: string }> {
   const exportCanvas = document.createElement('canvas');
-  await renderSampleMatchCanvas(exportCanvas, { ...options, scale: 2 });
+  await renderSampleMatchCanvas(exportCanvas, { ...options, scale: 2, selectedStickerId: null });
   const blob = await new Promise<Blob>((resolve, reject) => {
     exportCanvas.toBlob(
       (res) => (res ? resolve(res) : reject(new Error('Could not encode Pose Match PNG.'))),

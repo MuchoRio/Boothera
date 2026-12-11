@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FEATURE_FLAGS } from '../config/featureFlags';
 import {
   BUILTIN_SAMPLE_ASSETS,
   DEFAULT_SAMPLE_MATCH_CONFIG,
@@ -15,6 +14,7 @@ import { createRunGuard } from '../engine/runGuard';
 import { exportSampleMatchPng } from '../engine/sampleMatchRenderer';
 import { playCountdownTick, playShutterClick } from '../engine/shutterAudio';
 import { createEmptySlots, resizeSlots, resolveUploadTargetIndices, triggerBlobDownload } from '../engine/slotOperations';
+import { useStickerState } from './useStickerState';
 import type {
   CapturedShot, EffectOptions, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds,
 } from '../types/booth';
@@ -44,8 +44,9 @@ export function useSampleMatch(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   settings: SharedSampleSettings,
 ) {
-  const [enabled, setEnabled] = useState(!FEATURE_FLAGS.showClassicStripModes);
+  const [enabled, setEnabled] = useState(true);
   const [config, setConfig] = useState<SampleMatchConfig>(DEFAULT_SAMPLE_MATCH_CONFIG);
+  const stickerState = useStickerState();
   const [customSamples, setCustomSamples] = useState<SampleAssetItem[]>([]);
   const [aspectByUrl, setAspectByUrl] = useState<Record<string, number>>({});
   const [userShots, setUserShots] = useState<Array<CapturedShot | null>>(() => createEmptySlots(1));
@@ -244,8 +245,9 @@ export function useSampleMatch(
   const clearUserShots = useCallback(() => {
     cancelCapture();
     setUserShots(createEmptySlots(userSlotCount));
+    stickerState.clearStickers();
     setStatusNotice(null);
-  }, [cancelCapture, userSlotCount]);
+  }, [cancelCapture, stickerState, userSlotCount]);
 
   const retakeSlot = useCallback((slotIdx: number) => {
     cancelCapture();
@@ -273,13 +275,14 @@ export function useSampleMatch(
         filter: settings.filter, frame: settings.frame, paperBackground: settings.paperBackground,
         grainLevel: settings.effects.grainLevel, vignette: settings.effects.vignette,
         ledDateStamp: settings.effects.ledDateStamp, caption: settings.caption, showDateStamp: settings.showDateStamp,
+        stickers: stickerState.stickers,
       });
       triggerBlobDownload(blob, filename);
       setStatusNotice(`Saved ${filename}`);
     } catch (err) {
       setStatusNotice(err instanceof Error ? err.message : 'Failed to export Pose Match PNG.');
     } finally { if (mountedRef.current) setIsExporting(false); }
-  }, [config, filledCount, isExporting, pairAspects, pairSamples, settings.caption, settings.effects.grainLevel, settings.effects.ledDateStamp, settings.effects.vignette, settings.filter, settings.frame, settings.paperBackground, settings.showDateStamp, userShots]);
+  }, [config, filledCount, isExporting, pairAspects, pairSamples, settings.caption, settings.effects.grainLevel, settings.effects.ledDateStamp, settings.effects.vignette, settings.filter, settings.frame, settings.paperBackground, settings.showDateStamp, stickerState.stickers, userShots]);
 
   return {
     enabled, setEnabled, config, allSamples, pairSamples, pairAspects, activePairIndex: safePairIndex,
@@ -288,5 +291,6 @@ export function useSampleMatch(
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition,
     swapPosition, setOutputLayout, toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, uploadCustomSample,
     startCapture, cancelCapture, uploadUserPhotos, clearUserShots, retakeSlot, retakeAll, downloadPng,
+    ...stickerState,
   };
 }

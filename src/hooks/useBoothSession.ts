@@ -39,6 +39,7 @@ const waitStep = (ms: number) => new Promise<void>((resolve) => window.setTimeou
 export function useBoothSession(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   initialSplitMode: SplitMode = 'half',
+  isHardwareWideActive = false,
 ) {
   const [layoutId, setLayoutIdState] = useState<LayoutId>('4cut');
   const [splitMode, setSplitModeState] = useState<SplitMode>(initialSplitMode);
@@ -168,7 +169,7 @@ export function useBoothSession(
       }, 240);
 
       try {
-        const shot = captureVideoFrame(video, mirror, slotAspect, cameraZoom, cameraBrightness);
+        const shot = captureVideoFrame(video, mirror, slotAspect, cameraZoom, cameraBrightness, isHardwareWideActive);
         if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
         slotState.updateShotsWithHistory((prev) => {
           const next = [...prev];
@@ -181,7 +182,7 @@ export function useBoothSession(
         return false;
       }
     },
-    [cameraBrightness, cameraZoom, mirror, slotAspect, slotState, soundEnabled, timerSeconds, videoRef],
+    [cameraBrightness, cameraZoom, isHardwareWideActive, mirror, slotAspect, slotState, soundEnabled, timerSeconds, videoRef],
   );
 
   const startAutoSession = useCallback(async () => {

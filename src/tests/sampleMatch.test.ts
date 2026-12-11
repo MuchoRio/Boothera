@@ -158,8 +158,8 @@ describe('sampleMatch', () => {
     expect(wideW).toBeLessThanOrEqual(380);
   });
 
-  it('defaults to focused Pose Match mode with Solo Frame and Split L | R hidden via feature flag', () => {
-    expect(FEATURE_FLAGS.showClassicStripModes).toBe(false);
+  it('enables Free Strip and Split L | R classic modes alongside Pose Match via feature flag', () => {
+    expect(FEATURE_FLAGS.showClassicStripModes).toBe(true);
     expect(DEFAULT_CAPTION).toBe('BOOTHERA');
     expect(TIMER_OPTIONS).toEqual([0, 3, 5, 10]);
     expect(DEFAULT_SAMPLE_MATCH_CONFIG.captureMode).toBe('auto');
