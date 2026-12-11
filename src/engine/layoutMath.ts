@@ -214,6 +214,33 @@ export function computeZoomedCoverCropRect(
   };
 }
 
+export interface DrawRect {
+  dx: number;
+  dy: number;
+  dw: number;
+  dh: number;
+}
+
+export function computeContainDrawRect(
+  srcW: number,
+  srcH: number,
+  dstW: number,
+  dstH: number,
+): DrawRect {
+  if (srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0) {
+    return { dx: 0, dy: 0, dw: Math.max(0, dstW), dh: Math.max(0, dstH) };
+  }
+  const scale = Math.min(dstW / srcW, dstH / srcH);
+  const dw = srcW * scale;
+  const dh = srcH * scale;
+  return {
+    dx: (dstW - dw) / 2,
+    dy: (dstH - dh) / 2,
+    dw,
+    dh,
+  };
+}
+
 export function clampCaption(raw: string, maxLength = MAX_CAPTION_LENGTH): string {
   const normalized = raw.replace(/\s+/g, ' ').trim();
   if (!normalized) {

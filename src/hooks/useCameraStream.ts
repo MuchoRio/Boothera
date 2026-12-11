@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { findUltraWideDevice, isWideZoom } from '../config/cameraOptics';
 import { createRunGuard } from '../engine/runGuard';
 import type { CameraStatus } from '../types/booth';
+
+type ZoomTrackCapabilities = MediaTrackCapabilities & {
+  zoom?: { min?: number; max?: number; step?: number };
+};
 
 export interface CameraDeviceOption {
   deviceId: string;
@@ -21,11 +26,14 @@ export function useCameraStream() {
   const streamRef = useRef<MediaStream | null>(null);
   const mountedRef = useRef(true);
   const streamGuardRef = useRef(createRunGuard());
+  const primaryDeviceIdRef = useRef<string | null>(null);
+  const opticalZoomAppliedRef = useRef(false);
 
   const [status, setStatus] = useState<CameraStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [devices, setDevices] = useState<CameraDeviceOption[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
+  const [isHardwareWideActive, setIsHardwareWideActive] = useState(false);
 
   const refreshDevices = useCallback(async () => {
     if (!navigator.mediaDevices?.enumerateDevices) {
@@ -73,15 +81,24 @@ export function useCameraStream() {
       streamRef.current = null;
 
       const targetDevice = deviceId ?? selectedDeviceId;
-      const videoConstraint: MediaTrackConstraints = targetDevice
-        ? { deviceId: { exact: targetDevice }, width: { ideal: 1280 }, height: { ideal: 960 } }
-        : { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } };
+      const primaryConstraint: MediaTrackConstraints = targetDevice
+        ? { deviceId: { exact: targetDevice }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        : { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } };
+      const fallbackConstraint: MediaTrackConstraints = targetDevice
+        ? { deviceId: { exact: targetDevice } }
+        : { facingMode: 'user' };
 
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: videoConstraint,
-          audio: false,
-        });
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: primaryConstraint, audio: false });
+        } catch (firstErr) {
+          if (firstErr instanceof DOMException && firstErr.name === 'OverconstrainedError') {
+            stream = await navigator.mediaDevices.getUserMedia({ video: fallbackConstraint, audio: false });
+          } else {
+            throw firstErr;
+          }
+        }
         if (!mountedRef.current || !streamGuardRef.current.isCurrent(reqId)) {
           stopMediaStream(stream);
           return;
@@ -116,10 +133,61 @@ export function useCameraStream() {
     [attachStream, refreshDevices, selectedDeviceId],
   );
 
+  const applyZoomMode = useCallback(async (targetZoom: number) => {
+    const stream = streamRef.current;
+    if (!stream) return;
+    const track = stream.getVideoTracks()[0];
+    if (!track) return;
+    const caps = typeof track.getCapabilities === 'function'
+      ? (track.getCapabilities() as ZoomTrackCapabilities)
+      : null;
+    const hasOpticalWide = typeof caps?.zoom?.min === 'number' && caps.zoom.min < 0.99;
+
+    if (isWideZoom(targetZoom)) {
+      if (hasOpticalWide && caps?.zoom?.min !== undefined) {
+        try {
+          const nextZoom = Math.max(caps.zoom.min, targetZoom);
+          await track.applyConstraints({ advanced: [{ zoom: nextZoom } as MediaTrackConstraintSet] });
+          opticalZoomAppliedRef.current = true;
+          setIsHardwareWideActive(true);
+          return;
+        } catch {
+          // Fall back to ultra-wide device or sensor framing below.
+        }
+      }
+      const ultraWide = findUltraWideDevice(devices);
+      if (ultraWide) {
+        if (ultraWide.deviceId !== selectedDeviceId) {
+          primaryDeviceIdRef.current = selectedDeviceId || null;
+          await startCamera(ultraWide.deviceId);
+        }
+        setIsHardwareWideActive(true);
+        return;
+      }
+      setIsHardwareWideActive(false);
+      return;
+    }
+
+    if (opticalZoomAppliedRef.current && typeof caps?.zoom?.min === 'number') {
+      await track
+        .applyConstraints({ advanced: [{ zoom: Math.max(caps.zoom.min, 1) } as MediaTrackConstraintSet] })
+        .catch(() => undefined);
+      opticalZoomAppliedRef.current = false;
+    }
+    if (primaryDeviceIdRef.current && primaryDeviceIdRef.current !== selectedDeviceId) {
+      const prevId = primaryDeviceIdRef.current;
+      primaryDeviceIdRef.current = null;
+      await startCamera(prevId);
+    }
+    setIsHardwareWideActive(false);
+  }, [devices, selectedDeviceId, startCamera]);
+
   const stopCamera = useCallback(() => {
     streamGuardRef.current.cancel();
     stopMediaStream(streamRef.current);
     streamRef.current = null;
+    opticalZoomAppliedRef.current = false;
+    setIsHardwareWideActive(false);
     attachStream(null);
     setStatus('idle');
   }, [attachStream]);
@@ -140,7 +208,9 @@ export function useCameraStream() {
     errorMessage,
     devices,
     selectedDeviceId,
+    isHardwareWideActive,
     startCamera,
+    applyZoomMode,
     reattachStream,
     stopCamera,
   };

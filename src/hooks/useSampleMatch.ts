@@ -33,6 +33,7 @@ interface SharedSampleSettings {
   mirror: boolean;
   cameraZoom: number;
   cameraBrightness: number;
+  isHardwareWideActive: boolean;
   timerSeconds: TimerSeconds;
   soundEnabled: boolean;
 }
@@ -69,14 +70,8 @@ export function useSampleMatch(
     };
   }, []);
 
-  const allSamples = useMemo<readonly SampleAssetItem[]>(
-    () => [...customSamples, ...BUILTIN_SAMPLE_ASSETS],
-    [customSamples],
-  );
-  const pairSamples = useMemo(
-    () => Array.from({ length: config.pairCount }, (_, idx) => resolveSampleForPair(idx, config, allSamples)),
-    [allSamples, config],
-  );
+  const allSamples = useMemo<readonly SampleAssetItem[]>(() => [...customSamples, ...BUILTIN_SAMPLE_ASSETS], [customSamples]);
+  const pairSamples = useMemo(() => Array.from({ length: config.pairCount }, (_, idx) => resolveSampleForPair(idx, config, allSamples)), [allSamples, config]);
   useEffect(() => {
     let cancelled = false;
     pairSamples.forEach((sample) => {
@@ -91,10 +86,7 @@ export function useSampleMatch(
     });
     return () => { cancelled = true; };
   }, [aspectByUrl, pairSamples]);
-  const pairAspects = useMemo(
-    () => pairSamples.map((s) => clampSamplePanelAspect(s ? aspectByUrl[s.url] : undefined)),
-    [aspectByUrl, pairSamples],
-  );
+  const pairAspects = useMemo(() => pairSamples.map((s) => clampSamplePanelAspect(s ? aspectByUrl[s.url] : undefined)), [aspectByUrl, pairSamples]);
   const safePairIndex = Math.min(activePairIndex, config.pairCount - 1);
   const userSlotCount = getUserSlotCountForSampleMatch(config.pairCount);
   const filledCount = useMemo(() => userShots.filter(Boolean).length, [userShots]);
@@ -173,19 +165,15 @@ export function useSampleMatch(
 
     try {
       const targetAspect = pairAspects[slotIdx] ?? SAMPLE_PANEL_ASPECT;
-      const shot = captureVideoFrame(video, settings.mirror, targetAspect, settings.cameraZoom, settings.cameraBrightness);
+      const shot = captureVideoFrame(video, settings.mirror, targetAspect, settings.cameraZoom, settings.cameraBrightness, settings.isHardwareWideActive);
       if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return null;
-      setUserShots((prev) => {
-        const next = [...prev];
-        next[slotIdx] = shot;
-        return next;
-      });
+      setUserShots((prev) => { const next = [...prev]; next[slotIdx] = shot; return next; });
       return shot;
     } catch (err) {
       setStatusNotice(err instanceof Error ? err.message : 'Failed to capture frame.');
       return null;
     }
-  }, [pairAspects, settings.cameraBrightness, settings.cameraZoom, settings.mirror, settings.soundEnabled, settings.timerSeconds, videoRef]);
+  }, [pairAspects, settings.cameraBrightness, settings.cameraZoom, settings.isHardwareWideActive, settings.mirror, settings.soundEnabled, settings.timerSeconds, videoRef]);
 
   const startCapture = useCallback(async () => {
     if (isCapturing) return;
@@ -247,19 +235,31 @@ export function useSampleMatch(
       if (!mountedRef.current) return;
       setUserShots((prev) => {
         const next = [...prev];
-        for (const { destIdx, shot } of decodedPairs) {
-          if (destIdx >= 0 && destIdx < next.length) next[destIdx] = shot;
-        }
+        for (const { destIdx, shot } of decodedPairs) if (destIdx >= 0 && destIdx < next.length) next[destIdx] = shot;
         return next;
       });
-    } catch (err) {
-      if (mountedRef.current) setStatusNotice(err instanceof Error ? err.message : 'Could not import selected photo.');
-    }
+    } catch (err) { if (mountedRef.current) setStatusNotice(err instanceof Error ? err.message : 'Could not import selected photo.'); }
   }, [pairAspects, userShots]);
 
   const clearUserShots = useCallback(() => {
     cancelCapture();
     setUserShots(createEmptySlots(userSlotCount));
+    setStatusNotice(null);
+  }, [cancelCapture, userSlotCount]);
+
+  const retakeSlot = useCallback((slotIdx: number) => {
+    cancelCapture();
+    const safeIdx = Math.min(Math.max(0, slotIdx), userSlotCount - 1);
+    setSelectedUserSlot(safeIdx);
+    setIsCameraOpen(true);
+    setStatusNotice(userSlotCount > 1 ? `Retaking Pair 0${safeIdx + 1} · Press Shoot or Space` : 'Ready to retake photo · Press Shoot or Space');
+  }, [cancelCapture, userSlotCount]);
+
+  const retakeAll = useCallback(() => {
+    cancelCapture();
+    setUserShots(createEmptySlots(userSlotCount));
+    setSelectedUserSlot(null);
+    setIsCameraOpen(true);
     setStatusNotice(null);
   }, [cancelCapture, userSlotCount]);
 
@@ -278,14 +278,8 @@ export function useSampleMatch(
       setStatusNotice(`Saved ${filename}`);
     } catch (err) {
       setStatusNotice(err instanceof Error ? err.message : 'Failed to export Pose Match PNG.');
-    } finally {
-      if (mountedRef.current) setIsExporting(false);
-    }
-  }, [
-    config, filledCount, isExporting, pairAspects, pairSamples, settings.caption,
-    settings.effects.grainLevel, settings.effects.ledDateStamp, settings.effects.vignette,
-    settings.filter, settings.frame, settings.paperBackground, settings.showDateStamp, userShots,
-  ]);
+    } finally { if (mountedRef.current) setIsExporting(false); }
+  }, [config, filledCount, isExporting, pairAspects, pairSamples, settings.caption, settings.effects.grainLevel, settings.effects.ledDateStamp, settings.effects.vignette, settings.filter, settings.frame, settings.paperBackground, settings.showDateStamp, userShots]);
 
   return {
     enabled, setEnabled, config, allSamples, pairSamples, pairAspects, activePairIndex: safePairIndex,
@@ -293,6 +287,6 @@ export function useSampleMatch(
     isCameraOpen, setIsCameraOpen, isCapturing, activeCountdown, flashActive, isExporting,
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition,
     swapPosition, setOutputLayout, toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, uploadCustomSample,
-    startCapture, cancelCapture, uploadUserPhotos, clearUserShots, downloadPng,
+    startCapture, cancelCapture, uploadUserPhotos, clearUserShots, retakeSlot, retakeAll, downloadPng,
   };
 }

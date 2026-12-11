@@ -1,6 +1,6 @@
-import { clampCameraBrightness } from '../config/cameraOptics';
+import { clampCameraBrightness, isWideZoom } from '../config/cameraOptics';
 import type { CapturedShot } from '../types/booth';
-import { computeZoomedCoverCropRect } from './layoutMath';
+import { computeContainDrawRect, computeZoomedCoverCropRect } from './layoutMath';
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const CAPTURE_TARGET_WIDTH = 1200;
@@ -29,6 +29,7 @@ function drawCroppedToDataUrl(
   mirror: boolean,
   zoom = 1,
   brightnessPct = 100,
+  isHardwareWideActive = false,
 ): string {
   const width = CAPTURE_TARGET_WIDTH;
   const height = Math.round(width / targetAspect);
@@ -41,9 +42,13 @@ function drawCroppedToDataUrl(
     throw new Error('Could not initialize 2D capture canvas.');
   }
 
-  const crop = computeZoomedCoverCropRect(srcW, srcH, targetAspect, zoom);
+  const useContainWide = isWideZoom(zoom) && !isHardwareWideActive;
   const safeBrightness = clampCameraBrightness(brightnessPct);
   ctx.save();
+  if (useContainWide) {
+    ctx.fillStyle = '#161514';
+    ctx.fillRect(0, 0, width, height);
+  }
   if (safeBrightness !== 100) {
     ctx.filter = `brightness(${(safeBrightness / 100).toFixed(2)})`;
   }
@@ -51,7 +56,13 @@ function drawCroppedToDataUrl(
     ctx.translate(width, 0);
     ctx.scale(-1, 1);
   }
-  ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
+  if (useContainWide) {
+    const rect = computeContainDrawRect(srcW, srcH, width, height);
+    ctx.drawImage(source, 0, 0, srcW, srcH, rect.dx, rect.dy, rect.dw, rect.dh);
+  } else {
+    const crop = computeZoomedCoverCropRect(srcW, srcH, targetAspect, isHardwareWideActive ? 1 : zoom);
+    ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
+  }
   ctx.filter = 'none';
   ctx.restore();
 
@@ -64,6 +75,7 @@ export function captureVideoFrame(
   targetAspect: number,
   zoom = 1,
   brightnessPct = 100,
+  isHardwareWideActive = false,
 ): CapturedShot {
   if (video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) {
     throw new Error('Camera feed is not ready yet.');
@@ -77,6 +89,7 @@ export function captureVideoFrame(
     mirror,
     zoom,
     brightnessPct,
+    isHardwareWideActive,
   );
 
   return {

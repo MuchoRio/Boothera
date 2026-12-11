@@ -201,6 +201,14 @@ describe('sampleMatch', () => {
       targets: [0],
       resetBeforeCapture: false,
     });
+    expect(selectSampleCaptureTargets([dummyShot, dummyShot, dummyShot], 1, 3, 'auto')).toEqual({
+      targets: [1],
+      resetBeforeCapture: false,
+    });
+    expect(selectSampleCaptureTargets([dummyShot, dummyShot, dummyShot], 2, 3, 'single')).toEqual({
+      targets: [2],
+      resetBeforeCapture: false,
+    });
   });
 
   it('computes Side-by-Side (2x1, 2x2, 2x3) seamless and framed geometries cleanly', () => {
