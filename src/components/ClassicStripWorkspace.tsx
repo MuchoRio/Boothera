@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { stepCameraZoom } from '../config/cameraOptics';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { hasCustomFilterOverrides, hasCustomOverlayOverrides } from '../config/slotStyleOverrides';
-import { computeStripGeometry } from '../engine/layoutMath';
+import { computeStripGeometry, getSlotAspect } from '../engine/layoutMath';
 import { useBoothSession } from '../hooks/useBoothSession';
 import type { useCameraStream } from '../hooks/useCameraStream';
 import type { SplitMode } from '../types/booth';
 import { FloatingStudioDock, StudioOptionPanel, type DockSheetId } from './FloatingStudioDock';
+import { PhotoCropModal } from './PhotoCropModal';
 import { StripEditSheet } from './StripEditSheet';
 import { StripPreviewPanel } from './StripPreviewPanel';
 
@@ -29,11 +30,12 @@ export default function ClassicStripWorkspace({
   onCameraOpenChange,
   registerControls,
 }: ClassicStripWorkspaceProps) {
-  const session = useBoothSession(camera.videoRef, splitMode, camera.isHardwareWideActive);
+  const session = useBoothSession(camera.videoRef, splitMode, camera.hasHardwareWide);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [cameraViewMode, setCameraViewMode] = useState<'hybrid' | 'slot'>('hybrid');
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(null);
   const [activeSheet, setActiveSheet] = useState<DockSheetId | 'strip-edit' | null>(null);
+  const [cropSlotIndex, setCropSlotIndex] = useState<number | null>(null);
   const [replaySignal, setReplaySignal] = useState(0);
   const prevCapturingRef = useRef<boolean>(session.isCapturing);
 
@@ -163,7 +165,7 @@ export default function ClassicStripWorkspace({
                 videoRef: camera.videoRef, cameraStatus: camera.status, cameraError: camera.errorMessage,
                 devices: camera.devices, selectedDeviceId: camera.selectedDeviceId, onStartCamera: camera.startCamera,
                 onReattachStream: camera.reattachStream, mirror: session.mirror, onToggleMirror: () => session.setMirror((p) => !p),
-                cameraZoom: session.cameraZoom, onChangeCameraZoom: session.setCameraZoom,
+                cameraZoom: session.cameraZoom, hasHardwareWide: camera.hasHardwareWide, onChangeCameraZoom: session.setCameraZoom,
                 cameraBrightness: session.cameraBrightness, onChangeCameraBrightness: session.setCameraBrightness,
                 showCompositionGrid: session.showCompositionGrid, onToggleCompositionGrid: () => session.setShowCompositionGrid((p) => !p),
                 captureSide: session.captureSide,
@@ -212,6 +214,7 @@ export default function ClassicStripWorkspace({
                   session.retakeSlot(idx);
                 }}
                 onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
+                onCropSlot={(idx) => setCropSlotIndex(idx)}
                 onClearSlot={session.clearSlot} onSwapCut={session.swapCut}
                 filledCount={session.filledCount}
                 onReplayDelivery={() => {
@@ -243,6 +246,20 @@ export default function ClassicStripWorkspace({
         stickerCount={session.stickers.length}
         canEditStickers={session.filledCount > 0}
       />
+
+      {cropSlotIndex !== null && session.shots[cropSlotIndex] && (
+        <PhotoCropModal
+          open
+          title={`Crop Cut ${cutGeometry.slots[cropSlotIndex]?.label ?? cropSlotIndex + 1}`}
+          imageUrl={session.shots[cropSlotIndex]!.originalUrl ?? session.shots[cropSlotIndex]!.dataUrl}
+          lockedAspect={getSlotAspect(effectiveLayout, session.splitMode)}
+          onCancel={() => setCropSlotIndex(null)}
+          onConfirm={(res) => {
+            session.replaceSlotShot(cropSlotIndex, res.dataUrl);
+            setCropSlotIndex(null);
+          }}
+        />
+      )}
     </>
   );
 }

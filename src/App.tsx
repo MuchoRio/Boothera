@@ -24,7 +24,7 @@ export function App() {
     mirror: studio.mirror,
     cameraZoom: studio.cameraZoom,
     cameraBrightness: studio.cameraBrightness,
-    isHardwareWideActive: camera.isHardwareWideActive,
+    hasHardwareWide: camera.hasHardwareWide,
     timerSeconds: studio.timerSeconds,
     soundEnabled: studio.soundEnabled,
   });

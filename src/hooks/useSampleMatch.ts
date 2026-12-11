@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BUILTIN_SAMPLE_ASSETS,
-  DEFAULT_SAMPLE_MATCH_CONFIG,
-  SAMPLE_PANEL_ASPECT,
-  clampSamplePanelAspect,
-  createCustomSampleAsset,
-  getUserSlotCountForSampleMatch,
-  resolveSampleForPair,
-  selectSampleCaptureTargets,
+  BUILTIN_SAMPLE_ASSETS, DEFAULT_SAMPLE_MATCH_CONFIG, SAMPLE_PANEL_ASPECT,
+  clampSamplePanelAspect, createCustomSampleAsset, getUserSlotCountForSampleMatch,
+  resolveSampleForPair, selectSampleCaptureTargets,
 } from '../config/sampleLibrary';
 import { captureVideoFrame, loadImageFileAsDataUrl, loadImageFileAsShot } from '../engine/captureFrame';
 import { createRunGuard } from '../engine/runGuard';
@@ -15,27 +10,17 @@ import { exportSampleMatchPng } from '../engine/sampleMatchRenderer';
 import { playCountdownTick, playShutterClick } from '../engine/shutterAudio';
 import { createEmptySlots, resizeSlots, resolveUploadTargetIndices, triggerBlobDownload } from '../engine/slotOperations';
 import { useStickerState } from './useStickerState';
-import type {
-  CapturedShot, EffectOptions, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds,
-} from '../types/booth';
+import type { CapturedShot, EffectOptions, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds } from '../types/booth';
 import type {
   SampleAssetItem, SampleCaptureMode, SampleCategory, SampleFrameStyle, SampleMatchConfig,
   SampleOutputLayout, SamplePairCount, SamplePosition,
 } from '../types/sampleMatch';
 
 interface SharedSampleSettings {
-  filter: FilterPreset;
-  effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
-  frame: FramePreset;
-  paperBackground?: PaperBackgroundConfig;
-  caption: string;
-  showDateStamp: boolean;
-  mirror: boolean;
-  cameraZoom: number;
-  cameraBrightness: number;
-  isHardwareWideActive: boolean;
-  timerSeconds: TimerSeconds;
-  soundEnabled: boolean;
+  filter: FilterPreset; effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
+  frame: FramePreset; paperBackground?: PaperBackgroundConfig; caption: string; showDateStamp: boolean;
+  mirror: boolean; cameraZoom: number; cameraBrightness: number; hasHardwareWide: boolean;
+  timerSeconds: TimerSeconds; soundEnabled: boolean;
 }
 
 const waitStep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
@@ -118,24 +103,26 @@ export function useSampleMatch(
     setSelectedUserSlot(null);
   }, []);
 
-  const uploadCustomSample = useCallback(async (file: File, category: SampleCategory = 'solo', pairIdx?: number) => {
+  const addEditedCustomSample = useCallback((rawName: string, dataUrl: string, category: SampleCategory = 'solo', pairIdx?: number) => {
     const targetPair = pairIdx ?? safePairIndex;
+    const item = createCustomSampleAsset({ name: rawName || 'Custom Pose' }, dataUrl, category);
+    setCustomSamples((prev) => [item, ...prev].slice(0, 24));
+    setConfig((prev) => {
+      const nextPairIds = [...prev.pairSampleIds];
+      nextPairIds[targetPair] = item.id;
+      return { ...prev, sampleId: targetPair === 0 ? item.id : prev.sampleId, pairSampleIds: nextPairIds };
+    });
+    setStatusNotice(`Saved pose "${item.label}" for Pair 0${targetPair + 1}`);
+  }, [safePairIndex]);
+
+  const uploadCustomSample = useCallback(async (file: File, category: SampleCategory = 'solo', pairIdx?: number) => {
     setStatusNotice(null);
     try {
       const dataUrl = await loadImageFileAsDataUrl(file, 1280);
       if (!mountedRef.current) return;
-      const item = createCustomSampleAsset(file, dataUrl, category);
-      setCustomSamples((prev) => [item, ...prev].slice(0, 24));
-      setConfig((prev) => {
-        const nextPairIds = [...prev.pairSampleIds];
-        nextPairIds[targetPair] = item.id;
-        return { ...prev, sampleId: targetPair === 0 ? item.id : prev.sampleId, pairSampleIds: nextPairIds };
-      });
-      setStatusNotice(`Loaded pose "${item.label}" for Pair 0${targetPair + 1}`);
-    } catch (err) {
-      if (mountedRef.current) setStatusNotice(err instanceof Error ? err.message : 'Could not load custom pose.');
-    }
-  }, [safePairIndex]);
+      addEditedCustomSample(file.name, dataUrl, category, pairIdx);
+    } catch (err) { if (mountedRef.current) setStatusNotice(err instanceof Error ? err.message : 'Could not load custom pose.'); }
+  }, [addEditedCustomSample]);
 
   const cancelCapture = useCallback(() => {
     runGuardRef.current.cancel();
@@ -166,7 +153,7 @@ export function useSampleMatch(
 
     try {
       const targetAspect = pairAspects[slotIdx] ?? SAMPLE_PANEL_ASPECT;
-      const shot = captureVideoFrame(video, settings.mirror, targetAspect, settings.cameraZoom, settings.cameraBrightness, settings.isHardwareWideActive);
+      const shot = captureVideoFrame(video, settings.mirror, targetAspect, settings.cameraZoom, settings.cameraBrightness, settings.hasHardwareWide);
       if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return null;
       setUserShots((prev) => { const next = [...prev]; next[slotIdx] = shot; return next; });
       return shot;
@@ -174,7 +161,7 @@ export function useSampleMatch(
       setStatusNotice(err instanceof Error ? err.message : 'Failed to capture frame.');
       return null;
     }
-  }, [pairAspects, settings.cameraBrightness, settings.cameraZoom, settings.isHardwareWideActive, settings.mirror, settings.soundEnabled, settings.timerSeconds, videoRef]);
+  }, [pairAspects, settings.cameraBrightness, settings.cameraZoom, settings.hasHardwareWide, settings.mirror, settings.soundEnabled, settings.timerSeconds, videoRef]);
 
   const startCapture = useCallback(async () => {
     if (isCapturing) return;
@@ -257,6 +244,17 @@ export function useSampleMatch(
     setStatusNotice(userSlotCount > 1 ? `Retaking Pair 0${safeIdx + 1} · Press Shoot or Space` : 'Ready to retake photo · Press Shoot or Space');
   }, [cancelCapture, userSlotCount]);
 
+  const replaceUserShot = useCallback((slotIdx: number, dataUrl: string) => {
+    setUserShots((prev) => {
+      const existing = prev[slotIdx];
+      if (!existing) return prev;
+      const next = [...prev];
+      next[slotIdx] = { ...existing, dataUrl, originalUrl: existing.originalUrl ?? existing.dataUrl };
+      return next;
+    });
+    setStatusNotice(userSlotCount > 1 ? `Cropped Pair 0${slotIdx + 1}` : 'Cropped photo');
+  }, [userSlotCount]);
+
   const retakeAll = useCallback(() => {
     cancelCapture();
     setUserShots(createEmptySlots(userSlotCount));
@@ -289,8 +287,8 @@ export function useSampleMatch(
     setActivePairIndex, userShots, userSlotCount, filledCount, focusUserSlot,
     isCameraOpen, setIsCameraOpen, isCapturing, activeCountdown, flashActive, isExporting,
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition,
-    swapPosition, setOutputLayout, toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, uploadCustomSample,
-    startCapture, cancelCapture, uploadUserPhotos, clearUserShots, retakeSlot, retakeAll, downloadPng,
+    swapPosition, setOutputLayout, toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, uploadCustomSample, addEditedCustomSample,
+    startCapture, cancelCapture, uploadUserPhotos, replaceUserShot, clearUserShots, retakeSlot, retakeAll, downloadPng,
     ...stickerState,
   };
 }

@@ -30,7 +30,7 @@ interface SampleMatchControlsProps {
   filterId: FilterId; frameId: FrameId; frame: FramePreset;
   caption: string; showDateStamp: boolean; timerSeconds: TimerSeconds;
   onSelectPairIndex: (idx: number) => void; onSelectSample: (id: string) => void;
-  onUploadCustomSample: (file: File, category: SampleCategory) => void;
+  onUploadCustomSample: (file: File, category: SampleCategory) => void; onUploadPoseFile?: (file: File, category: SampleCategory) => void; onEditActivePose?: () => void;
   onChangePosition: (pos: SamplePosition) => void; onChangeOutputLayout: (layout: SampleOutputLayout) => void;
   onChangeFrameStyle: (style: SampleFrameStyle) => void; onChangePairCount: (count: SamplePairCount) => void;
   onChangeCaptureMode: (mode: SampleCaptureMode) => void; onChangeTimer: (sec: TimerSeconds) => void;
@@ -49,12 +49,11 @@ export function SampleMatchControls({
   config, samples, activeTab, onChangeTab, filledCount, stickerEditor,
   activePairIndex, activePairSampleId, filterId, frameId, frame,
   caption, showDateStamp, timerSeconds,
-  onSelectPairIndex, onSelectSample, onUploadCustomSample, onChangePosition,
+  onSelectPairIndex, onSelectSample, onUploadCustomSample, onUploadPoseFile, onEditActivePose, onChangePosition,
   onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangeCaptureMode,
   onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onSelectFrame,
   onChangeCaption, onToggleDateStamp,
 }: SampleMatchControlsProps) {
-
   const isSide = config.outputLayout === 'side';
   const orderOptions = isSide
     ? [
@@ -236,13 +235,10 @@ export function SampleMatchControls({
 
       {activeTab === 'poses' && (
         <SampleGalleryPicker
-          samples={samples}
-          pairCount={config.pairCount}
-          activePairIndex={activePairIndex}
-          selectedSampleId={activePairSampleId}
-          onSelectPairIndex={onSelectPairIndex}
-          onSelectSample={onSelectSample}
-          onUploadCustomSample={onUploadCustomSample}
+          samples={samples} pairCount={config.pairCount} activePairIndex={activePairIndex}
+          selectedSampleId={activePairSampleId} onSelectPairIndex={onSelectPairIndex}
+          onSelectSample={onSelectSample} onUploadCustomSample={onUploadCustomSample}
+          onUploadPoseFile={onUploadPoseFile} onEditActivePose={onEditActivePose}
         />
       )}
 

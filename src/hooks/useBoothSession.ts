@@ -39,7 +39,7 @@ const waitStep = (ms: number) => new Promise<void>((resolve) => window.setTimeou
 export function useBoothSession(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   initialSplitMode: SplitMode = 'half',
-  isHardwareWideActive = false,
+  hasHardwareWide = false,
 ) {
   const [layoutId, setLayoutIdState] = useState<LayoutId>('4cut');
   const [splitMode, setSplitModeState] = useState<SplitMode>(initialSplitMode);
@@ -169,7 +169,7 @@ export function useBoothSession(
       }, 240);
 
       try {
-        const shot = captureVideoFrame(video, mirror, slotAspect, cameraZoom, cameraBrightness, isHardwareWideActive);
+        const shot = captureVideoFrame(video, mirror, slotAspect, cameraZoom, cameraBrightness, hasHardwareWide);
         if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
         slotState.updateShotsWithHistory((prev) => {
           const next = [...prev];
@@ -182,7 +182,7 @@ export function useBoothSession(
         return false;
       }
     },
-    [cameraBrightness, cameraZoom, isHardwareWideActive, mirror, slotAspect, slotState, soundEnabled, timerSeconds, videoRef],
+    [cameraBrightness, cameraZoom, hasHardwareWide, mirror, slotAspect, slotState, soundEnabled, timerSeconds, videoRef],
   );
 
   const startAutoSession = useCallback(async () => {
@@ -247,6 +247,10 @@ export function useBoothSession(
     [captureSide, slotAspect, slotState, splitMode, totalSlots],
   );
 
+  const replaceSlotShot = useCallback((slotIndex: number, dataUrl: string) => {
+    slotState.updateShotsWithHistory((prev) => prev.map((s, idx) => (idx === slotIndex && s ? { ...s, dataUrl, originalUrl: s.originalUrl ?? s.dataUrl } : s)));
+  }, [slotState]);
+
   const resetSession = useCallback(() => {
     cancelCapture();
     slotState.resetSlots();
@@ -287,7 +291,7 @@ export function useBoothSession(
     showCompositionGrid, setShowCompositionGrid, soundEnabled, setSoundEnabled, showDateStamp, setShowDateStamp,
     caption, setCaption, totalSlots, filledCount, nextTargetIndex, targetPlan,
     shots: slotState.shots, canUndo: slotState.canUndo, swapCut: slotState.swapCut,
-    clearSlot: slotState.clearSlot, undoLastChange: slotState.undoLastChange,
+    clearSlot: slotState.clearSlot, replaceSlotShot, undoLastChange: slotState.undoLastChange,
     ...stickerState,
     activeCountdown, activeSlotIndex, isCapturing, flashActive, isExporting, statusNotice,
     startAutoSession, cancelCapture, retakeSlot, uploadFiles, resetSession, downloadStrip,

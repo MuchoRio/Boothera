@@ -1,18 +1,20 @@
 import { useRef, useState } from 'react';
 import { isWideZoom } from '../config/cameraOptics';
+import { loadImageFileAsDataUrl } from '../engine/captureFrame';
 import type { useCameraStream } from '../hooks/useCameraStream';
 import type { useSampleMatch } from '../hooks/useSampleMatch';
 import type {
-  EffectOptions,
-  FilterId,
-  FilterPreset,
-  FrameId,
-  FramePreset,
-  PaperBackgroundConfig,
-  TimerSeconds,
+  EffectOptions, FilterId, FilterPreset, FrameId, FramePreset, PaperBackgroundConfig, TimerSeconds,
 } from '../types/booth';
+import type { SampleCategory } from '../types/sampleMatch';
+import { PhotoCropModal } from './PhotoCropModal';
 import { SampleMatchControls, type PoseSetupTabId } from './SampleMatchControls';
 import { SampleMatchStage } from './SampleMatchStage';
+
+type CropModalState =
+  | { kind: 'shot'; slotIdx: number; url: string; aspect: number }
+  | { kind: 'pose'; label: string; url: string; category: SampleCategory }
+  | null;
 
 interface SampleMatchWorkspaceProps {
   sampleMatch: ReturnType<typeof useSampleMatch>;
@@ -45,12 +47,38 @@ interface SampleMatchWorkspaceProps {
 export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
   const { sampleMatch, camera } = props;
   const [setupTab, setSetupTab] = useState<PoseSetupTabId>('layout');
+  const [cropModal, setCropModal] = useState<CropModalState>(null);
   const controlsRef = useRef<HTMLDivElement | null>(null);
 
   const openStickersTab = () => {
     setSetupTab('stickers');
     window.requestAnimationFrame(() => {
       controlsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  };
+
+  const handleOpenPoseUpload = async (file: File, category: SampleCategory) => {
+    try {
+      const dataUrl = await loadImageFileAsDataUrl(file, 1400);
+      setCropModal({
+        kind: 'pose',
+        label: file.name.replace(/\.[^.]+$/, '') || 'Custom Pose',
+        url: dataUrl,
+        category,
+      });
+    } catch {
+      sampleMatch.uploadCustomSample(file, category);
+    }
+  };
+
+  const handleEditActivePose = () => {
+    const active = sampleMatch.pairSamples[sampleMatch.activePairIndex];
+    if (!active) return;
+    setCropModal({
+      kind: 'pose',
+      label: `${active.label} Edit`,
+      url: active.url,
+      category: active.category,
     });
   };
 
@@ -89,7 +117,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           mirror={props.mirror}
           cameraZoom={props.cameraZoom}
           cameraBrightness={props.cameraBrightness}
-          isHardwareWideActive={camera.isHardwareWideActive}
+          hasHardwareWide={camera.hasHardwareWide}
           showCompositionGrid={props.showCompositionGrid}
           timerSeconds={props.timerSeconds}
           onStartCamera={() => camera.startCamera().catch(() => undefined)}
@@ -117,6 +145,17 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onOpenStickers={openStickersTab}
           onClearUserShots={sampleMatch.clearUserShots}
           onRetakeSlot={(idx) => { sampleMatch.retakeSlot(idx); props.onOpenCamera(); }}
+          onCropSlot={(idx) => {
+            const shot = sampleMatch.userShots[idx];
+            if (shot) {
+              setCropModal({
+                kind: 'shot',
+                slotIdx: idx,
+                url: shot.originalUrl ?? shot.dataUrl,
+                aspect: sampleMatch.pairAspects[idx] ?? 4 / 3,
+              });
+            }
+          }}
           onRetakeAll={() => { sampleMatch.retakeAll(); props.onOpenCamera(); }}
           onUploadUserPhotos={(files) => sampleMatch.uploadUserPhotos(files)}
           onDownloadPng={sampleMatch.downloadPng}
@@ -148,6 +187,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onSelectPairIndex={sampleMatch.setActivePairIndex}
             onSelectSample={sampleMatch.setSampleId}
             onUploadCustomSample={sampleMatch.uploadCustomSample}
+            onUploadPoseFile={handleOpenPoseUpload}
+            onEditActivePose={handleEditActivePose}
             onChangePosition={sampleMatch.setSamplePosition}
             onChangeOutputLayout={sampleMatch.setOutputLayout}
             onChangeFrameStyle={sampleMatch.setFrameStyle}
@@ -166,6 +207,22 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
       <p className="font-mono-tabular mt-5 text-center text-[11px]" style={{ color: 'var(--hb-muted)' }}>
         boothera · match the pose. print the era.
       </p>
+
+      {cropModal && (
+        <PhotoCropModal
+          open
+          title={cropModal.kind === 'pose' ? `Edit Pose Shape · ${cropModal.label}` : `Crop Pair 0${cropModal.slotIdx + 1}`}
+          imageUrl={cropModal.url}
+          lockedAspect={cropModal.kind === 'shot' ? cropModal.aspect : undefined}
+          confirmLabel={cropModal.kind === 'pose' ? 'Use Pose' : 'Apply Crop'}
+          onCancel={() => setCropModal(null)}
+          onConfirm={(res) => {
+            if (cropModal.kind === 'shot') sampleMatch.replaceUserShot(cropModal.slotIdx, res.dataUrl);
+            else sampleMatch.addEditedCustomSample(cropModal.label, res.dataUrl, cropModal.category);
+            setCropModal(null);
+          }}
+        />
+      )}
     </main>
   );
 }

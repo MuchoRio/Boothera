@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { FolderOpen, Upload } from 'lucide-react';
+import { Crop, FolderOpen, Upload } from 'lucide-react';
 import {
   SAMPLE_CATEGORY_LABELS,
   filterSamplesByCategory,
@@ -19,6 +19,8 @@ interface SampleGalleryPickerProps {
   onSelectPairIndex: (idx: number) => void;
   onSelectSample: (id: string) => void;
   onUploadCustomSample: (file: File, category: SampleCategory) => void;
+  onUploadPoseFile?: (file: File, category: SampleCategory) => void;
+  onEditActivePose?: () => void;
 }
 
 const FILTER_TABS: readonly SampleCategoryFilter[] = ['all', 'solo', 'duo', 'trio', 'group'];
@@ -31,6 +33,8 @@ export function SampleGalleryPicker({
   onSelectPairIndex,
   onSelectSample,
   onUploadCustomSample,
+  onUploadPoseFile,
+  onEditActivePose,
 }: SampleGalleryPickerProps) {
   const [categoryFilter, setCategoryFilter] = useState<SampleCategoryFilter>('all');
   const sampleInputRef = useRef<HTMLInputElement | null>(null);
@@ -58,15 +62,30 @@ export function SampleGalleryPicker({
           <FolderOpen className="h-3.5 w-3.5" />
           <span>Pose Gallery ({visibleSamples.length})</span>
         </span>
-        <button
-          type="button"
-          onClick={() => sampleInputRef.current?.click()}
-          className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
-          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-        >
-          <Upload className="h-3.5 w-3.5" />
-          <span>Upload Pose</span>
-        </button>
+        <div className="flex items-center gap-1">
+          {onEditActivePose && (
+            <button
+              type="button"
+              onClick={onEditActivePose}
+              aria-label="Crop, flip, or reshape active pose"
+              title="Edit active pose shape & orientation"
+              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold"
+              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+            >
+              <Crop className="h-3.5 w-3.5" />
+              <span>Edit</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => sampleInputRef.current?.click()}
+            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
+            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+          >
+            <Upload className="h-3.5 w-3.5" />
+            <span>Upload Pose</span>
+          </button>
+        </div>
         <input
           ref={sampleInputRef}
           type="file"
@@ -76,7 +95,7 @@ export function SampleGalleryPicker({
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) {
-              onUploadCustomSample(file, uploadTargetCategory);
+              (onUploadPoseFile ?? onUploadCustomSample)(file, uploadTargetCategory);
               e.target.value = '';
             }
           }}

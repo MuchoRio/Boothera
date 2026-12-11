@@ -26,14 +26,14 @@ interface SampleMatchStageProps {
   cameraStatus: CameraStatus; cameraError: string | null; devices: CameraDeviceOption[]; selectedDeviceId: string;
   isCameraOpen: boolean; isCapturing: boolean; isExporting: boolean;
   activeCountdown: number | null; flashActive: boolean; statusNotice: string | null;
-  mirror: boolean; cameraZoom: number; cameraBrightness: number; isHardwareWideActive: boolean; showCompositionGrid: boolean; timerSeconds: TimerSeconds;
+  mirror: boolean; cameraZoom: number; cameraBrightness: number; hasHardwareWide: boolean; showCompositionGrid: boolean; timerSeconds: TimerSeconds;
   onStartCamera: () => void; onSwitchCamera: (deviceId: string) => void; onReattachStream: () => void;
   onOpenCamera: () => void; onCloseCamera: () => void; onStartCapture: () => void; onCancelCapture: () => void;
   onSelectUserSlot: (idx: number) => void; onToggleMirror: () => void; onChangeZoom: (val: number) => void; onToggleWideCam: () => void;
   onToggleGrid: () => void; onChangeTimer: (sec: TimerSeconds) => void; onChangeCaptureMode: (mode: SampleCaptureMode) => void;
   onToggleOutputLayout: () => void; onSwapPosition: () => void;
   onSelectSticker: (id: string | null) => void; onMoveSticker: (id: string, xPct: number, yPct: number) => void; onOpenStickers: () => void;
-  onClearUserShots: () => void; onRetakeSlot: (idx: number) => void; onRetakeAll: () => void; onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void;
+  onClearUserShots: () => void; onRetakeSlot: (idx: number) => void; onCropSlot: (idx: number) => void; onRetakeAll: () => void; onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void;
 }
 
 export function SampleMatchStage(props: SampleMatchStageProps) {
@@ -41,12 +41,12 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     config, pairSamples, pairAspects, userShots, userSlotCount, filledCount, focusUserSlot, selectedUserSlot,
     filter, effects, frame, paperBackground, caption, showDateStamp, soundEnabled, videoRef, stickers, selectedStickerId,
     cameraStatus, cameraError, devices, selectedDeviceId, isCameraOpen, isCapturing, isExporting,
-    activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness, isHardwareWideActive,
+    activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness, hasHardwareWide,
     showCompositionGrid, timerSeconds, onStartCamera, onSwitchCamera, onReattachStream, onOpenCamera,
     onCloseCamera, onStartCapture, onCancelCapture, onSelectUserSlot, onToggleMirror,
     onChangeZoom, onToggleWideCam, onToggleGrid, onChangeTimer, onChangeCaptureMode, onToggleOutputLayout, onSwapPosition,
     onSelectSticker, onMoveSticker, onOpenStickers,
-    onClearUserShots, onRetakeSlot, onRetakeAll, onUploadUserPhotos, onDownloadPng,
+    onClearUserShots, onRetakeSlot, onCropSlot, onRetakeAll, onUploadUserPhotos, onDownloadPng,
   } = props;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -207,7 +207,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
             config={config} liveLayout={liveLayout} pairSamples={pairSamples} pairAspects={pairAspects} userShots={userShots}
             userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} frame={frame}
             caption={caption} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
-            mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness} isHardwareWideActive={isHardwareWideActive}
+            mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness} hasHardwareWide={hasHardwareWide}
             showCompositionGrid={showCompositionGrid} isCapturing={isCapturing}
             activeCountdown={activeCountdown} flashActive={flashActive} onStartCamera={onStartCamera}
             onTriggerUpload={() => fileInputRef.current?.click()} onChangeZoom={onChangeZoom}
@@ -227,7 +227,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       </DispenserChute>
 
       {!isCameraOpen && filledCount > 0 && (
-        <PoseRetakeBar userShots={userShots} userSlotCount={userSlotCount} isCapturing={isCapturing} onRetakeSlot={onRetakeSlot} onRetakeAll={onRetakeAll} />
+        <PoseRetakeBar userShots={userShots} userSlotCount={userSlotCount} isCapturing={isCapturing} onRetakeSlot={onRetakeSlot} onCropSlot={onCropSlot} onRetakeAll={onRetakeAll} />
       )}
 
       {isCameraOpen ? (

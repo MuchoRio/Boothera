@@ -30,6 +30,7 @@ interface StripEditSheetProps {
   activeSlotIndex: number | null;
   onRetakeSlot: (slotIndex: number) => void;
   onReplaceSlotFile: (slotIndex: number, files: FileList) => void;
+  onCropSlot?: (slotIndex: number) => void;
   onClearSlot: (slotIndex: number) => void;
   onSwapCut: (cutIndex: number) => void;
   filledCount: number;
@@ -48,7 +49,7 @@ export function StripEditSheet(props: StripEditSheetProps) {
     onAddSticker, onUpdateSticker, onRemoveSticker, onClearStickers,
     caption, onChangeCaption, showDateStamp, onToggleDateStamp,
     cuts, slots, shots, isCameraReady, isCapturing, activeSlotIndex,
-    onRetakeSlot, onReplaceSlotFile, onClearSlot, onSwapCut,
+    onRetakeSlot, onReplaceSlotFile, onCropSlot, onClearSlot, onSwapCut,
     filledCount, onReplayDelivery,
   } = props;
 
@@ -231,7 +232,7 @@ export function StripEditSheet(props: StripEditSheetProps) {
             <FrameSlotList
               splitMode={splitMode} cuts={cuts} slots={slots} shots={shots}
               isCameraReady={isCameraReady} isCapturing={isCapturing} activeSlotIndex={activeSlotIndex}
-              onRetakeSlot={onRetakeSlot} onTriggerSlotReplace={triggerSlotReplace}
+              onRetakeSlot={onRetakeSlot} onTriggerSlotReplace={triggerSlotReplace} onCropSlot={onCropSlot}
               onClearSlot={onClearSlot} onSwapCut={onSwapCut}
             />
             <input

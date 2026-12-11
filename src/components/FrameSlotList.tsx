@@ -1,4 +1,4 @@
-import { ArrowLeftRight, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { ArrowLeftRight, Crop, RotateCcw, Trash2, Upload } from 'lucide-react';
 import type { CapturedShot, SplitMode, StripCutGroup, StripSlotRect } from '../types/booth';
 
 interface FrameSlotListProps {
@@ -11,6 +11,7 @@ interface FrameSlotListProps {
   activeSlotIndex: number | null;
   onRetakeSlot: (slotIndex: number) => void;
   onTriggerSlotReplace: (slotIndex: number) => void;
+  onCropSlot?: (slotIndex: number) => void;
   onClearSlot: (slotIndex: number) => void;
   onSwapCut: (cutIndex: number) => void;
 }
@@ -25,6 +26,7 @@ export function FrameSlotList({
   activeSlotIndex,
   onRetakeSlot,
   onTriggerSlotReplace,
+  onCropSlot,
   onClearSlot,
   onSwapCut,
 }: FrameSlotListProps) {
@@ -52,6 +54,19 @@ export function FrameSlotList({
       >
         <Upload className="h-3.5 w-3.5" />
       </button>
+      {shot && onCropSlot && (
+        <button
+          type="button"
+          disabled={isCapturing}
+          onClick={() => onCropSlot(slot.index)}
+          aria-label={`Crop frame ${slot.label}`}
+          title="Crop frame"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border disabled:opacity-40"
+          style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+        >
+          <Crop className="h-3.5 w-3.5" />
+        </button>
+      )}
       {shot && (
         <button
           type="button"
