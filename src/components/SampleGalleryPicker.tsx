@@ -55,23 +55,23 @@ export function SampleGalleryPicker({
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
           <FolderOpen className="h-3.5 w-3.5" />
-          <span>4. Samples ({visibleSamples.length})</span>
+          <span>Pose Gallery ({visibleSamples.length})</span>
         </span>
         <button
           type="button"
           onClick={() => sampleInputRef.current?.click()}
-          className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
+          className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
           style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
         >
           <Upload className="h-3.5 w-3.5" />
-          <span>Upload Sample</span>
+          <span>Upload Pose</span>
         </button>
         <input
           ref={sampleInputRef}
           type="file"
           accept="image/*"
           className="hidden"
-          aria-label="Upload custom sample photo"
+          aria-label="Upload custom pose photo"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) {
@@ -83,7 +83,7 @@ export function SampleGalleryPicker({
       </div>
 
       {pairCount > 1 && (
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Target sample pair">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Target pose pair">
           <span className="text-[11px] font-semibold" style={{ color: 'var(--hb-muted)' }}>
             Editing:
           </span>
@@ -111,7 +111,7 @@ export function SampleGalleryPicker({
 
       <div
         role="tablist"
-        aria-label="Sample category filter"
+        aria-label="Pose category filter"
         className="grid grid-cols-4 gap-1 rounded-xl border p-1"
         style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
       >
@@ -138,7 +138,7 @@ export function SampleGalleryPicker({
       </div>
 
       {visibleSamples.length > 0 ? (
-        <div className="grid max-h-[300px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-2">
+        <div className="grid max-h-[400px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-2">
           {visibleSamples.map((sample) => {
             const active = sample.id === selectedSampleId;
             return (
@@ -173,7 +173,7 @@ export function SampleGalleryPicker({
           style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
         >
           <p className="text-xs" style={{ color: 'var(--hb-muted)' }}>
-            No {SAMPLE_CATEGORY_LABELS[categoryFilter]} samples yet. Click Upload Sample to add your own reference photo.
+            No {SAMPLE_CATEGORY_LABELS[categoryFilter]} poses yet. Click Upload Pose to add your own reference photo.
           </p>
         </div>
       )}

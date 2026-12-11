@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Trash2 } from 'lucide-react';
 import { SAMPLE_PANEL_ASPECT, buildSampleMatchPanels, resolveLiveSampleLayout, type SampleLiveLayoutPreference } from '../config/sampleLibrary';
 import { computeSampleMatchGeometry, renderSampleMatchCanvas } from '../engine/sampleMatchRenderer';
 import { playPrintDeliver } from '../engine/shutterAudio';
@@ -10,6 +9,7 @@ import type {
 import type { SampleAssetItem, SampleMatchConfig } from '../types/sampleMatch';
 import { DispenserActionsFooter } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
+import { PoseMatchHeader } from './PoseMatchHeader';
 import { SampleLiveToolbar } from './SampleLiveToolbar';
 import { SampleMatchLiveStack } from './SampleMatchLiveStack';
 import { ViewfinderFooter } from './ViewfinderFooter';
@@ -27,7 +27,7 @@ interface SampleMatchStageProps {
   onStartCamera: () => void; onSwitchCamera: (deviceId: string) => void; onReattachStream: () => void;
   onOpenCamera: () => void; onCloseCamera: () => void; onStartCapture: () => void; onCancelCapture: () => void;
   onSelectUserSlot: (idx: number) => void; onToggleMirror: () => void; onChangeZoom: (val: number) => void;
-  onToggleGrid: () => void; onChangeTimer: (sec: TimerSeconds) => void; onSwapPosition: () => void;
+  onToggleGrid: () => void; onChangeTimer: (sec: TimerSeconds) => void; onToggleOutputLayout: () => void; onSwapPosition: () => void;
   onClearUserShots: () => void; onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void;
 }
 
@@ -39,7 +39,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness,
     showCompositionGrid, timerSeconds, onStartCamera, onSwitchCamera, onReattachStream, onOpenCamera,
     onCloseCamera, onStartCapture, onCancelCapture, onSelectUserSlot, onToggleMirror,
-    onChangeZoom, onToggleGrid, onChangeTimer, onSwapPosition, onClearUserShots,
+    onChangeZoom, onToggleGrid, onChangeTimer, onToggleOutputLayout, onSwapPosition, onClearUserShots,
     onUploadUserPhotos, onDownloadPng,
   } = props;
 
@@ -50,6 +50,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const prevFilledRef = useRef(filledCount);
   const pendingDeliveryRef = useRef(false);
   const [liveLayoutPref, setLiveLayoutPref] = useState<SampleLiveLayoutPreference>('auto');
+  const [trayView, setTrayView] = useState<'fit' | 'zoom'>('fit');
   const [fontsReadyTick, setFontsReadyTick] = useState(0);
   const [isDelivering, setIsDelivering] = useState(false);
   const [justDelivered, setJustDelivered] = useState(false);
@@ -59,8 +60,12 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     [config.pairCount, config.samplePosition],
   );
   const geometry = useMemo(() => computeSampleMatchGeometry(config, 1, pairAspects), [config, pairAspects]);
-  const isTallStack = config.pairCount > 1 || geometry.height / Math.max(1, geometry.width) > 1.45;
-  const maxStageWidth = geometry.height / Math.max(1, geometry.width) > 1.55 ? 'max-w-[300px]' : 'max-w-[380px]';
+  const isSide = config.outputLayout === 'side';
+  const isTallStack = (!isSide && config.pairCount > 1) || geometry.height / Math.max(1, geometry.width) > 1.45;
+  const maxAllowedWidth = isSide ? 480 : 380;
+  const fitWidthPx = Math.max(140, Math.min(maxAllowedWidth, Math.round((430 * geometry.width) / Math.max(1, geometry.height))));
+  const zoomWidthPx = isSide ? 480 : (geometry.height / Math.max(1, geometry.width) > 1.55 ? 320 : 380);
+  const stageMaxWidthPx = trayView === 'fit' ? fitWidthPx : zoomWidthPx;
   const framed = config.frameStyle === 'framed';
   const activePairAspect = pairAspects[focusUserSlot] ?? SAMPLE_PANEL_ASPECT;
   const liveLayout = resolveLiveSampleLayout(activePairAspect, liveLayoutPref);
@@ -153,55 +158,37 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
 
   const activeUserPanel = panels.find((p) => p.role === 'user' && p.userShotIndex === focusUserSlot);
   const shutterLabel = activeUserPanel ? `Shoot ${activeUserPanel.label}` : 'Shoot Photo';
+  const orderTag = isSide
+    ? (config.samplePosition === 'top' ? 'POSE LEFT' : 'YOU LEFT')
+    : (config.samplePosition === 'top' ? 'POSE TOP' : 'YOU TOP');
   const statusText = isCameraOpen
     ? `PAIR 0${focusUserSlot + 1} · ${liveLayout === 'side' ? 'SIDE VIEW' : 'STACK VIEW'}`
-    : `${config.samplePosition === 'top' ? 'SAMPLE TOP' : 'YOU TOP'} · ${framed ? 'FRAMED' : 'SEAMLESS'}`;
+    : `${orderTag} · ${isSide ? 'SIDE' : 'STACK'} · ${framed ? 'FRAMED' : 'SEAMLESS'}`;
 
   return (
     <section
-      aria-label="Sample Match Preview"
+      aria-label="Pose Match Preview"
       className="flex flex-col rounded-2xl border p-3 sm:p-4"
       style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
     >
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-sm font-bold">Sample Match Dispenser</h2>
-          <p className="truncate text-xs" style={{ color: 'var(--hb-muted)' }}>
-            {filledCount === 0
-              ? 'Match pose with the reference panel'
-              : `${filledCount} of ${userSlotCount} pose shot${userSlotCount > 1 ? 's' : ''} ready`}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            disabled={isCapturing}
-            onClick={onSwapPosition}
-            aria-label="Swap sample top and bottom position"
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold disabled:opacity-45"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-          >
-            <ArrowUpDown className="h-3.5 w-3.5" />
-            <span>Swap</span>
-          </button>
-          <button
-            type="button"
-            disabled={filledCount === 0 || isCapturing}
-            onClick={onClearUserShots}
-            aria-label="Clear captured sample match shots"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border disabled:opacity-45"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+      <PoseMatchHeader
+        filledCount={filledCount}
+        userSlotCount={userSlotCount}
+        isCameraOpen={isCameraOpen}
+        isTallStack={isTallStack}
+        isCapturing={isCapturing}
+        trayView={trayView}
+        outputLayout={config.outputLayout}
+        onChangeTrayView={setTrayView}
+        onToggleOutputLayout={onToggleOutputLayout}
+        onSwapPosition={onSwapPosition}
+        onClearUserShots={onClearUserShots}
+      />
 
       <DispenserChute
         isDelivering={isDelivering}
         isLive={isCameraOpen}
-        scrollableViewport={!isCameraOpen && isTallStack}
+        scrollableViewport={!isCameraOpen && isTallStack && trayView === 'zoom'}
         statusText={statusText}
         toolbar={isCameraOpen ? (
           <SampleLiveToolbar
@@ -232,7 +219,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
             onSelectUserSlot={onSelectUserSlot}
           />
         ) : (
-          <div className={`relative inline-block w-full ${maxStageWidth}`}>
+          <div className="relative inline-block w-full" style={{ maxWidth: `${stageMaxWidthPx}px` }}>
             <canvas
               ref={canvasRef}
               className="block w-full rounded-[2px] shadow-md"
@@ -271,7 +258,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
         accept="image/*"
         multiple
         className="hidden"
-        aria-label="Upload photos for Sample Match"
+        aria-label="Upload photos for Pose Match"
         onChange={(e) => {
           if (e.target.files && e.target.files.length > 0) {
             onUploadUserPhotos(e.target.files);

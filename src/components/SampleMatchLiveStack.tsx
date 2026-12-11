@@ -64,7 +64,7 @@ export function SampleMatchLiveStack({
           style={{ filter: config.filterOnlyUser ? 'none' : filter.cssFilter }}
         />
       ) : (
-        <div className="flex h-full items-center justify-center text-xs text-white/70">No sample selected</div>
+        <div className="flex h-full items-center justify-center text-xs text-white/70">No pose selected</div>
       )}
     </div>
   );

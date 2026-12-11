@@ -49,7 +49,7 @@ export function SampleLiveToolbar({
           style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
         >
           <ArrowUpDown className="h-3.5 w-3.5" />
-          <span>{samplePosition === 'top' ? 'Sample First' : 'You First'}</span>
+          <span>{samplePosition === 'top' ? 'Pose First' : 'You First'}</span>
         </button>
         <button
           type="button"

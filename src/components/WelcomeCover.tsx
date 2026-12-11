@@ -91,7 +91,7 @@ export function WelcomeCover({
           >
             <span>NO. 01</span>
             <span>·</span>
-            <span>{showClassicModes ? 'HALF-FRAME STUDIO' : 'SAMPLE MATCH STUDIO'}</span>
+            <span>{showClassicModes ? 'HALF-FRAME STUDIO' : 'POSE MATCH STUDIO'}</span>
           </div>
 
           <div className="inline-flex items-stretch gap-3.5">
@@ -104,7 +104,7 @@ export function WelcomeCover({
               className="font-mono-tabular flex flex-col justify-between py-1 text-[11px] font-semibold"
               style={{ color: 'var(--hb-muted)' }}
             >
-              <span>{showClassicModes ? '24×36MM' : 'SAMPLE MATCH'}</span>
+              <span>{showClassicModes ? '24×36MM' : 'POSE MATCH'}</span>
               <span>1:1 BROWSER</span>
             </div>
           </div>
@@ -112,7 +112,7 @@ export function WelcomeCover({
           <p className="max-w-md text-sm leading-relaxed sm:text-base" style={{ color: 'var(--hb-muted)' }}>
             {showClassicModes
               ? 'Two halves, one frame. Shoot solo or connect poses side by side privately in your browser.'
-              : `Match the Pose. Print the Era. Pick from ${BUILTIN_SAMPLE_ASSETS.length} Solo, Duo, and Group samples or upload your own, privately in your browser.`}
+              : `Match the Pose. Print the Era. Pick from ${BUILTIN_SAMPLE_ASSETS.length} Solo, Duo, and Group poses or upload your own, privately in your browser.`}
           </p>
 
           {showClassicModes ? (
@@ -149,7 +149,7 @@ export function WelcomeCover({
               </button>
             </div>
           ) : (
-            <div aria-label="Sample Match highlights" className="flex flex-wrap items-center gap-2">
+            <div aria-label="Pose Match highlights" className="flex flex-wrap items-center gap-2">
               {SAMPLE_HIGHLIGHT_CHIPS.map((chip) => (
                 <span
                   key={chip}
@@ -211,7 +211,7 @@ export function WelcomeCover({
                 <SampleMatchCoverCard
                   sample={firstSample}
                   slotLabel="YOU 01"
-                  footerLabel="SAMPLE MATCH"
+                  footerLabel="POSE MATCH"
                   rotateClass="-rotate-[2.5deg]"
                 />
                 <div className="hidden sm:block">

@@ -97,7 +97,7 @@ export function BoothHeader({
                   color: isSampleMatch ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
                 }}
               >
-                Sample Match
+                Pose Match
               </button>
             )}
           </div>
@@ -111,7 +111,7 @@ export function BoothHeader({
                 color: 'var(--hb-accent-ink)',
               }}
             >
-              Sample Match
+              Pose Match
             </span>
           </div>
         )}
