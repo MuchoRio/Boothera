@@ -21,17 +21,19 @@ import {
 import { computeSampleMatchGeometry } from '../engine/sampleMatchRenderer';
 
 describe('sampleMatch', () => {
-  it('auto-loads all 12 built-in samples across Solo, Duo, and Group categories', () => {
+  it('auto-loads all built-in samples across Solo, Duo, Trio, and Group categories', () => {
     expect(extractSampleCategoryFromPath('../assets/samples/solo/monkey-idea-point.jpg')).toBe('solo');
     expect(extractSampleCategoryFromPath('../assets/samples/duo/monkey-wink-shock.jpg')).toBe('duo');
+    expect(extractSampleCategoryFromPath('../assets/samples/trio/shiba-selfie-trio.jpg')).toBe('trio');
     expect(extractSampleCategoryFromPath('../assets/samples/group/monkey-squad-huddle.jpg')).toBe('group');
     expect(extractSampleCategoryFromPath('../assets/samples/root-fallback.jpg')).toBe('duo');
 
     expect(formatSampleLabelFromPath('../assets/samples/duo/cat-gasp-think.jpg')).toBe('Cat Gasp Think');
-    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(68);
+    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(74);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(22);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(33);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(13);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'trio').length).toBeGreaterThanOrEqual(12);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(7);
 
     const names = new Set(BUILTIN_SAMPLE_ASSETS.map((s) => s.filename));
     expect(names.has('monkey-spiky-hair.jpg')).toBe(true);
@@ -59,6 +61,12 @@ describe('sampleMatch', () => {
     expect(names.has('cat-pink-helmet-shades.jpg')).toBe(true);
     expect(names.has('cat-cheek-kiss-duo.jpg')).toBe(true);
     expect(names.has('kitten-glasses-duo.jpg')).toBe(true);
+    expect(names.has('cat-squad-sunglasses-group.jpg')).toBe(true);
+    expect(names.has('shiba-squad-stack-group.jpg')).toBe(true);
+    expect(names.has('kitten-blep-wink-group.jpg')).toBe(true);
+    expect(names.has('puppy-huddle-smile-group.jpg')).toBe(true);
+    expect(names.has('monkey-goofy-selfie-group.jpg')).toBe(true);
+    expect(names.has('hamster-squad-row-group.jpg')).toBe(true);
   });
 
   it('builds consistent Top/Bottom paired rows for 1, 2, and 3 pairs', () => {
