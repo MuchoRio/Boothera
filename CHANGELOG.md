@@ -4,6 +4,15 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.17.0] - 2026-12-11
+
+### Fixed
+- **Calibrated `0.5x` Wide Cam Across All 3 Modes**: Fixed single-lens webcams and front cameras not visibly zooming out on `0.5x` by calibrating the `1x` baseline at `1.35x` over native `1920x1080` capture (`resolveEffectiveDigitalZoom`), so switching `1x -> 0.5x` smoothly zooms out to the full `1.0x` uncropped sensor edge-to-edge (+82% FOV area) with optical `< 1x` & Ultra-Wide lens auto-switching when available, wired across `Pose Match`, `Free Strip`, and `Split L | R` (with quick `0.5x` pill in `ViewfinderToolbar`).
+
+### Added
+- **Post-Capture & Import Photo Cropper (`PhotoCropModal` + `imageEditor.ts`)**: Added drag-to-pan, crop zoom (`1x–3x`), `Flip H/V`, and `Rotate 90°` for both captured shots and lossless re-cropping of uploaded photos (`originalUrl`) in Pose Match (`PoseRetakeBar`) and Classic Strip (`FrameSlotList` -> `Cuts`).
+- **Pose Shape & Orientation Editor**: Uploading a custom pose or clicking `Edit` on an active pose in `SampleGalleryPicker` opens `PhotoCropModal` with `Original`, `Horizontal (4:3)`, `Vertical (3:4)`, `Square (1:1)`, and `Wide (16:9)` presets alongside flip & rotation controls.
+
 ## [1.16.0] - 2026-12-11
 
 ### Added
