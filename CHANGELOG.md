@@ -4,6 +4,12 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.15.0] - 2026-12-11
+
+### Added
+- **`0.5x` Wide Cam Support**: Added `0.5x` zoom preset (`CAMERA_ZOOM_PRESETS = [0.5, 1, 1.5, 2, 4]`) in `CameraZoomPill` plus a quick `0.5x` toggle button in `SampleLiveToolbar`. Supports hardware optical zoom (`MediaTrackCapabilities.zoom`), automatic Ultra-Wide camera switching via `findUltraWideDevice`, and full `16:9` (`1920x1080`) sensor `WIDE FOV` framing fallback (`computeContainDrawRect`) on standard webcams without crop loss.
+- **Easy Per-Shot Retake (`PoseRetakeBar` & Live Thumbnails)**: Added `retakeSlot(idx)` and `retakeAll()` in `useSampleMatch`, a `PoseRetakeBar` below the `35MM PRINT TRAY` (`Retake Photo` for 1 Pair; `Pair 01..03` thumbnail buttons + `All` for multi-pair strips), and miniature captured thumbnails inside live viewfinder pair pills for instant in-camera retakes without losing other frames.
+
 ## [1.14.0] - 2026-12-11
 
 ### Added
