@@ -1,6 +1,6 @@
 import { Layers } from 'lucide-react';
 import { FILTER_PRESETS } from '../config/presets';
-import type { FilterId } from '../types/booth';
+import type { FilterId, FrameId } from '../types/booth';
 import type {
   SampleAssetItem,
   SampleCategory,
@@ -9,6 +9,7 @@ import type {
   SamplePairCount,
   SamplePosition,
 } from '../types/sampleMatch';
+import { SampleFramedFinishControls } from './SampleFramedFinishControls';
 import { SampleGalleryPicker } from './SampleGalleryPicker';
 
 interface SampleMatchControlsProps {
@@ -17,6 +18,9 @@ interface SampleMatchControlsProps {
   activePairIndex: number;
   activePairSampleId: string;
   filterId: FilterId;
+  frameId: FrameId;
+  caption: string;
+  showDateStamp: boolean;
   onSelectPairIndex: (idx: number) => void;
   onSelectSample: (id: string) => void;
   onUploadCustomSample: (file: File, category: SampleCategory) => void;
@@ -25,6 +29,9 @@ interface SampleMatchControlsProps {
   onChangePairCount: (count: SamplePairCount) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void;
   onSelectFilter: (id: FilterId) => void;
+  onSelectFrame: (id: FrameId) => void;
+  onChangeCaption: (value: string) => void;
+  onToggleDateStamp: () => void;
 }
 
 const PAIR_OPTIONS: ReadonlyArray<{ count: SamplePairCount; label: string }> = [
@@ -39,6 +46,9 @@ export function SampleMatchControls({
   activePairIndex,
   activePairSampleId,
   filterId,
+  frameId,
+  caption,
+  showDateStamp,
   onSelectPairIndex,
   onSelectSample,
   onUploadCustomSample,
@@ -47,6 +57,9 @@ export function SampleMatchControls({
   onChangePairCount,
   onChangeFilterOnlyUser,
   onSelectFilter,
+  onSelectFrame,
+  onChangeCaption,
+  onToggleDateStamp,
 }: SampleMatchControlsProps) {
   return (
     <aside
@@ -60,10 +73,10 @@ export function SampleMatchControls({
           <h2 className="text-xs font-bold tracking-wide uppercase">Sample Match Setup</h2>
         </div>
         <span
-          className="font-mono-tabular rounded-full border px-2 py-0.5 text-[11px]"
+          className="font-mono-tabular shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px]"
           style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-muted)' }}
         >
-          src/assets/samples/
+          {samples.length} Poses
         </span>
       </div>
 
@@ -127,6 +140,16 @@ export function SampleMatchControls({
               );
             })}
           </div>
+          {config.frameStyle === 'framed' && (
+            <SampleFramedFinishControls
+              frameId={frameId}
+              onSelectFrame={onSelectFrame}
+              caption={caption}
+              onChangeCaption={onChangeCaption}
+              showDateStamp={showDateStamp}
+              onToggleDateStamp={onToggleDateStamp}
+            />
+          )}
         </div>
 
         <div className="space-y-2">
@@ -154,6 +177,16 @@ export function SampleMatchControls({
               );
             })}
           </div>
+          {config.frameStyle === 'framed' && (
+            <SampleFramedFinishControls
+              frameId={frameId}
+              onSelectFrame={onSelectFrame}
+              caption={caption}
+              onChangeCaption={onChangeCaption}
+              showDateStamp={showDateStamp}
+              onToggleDateStamp={onToggleDateStamp}
+            />
+          )}
         </div>
       </div>
 
@@ -198,6 +231,16 @@ export function SampleMatchControls({
               );
             })}
           </div>
+          {config.frameStyle === 'framed' && (
+            <SampleFramedFinishControls
+              frameId={frameId}
+              onSelectFrame={onSelectFrame}
+              caption={caption}
+              onChangeCaption={onChangeCaption}
+              showDateStamp={showDateStamp}
+              onToggleDateStamp={onToggleDateStamp}
+            />
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">

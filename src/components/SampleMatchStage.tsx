@@ -1,38 +1,43 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Columns2, FlipHorizontal2, Grid3x3, Rows2, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpDown, Trash2 } from 'lucide-react';
 import { SAMPLE_PANEL_ASPECT, buildSampleMatchPanels, resolveLiveSampleLayout, type SampleLiveLayoutPreference } from '../config/sampleLibrary';
 import { computeSampleMatchGeometry, renderSampleMatchCanvas } from '../engine/sampleMatchRenderer';
+import { playPrintDeliver } from '../engine/shutterAudio';
+import type { CameraDeviceOption } from '../hooks/useCameraStream';
 import type {
   CameraStatus, CapturedShot, EffectOptions, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds,
 } from '../types/booth';
 import type { SampleAssetItem, SampleMatchConfig } from '../types/sampleMatch';
 import { DispenserActionsFooter } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
+import { SampleLiveToolbar } from './SampleLiveToolbar';
 import { SampleMatchLiveStack } from './SampleMatchLiveStack';
 import { ViewfinderFooter } from './ViewfinderFooter';
 
 interface SampleMatchStageProps {
   config: SampleMatchConfig; pairSamples: ReadonlyArray<SampleAssetItem | null>; pairAspects: ReadonlyArray<number>;
   userShots: ReadonlyArray<CapturedShot | null>; userSlotCount: number; filledCount: number; focusUserSlot: number;
-  filter: FilterPreset; effects: EffectOptions; frame: FramePreset; paperBackground: PaperBackgroundConfig;
-  caption: string; showDateStamp: boolean; videoRef: React.RefObject<HTMLVideoElement | null>;
-  cameraStatus: CameraStatus; cameraError: string | null; isCameraOpen: boolean; isCapturing: boolean;
-  isExporting: boolean; activeCountdown: number | null; flashActive: boolean; statusNotice: string | null;
+  filter: FilterPreset; effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
+  frame: FramePreset; paperBackground?: PaperBackgroundConfig;
+  caption: string; showDateStamp: boolean; soundEnabled: boolean; videoRef: React.RefObject<HTMLVideoElement | null>;
+  cameraStatus: CameraStatus; cameraError: string | null; devices: CameraDeviceOption[]; selectedDeviceId: string;
+  isCameraOpen: boolean; isCapturing: boolean; isExporting: boolean;
+  activeCountdown: number | null; flashActive: boolean; statusNotice: string | null;
   mirror: boolean; cameraZoom: number; cameraBrightness: number; showCompositionGrid: boolean; timerSeconds: TimerSeconds;
-  onStartCamera: () => void; onReattachStream: () => void; onOpenCamera: () => void; onCloseCamera: () => void;
-  onStartCapture: () => void; onCancelCapture: () => void; onSelectUserSlot: (idx: number) => void;
-  onToggleMirror: () => void; onChangeZoom: (val: number) => void; onToggleGrid: () => void;
-  onChangeTimer: (sec: TimerSeconds) => void; onSwapPosition: () => void; onClearUserShots: () => void;
-  onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void;
+  onStartCamera: () => void; onSwitchCamera: (deviceId: string) => void; onReattachStream: () => void;
+  onOpenCamera: () => void; onCloseCamera: () => void; onStartCapture: () => void; onCancelCapture: () => void;
+  onSelectUserSlot: (idx: number) => void; onToggleMirror: () => void; onChangeZoom: (val: number) => void;
+  onToggleGrid: () => void; onChangeTimer: (sec: TimerSeconds) => void; onSwapPosition: () => void;
+  onClearUserShots: () => void; onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void;
 }
 
 export function SampleMatchStage(props: SampleMatchStageProps) {
   const {
     config, pairSamples, pairAspects, userShots, userSlotCount, filledCount, focusUserSlot,
-    filter, effects, frame, paperBackground, caption, showDateStamp,
-    videoRef, cameraStatus, cameraError, isCameraOpen, isCapturing, isExporting,
+    filter, effects, frame, paperBackground, caption, showDateStamp, soundEnabled,
+    videoRef, cameraStatus, cameraError, devices, selectedDeviceId, isCameraOpen, isCapturing, isExporting,
     activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness,
-    showCompositionGrid, timerSeconds, onStartCamera, onReattachStream, onOpenCamera,
+    showCompositionGrid, timerSeconds, onStartCamera, onSwitchCamera, onReattachStream, onOpenCamera,
     onCloseCamera, onStartCapture, onCancelCapture, onSelectUserSlot, onToggleMirror,
     onChangeZoom, onToggleGrid, onChangeTimer, onSwapPosition, onClearUserShots,
     onUploadUserPhotos, onDownloadPng,
@@ -40,7 +45,15 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const renderSeqRef = useRef(0);
+  const deliveryTimerRef = useRef<number | null>(null);
+  const prevFilledRef = useRef(filledCount);
+  const pendingDeliveryRef = useRef(false);
   const [liveLayoutPref, setLiveLayoutPref] = useState<SampleLiveLayoutPreference>('auto');
+  const [fontsReadyTick, setFontsReadyTick] = useState(0);
+  const [isDelivering, setIsDelivering] = useState(false);
+  const [justDelivered, setJustDelivered] = useState(false);
+
   const panels = useMemo(
     () => buildSampleMatchPanels(config.pairCount, config.samplePosition),
     [config.pairCount, config.samplePosition],
@@ -52,6 +65,50 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const activePairAspect = pairAspects[focusUserSlot] ?? SAMPLE_PANEL_ASPECT;
   const liveLayout = resolveLiveSampleLayout(activePairAspect, liveLayoutPref);
 
+  const triggerDelivery = useCallback(() => {
+    if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
+    setIsDelivering(false);
+    setJustDelivered(false);
+    if (soundEnabled) playPrintDeliver();
+    window.requestAnimationFrame(() => {
+      setIsDelivering(true);
+      deliveryTimerRef.current = window.setTimeout(() => {
+        setIsDelivering(false);
+        setJustDelivered(true);
+        deliveryTimerRef.current = null;
+      }, 1450);
+    });
+  }, [soundEnabled]);
+
+  useEffect(() => () => {
+    if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (filledCount < userSlotCount) {
+      pendingDeliveryRef.current = false;
+      setIsDelivering(false);
+      setJustDelivered(false);
+    } else if (userSlotCount > 0 && filledCount === userSlotCount && prevFilledRef.current < filledCount) {
+      if (isCameraOpen) pendingDeliveryRef.current = true;
+      else triggerDelivery();
+    }
+    prevFilledRef.current = filledCount;
+  }, [filledCount, isCameraOpen, triggerDelivery, userSlotCount]);
+
+  useEffect(() => {
+    if (!isCameraOpen && pendingDeliveryRef.current && filledCount === userSlotCount) {
+      pendingDeliveryRef.current = false;
+      triggerDelivery();
+    }
+  }, [filledCount, isCameraOpen, triggerDelivery, userSlotCount]);
+
+  useEffect(() => {
+    let active = true;
+    document.fonts?.ready.then(() => { if (active) setFontsReadyTick((n) => n + 1); }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => {
     if (isCameraOpen) {
       window.requestAnimationFrame(() => onReattachStream());
@@ -59,9 +116,12 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   }, [config.pairCount, config.samplePosition, focusUserSlot, isCameraOpen, liveLayout, onReattachStream]);
 
   useEffect(() => {
-    if (isCameraOpen || !canvasRef.current) return;
-    let stale = false;
-    renderSampleMatchCanvas(canvasRef.current, {
+    const canvas = canvasRef.current;
+    if (isCameraOpen || !canvas) return;
+    const seq = ++renderSeqRef.current;
+    const targetCanvas = document.createElement('canvas');
+    let cancelled = false;
+    renderSampleMatchCanvas(targetCanvas, {
       config,
       pairSampleUrls: pairSamples.map((s) => s?.url ?? null),
       pairAspects,
@@ -75,14 +135,20 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       caption,
       showDateStamp,
       scale: 1,
-      shouldAbort: () => stale,
+      shouldAbort: () => cancelled || seq !== renderSeqRef.current,
+    }).then(() => {
+      if (cancelled || seq !== renderSeqRef.current) return;
+      if (canvas.width !== targetCanvas.width) canvas.width = targetCanvas.width;
+      if (canvas.height !== targetCanvas.height) canvas.height = targetCanvas.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(targetCanvas, 0, 0);
     }).catch(() => undefined);
-    return () => {
-      stale = true;
-    };
+    return () => { cancelled = true; };
   }, [
     caption, config, effects.grainLevel, effects.ledDateStamp, effects.vignette,
-    filter, frame, isCameraOpen, pairAspects, pairSamples, paperBackground, showDateStamp, userShots,
+    filter, fontsReadyTick, frame, isCameraOpen, pairAspects, pairSamples, paperBackground, showDateStamp, userShots,
   ]);
 
   const activeUserPanel = panels.find((p) => p.role === 'user' && p.userShotIndex === focusUserSlot);
@@ -133,65 +199,25 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       </div>
 
       <DispenserChute
-        isDelivering={false}
+        isDelivering={isDelivering}
         isLive={isCameraOpen}
         scrollableViewport={!isCameraOpen && isTallStack}
         statusText={statusText}
         toolbar={isCameraOpen ? (
-          <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={onSwapPosition}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
-                style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-              >
-                <ArrowUpDown className="h-3.5 w-3.5" />
-                <span>{config.samplePosition === 'top' ? 'Sample First' : 'You First'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLiveLayoutPref(liveLayout === 'side' ? 'stack' : 'side')}
-                aria-label="Toggle live Side-by-Side or Stacked layout"
-                className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
-                style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-              >
-                {liveLayout === 'side' ? <Columns2 className="h-3.5 w-3.5" /> : <Rows2 className="h-3.5 w-3.5" />}
-                <span>{liveLayout === 'side' ? 'Side' : 'Stack'}</span>
-              </button>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-pressed={showCompositionGrid}
-                onClick={onToggleGrid}
-                aria-label="Toggle 3x3 grid"
-                className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
-                style={{
-                  backgroundColor: showCompositionGrid ? 'var(--hb-ink)' : 'var(--hb-surface)',
-                  borderColor: 'var(--hb-border)',
-                  color: showCompositionGrid ? 'var(--hb-surface)' : 'var(--hb-ink)',
-                }}
-              >
-                <Grid3x3 className="h-3.5 w-3.5" />
-                <span>3x3</span>
-              </button>
-              <button
-                type="button"
-                aria-pressed={mirror}
-                onClick={onToggleMirror}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold"
-                style={{
-                  backgroundColor: mirror ? 'var(--hb-ink)' : 'var(--hb-surface)',
-                  borderColor: 'var(--hb-border)',
-                  color: mirror ? 'var(--hb-surface)' : 'var(--hb-ink)',
-                }}
-              >
-                <FlipHorizontal2 className="h-3.5 w-3.5" />
-                <span>Mirror</span>
-              </button>
-            </div>
-          </div>
+          <SampleLiveToolbar
+            samplePosition={config.samplePosition}
+            liveLayout={liveLayout}
+            showCompositionGrid={showCompositionGrid}
+            mirror={mirror}
+            devices={devices}
+            selectedDeviceId={selectedDeviceId}
+            isCapturing={isCapturing}
+            onSwapPosition={onSwapPosition}
+            onToggleLiveLayout={() => setLiveLayoutPref(liveLayout === 'side' ? 'stack' : 'side')}
+            onToggleGrid={onToggleGrid}
+            onToggleMirror={onToggleMirror}
+            onSwitchCamera={onSwitchCamera}
+          />
         ) : undefined}
       >
         {isCameraOpen ? (
@@ -232,7 +258,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
           filledCount={filledCount}
           isCapturing={isCapturing}
           isExporting={isExporting}
-          showDeliveredBanner={false}
+          showDeliveredBanner={justDelivered && filledCount > 0 && !isDelivering}
           onOpenCamera={onOpenCamera}
           onTriggerUpload={() => fileInputRef.current?.click()}
           onDownloadStrip={onDownloadPng}

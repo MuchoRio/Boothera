@@ -42,7 +42,7 @@ export function WelcomeCover({
     <div className="hb-stage-in flex min-h-[100dvh] flex-col px-4 py-4 sm:px-6 sm:py-5">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2">
         <span className="font-mono-tabular text-xs font-semibold tracking-wider" style={{ color: 'var(--hb-muted)' }}>
-          HALF-BOOTH · 35MM
+          BOOTHERA · 35MM
         </span>
 
         <div className="flex items-center gap-2">
@@ -96,8 +96,8 @@ export function WelcomeCover({
 
           <div className="inline-flex items-stretch gap-3.5">
             <h1 className="flex flex-col text-5xl leading-[0.88] font-black tracking-tighter sm:text-6xl">
-              <span>HALF</span>
-              <span style={{ color: 'var(--hb-accent)' }}>BOOTH</span>
+              <span>BOOTH</span>
+              <span style={{ color: 'var(--hb-accent)' }}>ERA</span>
             </h1>
             <div aria-hidden="true" className="my-1 w-px self-stretch" style={{ backgroundColor: 'var(--hb-ink)' }} />
             <div
@@ -112,7 +112,7 @@ export function WelcomeCover({
           <p className="max-w-md text-sm leading-relaxed sm:text-base" style={{ color: 'var(--hb-muted)' }}>
             {showClassicModes
               ? 'Two halves, one frame. Shoot solo or connect poses side by side privately in your browser.'
-              : `Match iconic poses with your camera. Pick from ${BUILTIN_SAMPLE_ASSETS.length} Solo, Duo, and Group samples or upload your own, privately in your browser.`}
+              : `Match the Pose. Print the Era. Pick from ${BUILTIN_SAMPLE_ASSETS.length} Solo, Duo, and Group samples or upload your own, privately in your browser.`}
           </p>
 
           {showClassicModes ? (
@@ -178,15 +178,24 @@ export function WelcomeCover({
         </div>
 
         <div
+          role="button"
+          tabIndex={0}
+          aria-label="Enter Boothera studio"
           onClick={onEnterBooth}
-          className="w-full cursor-pointer transition-transform hover:-translate-y-0.5"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onEnterBooth();
+            }
+          }}
+          className="w-full cursor-pointer rounded-2xl transition-transform hover:-translate-y-0.5"
         >
           <DispenserChute isDelivering={true}>
             {showClassicModes ? (
               <div className="flex items-center justify-center gap-3.5 py-1">
                 <SampleStripCard
                   isSplit={isSplit}
-                  footerLabel="HALF-BOOTH"
+                  footerLabel="BOOTHERA"
                   rotateClass="-rotate-[2.5deg]"
                 />
                 <div className="hidden sm:block">
@@ -221,7 +230,7 @@ export function WelcomeCover({
 
       <footer className="pb-1 text-center">
         <p className="font-mono-tabular text-[11px]" style={{ color: 'var(--hb-muted)' }}>
-          half-booth · private browser studio
+          boothera · match the pose. print the era.
         </p>
       </footer>
     </div>

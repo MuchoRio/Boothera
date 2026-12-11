@@ -4,6 +4,7 @@ import type {
   EffectOptions,
   FilterId,
   FilterPreset,
+  FrameId,
   FramePreset,
   PaperBackgroundConfig,
   TimerSeconds,
@@ -16,17 +17,22 @@ interface SampleMatchWorkspaceProps {
   camera: ReturnType<typeof useCameraStream>;
   filterId: FilterId;
   filter: FilterPreset;
-  effects: EffectOptions;
+  effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
+  frameId: FrameId;
   frame: FramePreset;
-  paperBackground: PaperBackgroundConfig;
+  paperBackground?: PaperBackgroundConfig;
   caption: string;
   showDateStamp: boolean;
+  soundEnabled: boolean;
   mirror: boolean;
   cameraZoom: number;
   cameraBrightness: number;
   showCompositionGrid: boolean;
   timerSeconds: TimerSeconds;
   onSelectFilter: (id: FilterId) => void;
+  onSelectFrame: (id: FrameId) => void;
+  onChangeCaption: (value: string) => void;
+  onToggleDateStamp: () => void;
   onToggleMirror: () => void;
   onChangeZoom: (val: number) => void;
   onToggleGrid: () => void;
@@ -54,9 +60,12 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           paperBackground={props.paperBackground}
           caption={props.caption}
           showDateStamp={props.showDateStamp}
+          soundEnabled={props.soundEnabled}
           videoRef={camera.videoRef}
           cameraStatus={camera.status}
           cameraError={camera.errorMessage}
+          devices={camera.devices}
+          selectedDeviceId={camera.selectedDeviceId}
           isCameraOpen={sampleMatch.isCameraOpen}
           isCapturing={sampleMatch.isCapturing}
           isExporting={sampleMatch.isExporting}
@@ -69,6 +78,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           showCompositionGrid={props.showCompositionGrid}
           timerSeconds={props.timerSeconds}
           onStartCamera={() => camera.startCamera().catch(() => undefined)}
+          onSwitchCamera={(deviceId) => camera.startCamera(deviceId).catch(() => undefined)}
           onReattachStream={camera.reattachStream}
           onOpenCamera={props.onOpenCamera}
           onCloseCamera={() => {
@@ -96,6 +106,9 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             activePairIndex={sampleMatch.activePairIndex}
             activePairSampleId={sampleMatch.pairSamples[sampleMatch.activePairIndex]?.id ?? sampleMatch.config.sampleId}
             filterId={props.filterId}
+            frameId={props.frameId}
+            caption={props.caption}
+            showDateStamp={props.showDateStamp}
             onSelectPairIndex={sampleMatch.setActivePairIndex}
             onSelectSample={sampleMatch.setSampleId}
             onUploadCustomSample={sampleMatch.uploadCustomSample}
@@ -104,12 +117,15 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onChangePairCount={sampleMatch.setPairCount}
             onChangeFilterOnlyUser={sampleMatch.setFilterOnlyUser}
             onSelectFilter={props.onSelectFilter}
+            onSelectFrame={props.onSelectFrame}
+            onChangeCaption={props.onChangeCaption}
+            onToggleDateStamp={props.onToggleDateStamp}
           />
         </div>
       </div>
 
       <p className="font-mono-tabular mt-5 text-center text-[11px]" style={{ color: 'var(--hb-muted)' }}>
-        half-booth · sample match studio
+        boothera · match the pose. print the era.
       </p>
     </main>
   );

@@ -173,11 +173,7 @@ export function SampleGalleryPicker({
           style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
         >
           <p className="text-xs" style={{ color: 'var(--hb-muted)' }}>
-            No {SAMPLE_CATEGORY_LABELS[categoryFilter]} samples yet. Drop images into{' '}
-            <code className="font-mono-tabular" style={{ color: 'var(--hb-ink)' }}>
-              src/assets/samples/{categoryFilter}/
-            </code>{' '}
-            or click Upload Sample.
+            No {SAMPLE_CATEGORY_LABELS[categoryFilter]} samples yet. Click Upload Sample to add your own reference photo.
           </p>
         </div>
       )}
