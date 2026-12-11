@@ -4,6 +4,12 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.16.0] - 2026-12-11
+
+### Added
+- **Unified 3-Mode Boothera Navigation (`Pose Match` | `Free Strip` | `Split L | R`)**: Restored `FEATURE_FLAGS.showClassicStripModes = true` with polished cover previews, mode summaries, and unified header/cover switcher so users can shoot with Pose Match or jump straight into pose-free `Free Strip` (`1-Cut`..`6-Cut`) and `Split L | R` strips, with `0.5x` Wide Cam support across all modes.
+- **Post-Capture Interactive Stickers Across All Modes**: Brought iOS Emoji & Die-Cut Stickers (`StickerControls`, `useStickerState`, `drawStickers`, and `useStickerDrag` canvas dragging) into Pose Match (`Stickers` 4th tab + `DispenserActionsFooter` shortcuts + 2x PNG bake) alongside a polished `Stickers` floating dock shortcut in Classic Strip modes, unlocked right after photos are taken.
+
 ## [1.15.0] - 2026-12-11
 
 ### Added
