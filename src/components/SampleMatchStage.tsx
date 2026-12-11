@@ -10,6 +10,7 @@ import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../t
 import { DispenserActionsFooter } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
 import { PoseMatchHeader } from './PoseMatchHeader';
+import { PoseRetakeBar } from './PoseRetakeBar';
 import { SampleLiveToolbar } from './SampleLiveToolbar';
 import { SampleMatchLiveStack } from './SampleMatchLiveStack';
 import { ViewfinderFooter } from './ViewfinderFooter';
@@ -23,12 +24,13 @@ interface SampleMatchStageProps {
   cameraStatus: CameraStatus; cameraError: string | null; devices: CameraDeviceOption[]; selectedDeviceId: string;
   isCameraOpen: boolean; isCapturing: boolean; isExporting: boolean;
   activeCountdown: number | null; flashActive: boolean; statusNotice: string | null;
-  mirror: boolean; cameraZoom: number; cameraBrightness: number; showCompositionGrid: boolean; timerSeconds: TimerSeconds;
+  mirror: boolean; cameraZoom: number; cameraBrightness: number; isHardwareWideActive: boolean; showCompositionGrid: boolean; timerSeconds: TimerSeconds;
   onStartCamera: () => void; onSwitchCamera: (deviceId: string) => void; onReattachStream: () => void;
   onOpenCamera: () => void; onCloseCamera: () => void; onStartCapture: () => void; onCancelCapture: () => void;
-  onSelectUserSlot: (idx: number) => void; onToggleMirror: () => void; onChangeZoom: (val: number) => void;
-  onToggleGrid: () => void; onChangeTimer: (sec: TimerSeconds) => void; onChangeCaptureMode: (mode: SampleCaptureMode) => void; onToggleOutputLayout: () => void; onSwapPosition: () => void;
-  onClearUserShots: () => void; onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void;
+  onSelectUserSlot: (idx: number) => void; onToggleMirror: () => void; onChangeZoom: (val: number) => void; onToggleWideCam: () => void;
+  onToggleGrid: () => void; onChangeTimer: (sec: TimerSeconds) => void; onChangeCaptureMode: (mode: SampleCaptureMode) => void;
+  onToggleOutputLayout: () => void; onSwapPosition: () => void;
+  onClearUserShots: () => void; onRetakeSlot: (idx: number) => void; onRetakeAll: () => void; onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void;
 }
 
 export function SampleMatchStage(props: SampleMatchStageProps) {
@@ -36,11 +38,11 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     config, pairSamples, pairAspects, userShots, userSlotCount, filledCount, focusUserSlot, selectedUserSlot,
     filter, effects, frame, paperBackground, caption, showDateStamp, soundEnabled,
     videoRef, cameraStatus, cameraError, devices, selectedDeviceId, isCameraOpen, isCapturing, isExporting,
-    activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness,
+    activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness, isHardwareWideActive,
     showCompositionGrid, timerSeconds, onStartCamera, onSwitchCamera, onReattachStream, onOpenCamera,
     onCloseCamera, onStartCapture, onCancelCapture, onSelectUserSlot, onToggleMirror,
-    onChangeZoom, onToggleGrid, onChangeTimer, onChangeCaptureMode, onToggleOutputLayout, onSwapPosition, onClearUserShots,
-    onUploadUserPhotos, onDownloadPng,
+    onChangeZoom, onToggleWideCam, onToggleGrid, onChangeTimer, onChangeCaptureMode, onToggleOutputLayout, onSwapPosition,
+    onClearUserShots, onRetakeSlot, onRetakeAll, onUploadUserPhotos, onDownloadPng,
   } = props;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -127,19 +129,10 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     const targetCanvas = document.createElement('canvas');
     let cancelled = false;
     renderSampleMatchCanvas(targetCanvas, {
-      config,
-      pairSampleUrls: pairSamples.map((s) => s?.url ?? null),
-      pairAspects,
-      userShots,
-      filter,
-      frame,
-      paperBackground,
-      grainLevel: effects.grainLevel,
-      vignette: effects.vignette,
-      ledDateStamp: effects.ledDateStamp,
-      caption,
-      showDateStamp,
-      scale: 1,
+      config, pairSampleUrls: pairSamples.map((s) => s?.url ?? null), pairAspects, userShots,
+      filter, frame, paperBackground,
+      grainLevel: effects.grainLevel, vignette: effects.vignette, ledDateStamp: effects.ledDateStamp,
+      caption, showDateStamp, scale: 1,
       shouldAbort: () => cancelled || seq !== renderSeqRef.current,
     }).then(() => {
       if (cancelled || seq !== renderSeqRef.current) return;
@@ -158,10 +151,13 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
 
   const activeUserPanel = panels.find((p) => p.role === 'user' && p.userShotIndex === focusUserSlot);
   const remainingCount = filledCount >= userSlotCount ? userSlotCount : userSlotCount - filledCount;
+  const isRetakingTarget = userSlotCount === 1
+    ? Boolean(userShots[0])
+    : selectedUserSlot !== null && Boolean(userShots[selectedUserSlot]);
   const shutterLabel = userSlotCount === 1
-    ? (activeUserPanel ? `Shoot ${activeUserPanel.label}` : 'Shoot Photo')
+    ? (isRetakingTarget ? 'Retake Photo' : (activeUserPanel ? `Shoot ${activeUserPanel.label}` : 'Shoot Photo'))
     : selectedUserSlot !== null
-      ? `Shoot Pair 0${selectedUserSlot + 1}`
+      ? `${isRetakingTarget ? 'Retake' : 'Shoot'} Pair 0${selectedUserSlot + 1}`
       : config.captureMode === 'single'
         ? `Take Pair 0${focusUserSlot + 1}`
         : remainingCount > 1 ? `Auto Shoot (${remainingCount})` : `Shoot Pair 0${focusUserSlot + 1}`;
@@ -203,11 +199,13 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
             liveLayout={liveLayout}
             showCompositionGrid={showCompositionGrid}
             mirror={mirror}
+            cameraZoom={cameraZoom}
             devices={devices}
             selectedDeviceId={selectedDeviceId}
             isCapturing={isCapturing}
             onSwapPosition={onSwapPosition}
             onToggleLiveLayout={() => setLiveLayoutPref(liveLayout === 'side' ? 'stack' : 'side')}
+            onToggleWideCam={onToggleWideCam}
             onToggleGrid={onToggleGrid}
             onToggleMirror={onToggleMirror}
             onSwitchCamera={onSwitchCamera}
@@ -219,7 +217,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
             config={config} liveLayout={liveLayout} pairSamples={pairSamples} pairAspects={pairAspects} userShots={userShots}
             userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} frame={frame}
             caption={caption} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
-            mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness}
+            mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness} isHardwareWideActive={isHardwareWideActive}
             showCompositionGrid={showCompositionGrid} isCapturing={isCapturing}
             activeCountdown={activeCountdown} flashActive={flashActive} onStartCamera={onStartCamera}
             onTriggerUpload={() => fileInputRef.current?.click()} onChangeZoom={onChangeZoom}
@@ -235,6 +233,16 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
           </div>
         )}
       </DispenserChute>
+
+      {!isCameraOpen && filledCount > 0 && (
+        <PoseRetakeBar
+          userShots={userShots}
+          userSlotCount={userSlotCount}
+          isCapturing={isCapturing}
+          onRetakeSlot={onRetakeSlot}
+          onRetakeAll={onRetakeAll}
+        />
+      )}
 
       {isCameraOpen ? (
         <ViewfinderFooter

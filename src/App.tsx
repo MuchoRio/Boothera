@@ -24,6 +24,7 @@ export function App() {
     mirror: studio.mirror,
     cameraZoom: studio.cameraZoom,
     cameraBrightness: studio.cameraBrightness,
+    isHardwareWideActive: camera.isHardwareWideActive,
     timerSeconds: studio.timerSeconds,
     soundEnabled: studio.soundEnabled,
   });
@@ -45,6 +46,12 @@ export function App() {
     }
     prevLiveCameraOpenRef.current = isLiveCameraOpen;
   }, [camera.stopCamera, isLiveCameraOpen]);
+
+  useEffect(() => {
+    if (isLiveCameraOpen && camera.status === 'ready') {
+      camera.applyZoomMode(studio.cameraZoom).catch(() => undefined);
+    }
+  }, [camera.applyZoomMode, camera.status, isLiveCameraOpen, studio.cameraZoom]);
 
   useEffect(() => {
     if (!sampleMatch.enabled || !sampleMatch.isCameraOpen) return;

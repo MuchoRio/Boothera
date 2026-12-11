@@ -3,6 +3,7 @@ import {
   CAMERA_BRIGHTNESS_DEFAULT,
   CAMERA_BRIGHTNESS_MAX,
   CAMERA_BRIGHTNESS_MIN,
+  CAMERA_ZOOM_DEFAULT,
   CAMERA_ZOOM_MAX,
   CAMERA_ZOOM_MIN,
   CAMERA_ZOOM_PRESETS,
@@ -50,11 +51,11 @@ export function CameraOpticsSection(props: CameraOpticsSectionProps) {
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-[11px] font-semibold">
           <span style={{ color: 'var(--hb-muted)' }}>Zoom ({formatZoomLabel(zoom)})</span>
-          {zoom > CAMERA_ZOOM_MIN && (
+          {Math.abs(zoom - CAMERA_ZOOM_DEFAULT) > 0.01 && (
             <button
               type="button"
               disabled={isCapturing}
-              onClick={() => onChangeZoom(CAMERA_ZOOM_MIN)}
+              onClick={() => onChangeZoom(CAMERA_ZOOM_DEFAULT)}
               className="font-mono-tabular underline disabled:opacity-50"
               style={{ color: 'var(--hb-accent)' }}
             >

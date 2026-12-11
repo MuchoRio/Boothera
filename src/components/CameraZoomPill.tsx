@@ -31,14 +31,14 @@ export function CameraZoomPill({ zoom, disabled = false, onChangeZoom }: CameraZ
     <div
       role="group"
       aria-label="Camera zoom controls"
-      className="inline-flex max-w-full items-center gap-0.5 rounded-full border border-white/15 bg-[#161514]/82 px-1.5 py-1 text-[#FAF8F3] shadow-lg backdrop-blur-sm"
+      className="inline-flex max-w-[calc(100%-8px)] items-center gap-0.5 overflow-x-auto rounded-full border border-white/15 bg-[#161514]/82 px-1 py-0.5 text-[#FAF8F3] shadow-lg backdrop-blur-sm"
     >
       <button
         type="button"
         disabled={disabled || zoom <= CAMERA_ZOOM_MIN}
         onClick={() => onChangeZoom(stepCameraZoom(zoom, -1))}
         aria-label="Zoom out"
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-35"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-35"
       >
         <Minus className="h-3 w-3" />
       </button>
@@ -52,7 +52,7 @@ export function CameraZoomPill({ zoom, disabled = false, onChangeZoom }: CameraZ
             disabled={disabled}
             aria-pressed={active}
             onClick={() => onChangeZoom(preset)}
-            className="font-mono-tabular inline-flex h-6 shrink-0 items-center justify-center rounded-full px-2 text-[11px] font-bold transition-colors disabled:opacity-50"
+            className="font-mono-tabular inline-flex h-6 shrink-0 whitespace-nowrap items-center justify-center rounded-full px-1.5 text-[10px] font-bold transition-colors disabled:opacity-50"
             style={
               active
                 ? { backgroundColor: 'var(--hb-accent)', color: 'var(--hb-accent-ink)' }
@@ -75,7 +75,7 @@ export function CameraZoomPill({ zoom, disabled = false, onChangeZoom }: CameraZ
         disabled={disabled || zoom >= CAMERA_ZOOM_MAX}
         onClick={() => onChangeZoom(stepCameraZoom(zoom, 1))}
         aria-label="Zoom in"
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-35"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-35"
       >
         <Plus className="h-3 w-3" />
       </button>

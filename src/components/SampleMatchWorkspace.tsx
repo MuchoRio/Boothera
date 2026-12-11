@@ -1,3 +1,4 @@
+import { isWideZoom } from '../config/cameraOptics';
 import type { useCameraStream } from '../hooks/useCameraStream';
 import type { useSampleMatch } from '../hooks/useSampleMatch';
 import type {
@@ -76,6 +77,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           mirror={props.mirror}
           cameraZoom={props.cameraZoom}
           cameraBrightness={props.cameraBrightness}
+          isHardwareWideActive={camera.isHardwareWideActive}
           showCompositionGrid={props.showCompositionGrid}
           timerSeconds={props.timerSeconds}
           onStartCamera={() => camera.startCamera().catch(() => undefined)}
@@ -92,12 +94,15 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onSelectUserSlot={(idx) => sampleMatch.setSelectedUserSlot(idx)}
           onToggleMirror={props.onToggleMirror}
           onChangeZoom={props.onChangeZoom}
+          onToggleWideCam={() => props.onChangeZoom(isWideZoom(props.cameraZoom) ? 1 : 0.5)}
           onToggleGrid={props.onToggleGrid}
           onChangeTimer={props.onChangeTimer}
           onChangeCaptureMode={sampleMatch.setCaptureMode}
           onToggleOutputLayout={sampleMatch.toggleOutputLayout}
           onSwapPosition={sampleMatch.swapPosition}
           onClearUserShots={sampleMatch.clearUserShots}
+          onRetakeSlot={(idx) => { sampleMatch.retakeSlot(idx); props.onOpenCamera(); }}
+          onRetakeAll={() => { sampleMatch.retakeAll(); props.onOpenCamera(); }}
           onUploadUserPhotos={(files) => sampleMatch.uploadUserPhotos(files)}
           onDownloadPng={sampleMatch.downloadPng}
         />
