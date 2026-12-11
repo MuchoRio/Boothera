@@ -1,8 +1,10 @@
-# Half-Booth Design System (DESIGN.md)
+# Boothera Design System (DESIGN.md)
+
+> **Match the Pose. Print the Era.**
 
 ## 1. Visual Direction & Design Read
-- **Design Read**: Reading this as an original analog-clean 35mm self-photo studio (**Half-Frame Split Studio**), contrasting sharp monochrome/stone surfaces with 4 interchangeable WCAG AA accent palettes and tactile `35MM PRINT TRAY` motion (`ENERGY 2 / RHYTHM 2 / MOTION 2`).
-- **Identity Motif**: Asymmetric 2-column cover (`HALF / BOOTH`, `Solo Frame` vs `Split L | R`, `35MM PRINT TRAY` ejecting fanned dual strips), paired with a compact floating studio icon dock inside the workspace.
+- **Design Read**: Reading this as an original analog-clean 35mm self-photo studio (**Boothera · Sample Match Studio**), contrasting sharp monochrome/stone surfaces with 4 interchangeable WCAG AA accent palettes and tactile `35MM PRINT TRAY` motion (`ENERGY 2 / RHYTHM 2 / MOTION 2`).
+- **Identity Motif**: Asymmetric 2-column cover (`BOOTH / ERA`, Sample Match preview cards, `35MM PRINT TRAY` ejecting fanned dual strips), paired with a focused Sample Match workspace and lazy-loaded Classic Strip dock when enabled via feature flag.
 - **Zero Chrome Emoji**: UI controls use `lucide-react` icons exclusively; iOS emojis live inside user-chosen stickers and captions.
 
 ## 2. Selectable Color Palettes (Verified WCAG 2.x AA Contrast)
@@ -24,7 +26,7 @@ All 4 palettes expose `--hb-bg`, `--hb-surface`, `--hb-surface-alt`, `--hb-borde
 
 ## 4. Layout & Floating Studio Dock
 - **Cover Stage**: Asymmetric 2-column grid (`1.05fr / 0.95fr`) pairing the `HALF / BOOTH` typographic block on the left with the `35MM PRINT TRAY` preview on the right.
-- **Workspace**: Compact top bar (`HALF BOOTH | 35MM`, `Solo Frame` | `Split L | R`, `AccentSwitcher`, `Sound`, `Darkroom`), 2-column camera + dispenser stage, and bottom floating icon dock (`Layout`, `Effects`, `Frame`, `Stickers`, `Stamp`, `Cuts`).
+- **Workspace**: Compact top bar (`BOOTHERA | 35MM`, `Sample Match` active pill or reversible Classic mode tabs, `AccentSwitcher`, `Sound`, `Darkroom`), 2-column `Sample Match Dispenser` + `Sample Match Setup` panel (`Stack Order`, `Frame Output` with progressive Framed paper/caption/date controls, `Pairs`, `Samples`, `Filter Scope`).
 - **Mobile (`< 640px`)**: Single-column vertical stack with zero horizontal overflow (`scrollWidth <= innerWidth`) and `>= 40px–44px` tap targets.
 
 ## 5. Motion & Accessibility

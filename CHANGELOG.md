@@ -1,8 +1,21 @@
 # Changelog
 
-All notable changes to Half-Booth are documented in this file.
+All notable changes to Boothera (formerly Half-Booth) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+
+## [1.11.0] - 2026-12-11
+
+### Changed
+- **Rebrand to Boothera (`Match the Pose. Print the Era.`)**: Updated app title, `BOOTH / ERA` wordmark, `DEFAULT_CAPTION = 'BOOTHERA'`, export filenames (`boothera-*.png` and `boothera-sample-*.png`), `boothera:*` theme/palette storage keys (with automatic fallback from legacy `half-booth:*` keys), `README.md`, and `DESIGN.md`.
+- **Lazy-Split Classic Strip Bundle**: Extracted shared settings into `useStudioSettings` and moved Classic Strip workspace (`StripPreviewPanel`, `FloatingStudioDock`, `StripEditSheet`, `useBoothSession`, and Classic renderers) behind `React.lazy` in `ClassicStripWorkspace.tsx`.
+- **Sample Match Gallery & Asset Cleanup**: Replaced developer path labels (`src/assets/samples/`) with end-user copy and compressed oversized sample JPEGs in place.
+
+### Added
+- **Sample Match Framed Finish, Lens Switcher & Delivery Tray**: Added `SampleFramedFinishControls` (6 paper presets, caption input, and date stamp toggle when `Framed Strip` is active), `Flip Cam` multi-device switching in `SampleLiveToolbar`, `35MM PRINT TRAY` delivery animation on pair completion, and keyboard accessibility on the welcome cover card.
+
+### Fixed
+- **Shared Image Cache, Downscaled Custom Samples & StrictMode Slot History**: Consolidated `imageCache.ts` (`loadCachedImage` + `drawVignette`) across both renderers, added `loadImageFileAsDataUrl` downscaling (`<= 1280px`) and 24-item cap for custom samples, and combined `useShotSlots` state transitions to eliminate nested `setState` calls in React StrictMode.
 
 ## [1.10.1] - 2026-12-05
 

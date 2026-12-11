@@ -3,7 +3,7 @@ import type { FilterPreset, FramePreset, LayoutPreset, TimerSeconds } from '../t
 export const TIMER_OPTIONS: readonly TimerSeconds[] = [3, 5, 10];
 
 export const MAX_CAPTION_LENGTH = 36;
-export const DEFAULT_CAPTION = 'HALF-BOOTH';
+export const DEFAULT_CAPTION = 'BOOTHERA';
 
 export const LAYOUT_PRESETS: readonly LayoutPreset[] = [
   {

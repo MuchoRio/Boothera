@@ -58,6 +58,6 @@ describe('layoutMath', () => {
     const fixedDate = new Date(2026, 11, 2, 16, 5, 9);
     expect(formatDateStamp(fixedDate)).toBe('2026.12.02');
     expect(formatLedDateStamp(fixedDate)).toBe("'26 12 02");
-    expect(buildExportFilename('4cut', 'half', fixedDate)).toBe('half-booth-4cut-half-20261202-160509.png');
+    expect(buildExportFilename('4cut', 'half', fixedDate)).toBe('boothera-4cut-half-20261202-160509.png');
   });
 });

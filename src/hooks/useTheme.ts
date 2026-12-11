@@ -15,31 +15,33 @@ export const STUDIO_PALETTES: readonly StudioPaletteSpec[] = [
   { id: 'espresso', label: 'Espresso Ink', lightSwatch: '#1E1B18', darkSwatch: '#EAE5DC' },
 ];
 
-const THEME_STORAGE_KEY = 'half-booth:theme';
-const PALETTE_STORAGE_KEY = 'half-booth:palette';
+const THEME_STORAGE_KEY = 'boothera:theme';
+const PALETTE_STORAGE_KEY = 'boothera:palette';
+const LEGACY_THEME_STORAGE_KEY = 'half-booth:theme';
+const LEGACY_PALETTE_STORAGE_KEY = 'half-booth:palette';
+
+function safeStorageGet(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
 
 function resolveInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') {
     return 'light';
   }
-  try {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return stored === 'light' || stored === 'dark' ? stored : 'light';
-  } catch {
-    return 'light';
-  }
+  const stored = safeStorageGet(THEME_STORAGE_KEY) ?? safeStorageGet(LEGACY_THEME_STORAGE_KEY);
+  return stored === 'light' || stored === 'dark' ? stored : 'light';
 }
 
 function resolveInitialPalette(): StudioPaletteId {
   if (typeof window === 'undefined') {
     return 'forest';
   }
-  try {
-    const stored = window.localStorage.getItem(PALETTE_STORAGE_KEY);
-    return STUDIO_PALETTES.some((p) => p.id === stored) ? (stored as StudioPaletteId) : 'forest';
-  } catch {
-    return 'forest';
-  }
+  const stored = safeStorageGet(PALETTE_STORAGE_KEY) ?? safeStorageGet(LEGACY_PALETTE_STORAGE_KEY);
+  return STUDIO_PALETTES.some((p) => p.id === stored) ? (stored as StudioPaletteId) : 'forest';
 }
 
 export function useTheme() {

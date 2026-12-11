@@ -1,18 +1,22 @@
-# Half-Booth
+# Boothera
 
-[![CI](https://github.com/MuchoRio/Half-Booth/actions/workflows/ci.yml/badge.svg)](https://github.com/MuchoRio/Half-Booth/actions/workflows/ci.yml)
-[![Deploy GitHub Pages](https://github.com/MuchoRio/Half-Booth/actions/workflows/pages.yml/badge.svg)](https://muchorio.github.io/Half-Booth/)
+[![CI](https://github.com/MuchoRio/Boothera/actions/workflows/ci.yml/badge.svg)](https://github.com/MuchoRio/Boothera/actions/workflows/ci.yml)
+[![Deploy GitHub Pages](https://github.com/MuchoRio/Boothera/actions/workflows/pages.yml/badge.svg)](https://muchorio.github.io/Boothera/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Live Studio:** [muchorio.github.io/Half-Booth](https://muchorio.github.io/Half-Booth/)
+**Match the Pose. Print the Era.**
 
-**Browser-only Korean self-photo studio photobooth** with Half-Split (L | R) heart-pose cuts, 12 color & film effects, draggable emoji stickers, live WebRTC countdown, and high-resolution 2x PNG export.
+**Live Studio:** [muchorio.github.io/Boothera](https://muchorio.github.io/Boothera/)
+
+**Browser-only Korean self-photo studio** built around **Sample Match** pose pairing, 24 Solo/Duo/Group meme references, custom sample uploads, 12 film filters, Framed Strip paper presets with footer captions and date stamps, live WebRTC countdown, and high-resolution 2x PNG export (`boothera-*.png`).
 
 All camera frames and uploaded photos are processed locally on HTML5 Canvas inside your browser. Zero images are uploaded or stored on any server.
 
 ## Features
 
-- **Decluttered `Photo Dispenser` Studio & 4 Color Palettes**: Starts with the `HALF / BOOTH` Welcome Cover (`Solo Frame` / `Split L | R`), then opens directly into a single centered **`35MM PRINT TRAY`** (`Photo Dispenser`) with embedded live Camera switching (`Cam Opts` popover + tap-cycle timer), slide-out delivery animation, live 4-palette switcher (**Forest Green**, **Vintage Cobalt**, **Signal Orange**, **Espresso Ink**), and a clean single **`Options`** drawer pill (`Layout`, `Frame`, `Effects`, `Stickers`, `Stamp`, `Cuts`).
+- **Focused `Sample Match Studio` & 4 Color Palettes**: Opens with the `BOOTH / ERA` Welcome Cover, then launches into the **`35MM PRINT TRAY`** (`Sample Match Dispenser`) with smart auto-adapting live view (`Side` for portrait/square poses, `Stack` for wide poses), `Flip Cam` multi-lens switching, `35MM PRINT TRAY` delivery animation, and 4 live WCAG AA palettes (**Forest Green**, **Vintage Cobalt**, **Signal Orange**, **Espresso Ink**).
+- **Framed & Seamless Outputs**: Switch between `Seamless Borderless` and `Framed Strip` (revealing 6 studio paper presets, custom footer caption, and toggleable date stamp) across `1`, `2`, or `3` independent pose pairs with `Sample Top` / `You Top` swapping.
+- **Lazy-Loaded Classic Strip Engine**: Full multi-cut (`1-Cut` through `6-Cut`), `Solo Frame` & `Split L | R` modes, `Mood Light`, `Print Window`, `Pose Guides`, and iOS sticker tools remain preserved behind `FEATURE_FLAGS.showClassicStripModes` and load lazily on demand.
 - **Mode-Aware Cut Styles, Custom Poses & Idea Cards**: Choose from 10 cut styles (`Clean`, `Shape Mix`, `Film Roll`, `Instant Border`, `Editorial Frame`, `Stamp Perf`, `Washi Tape`, `Retro VHS`, mode-scoped **`Couple Poses`** with 12 poses, or **`Solo Guides`** with 10 guides), pick poses per cut (`01..06`), apply Packs (`K-Idol Classic`, `Chaotic Cat Energy`), Shuffle, or open the non-printed **Pose Idea Card** with optional reference photo import.
 - **Custom Paper Color, Patterns & Image Import**: Pick any of 6 studio paper presets, dial a custom hex solid color with adaptive WCAG contrast, apply 6 procedural patterns (`Polka Dot`, `Gingham`, `Checker`, `Pin Stripes`, `Grid`, `Micro Stars`), or upload your own `Cover`/`Tile` background image.
 - **5 Photo Frame Layouts**: `1-Cut Wide` (full-bleed `16:9` at `1920x1080` or optional paper-framed border when patterns/colors are selected), 2-Cut (`1x2`), 3-Cut (`1x3`), 4-Cut Classic (`1x4`), and 6-Cut Grid (`2x3`).

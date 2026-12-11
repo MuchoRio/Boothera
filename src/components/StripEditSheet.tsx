@@ -165,7 +165,7 @@ export function StripEditSheet(props: StripEditSheetProps) {
                 maxLength={MAX_CAPTION_LENGTH}
                 value={caption}
                 onChange={(e) => onChangeCaption(e.target.value)}
-                placeholder="HALF-BOOTH"
+                placeholder="BOOTHERA"
                 className="h-11 w-full rounded-xl border px-3 text-sm font-medium"
                 style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
               />

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FEATURE_FLAGS } from '../config/featureFlags';
+import { DEFAULT_CAPTION } from '../config/presets';
 import {
   BUILTIN_SAMPLE_ASSETS,
   DEFAULT_SAMPLE_MATCH_CONFIG,
@@ -131,6 +132,7 @@ describe('sampleMatch', () => {
 
   it('defaults to focused Sample Match mode with Solo Frame and Split L | R hidden via feature flag', () => {
     expect(FEATURE_FLAGS.showClassicStripModes).toBe(false);
+    expect(DEFAULT_CAPTION).toBe('BOOTHERA');
   });
 
   it('selects targeted, empty-first, or full-reset sample capture targets accurately', () => {

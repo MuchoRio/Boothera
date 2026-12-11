@@ -46,7 +46,7 @@ export function BoothHeader({
             className="inline-flex items-center gap-2 rounded-lg px-1 py-0.5 text-left transition-opacity hover:opacity-75"
           >
             <span className="text-base font-black tracking-tight sm:text-lg">
-              HALF <span style={{ color: 'var(--hb-accent)' }}>BOOTH</span>
+              BOOTH<span style={{ color: 'var(--hb-accent)' }}>ERA</span>
             </span>
           </button>
           <span aria-hidden="true" className="hidden h-4 w-px sm:inline-block" style={{ backgroundColor: 'var(--hb-border)' }} />

@@ -248,5 +248,5 @@ export function buildExportFilename(
   const mm = String(date.getMinutes()).padStart(2, '0');
   const ss = String(date.getSeconds()).padStart(2, '0');
   const suffix = splitMode === 'half' ? `${layoutId}-half` : layoutId;
-  return `half-booth-${suffix}-${y}${m}${d}-${hh}${mm}${ss}.png`;
+  return `boothera-${suffix}-${y}${m}${d}-${hh}${mm}${ss}.png`;
 }
