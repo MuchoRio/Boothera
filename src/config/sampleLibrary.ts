@@ -1,6 +1,7 @@
 import type { CapturedShot } from '../types/booth';
 import type {
   SampleAssetItem,
+  SampleCaptureMode,
   SampleCategory,
   SampleCategoryFilter,
   SampleMatchConfig,
@@ -129,6 +130,7 @@ export const DEFAULT_SAMPLE_MATCH_CONFIG: SampleMatchConfig = {
   outputLayout: 'stack',
   frameStyle: 'seamless',
   pairCount: 1,
+  captureMode: 'auto',
   filterOnlyUser: true,
 };
 
@@ -140,6 +142,7 @@ export function selectSampleCaptureTargets(
   userShots: ReadonlyArray<CapturedShot | null>,
   selectedUserSlot: number | null,
   userSlotCount: number,
+  captureMode: SampleCaptureMode = 'auto',
 ): { targets: number[]; resetBeforeCapture: boolean } {
   if (userSlotCount <= 0) {
     return { targets: [], resetBeforeCapture: false };
@@ -154,10 +157,15 @@ export function selectSampleCaptureTargets(
     }
   }
   if (empties.length > 0) {
-    return { targets: empties, resetBeforeCapture: false };
+    return {
+      targets: captureMode === 'single' ? [empties[0]!] : empties,
+      resetBeforeCapture: false,
+    };
   }
   return {
-    targets: Array.from({ length: userSlotCount }, (_, idx) => idx),
+    targets: captureMode === 'single'
+      ? [0]
+      : Array.from({ length: userSlotCount }, (_, idx) => idx),
     resetBeforeCapture: true,
   };
 }

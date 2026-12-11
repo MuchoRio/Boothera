@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FEATURE_FLAGS } from '../config/featureFlags';
-import { DEFAULT_CAPTION } from '../config/presets';
+import { DEFAULT_CAPTION, TIMER_OPTIONS } from '../config/presets';
 import {
   BUILTIN_SAMPLE_ASSETS,
   DEFAULT_SAMPLE_MATCH_CONFIG,
@@ -161,9 +161,11 @@ describe('sampleMatch', () => {
   it('defaults to focused Pose Match mode with Solo Frame and Split L | R hidden via feature flag', () => {
     expect(FEATURE_FLAGS.showClassicStripModes).toBe(false);
     expect(DEFAULT_CAPTION).toBe('BOOTHERA');
+    expect(TIMER_OPTIONS).toEqual([0, 3, 5, 10]);
+    expect(DEFAULT_SAMPLE_MATCH_CONFIG.captureMode).toBe('auto');
   });
 
-  it('selects targeted, empty-first, or full-reset sample capture targets accurately', () => {
+  it('selects targeted, empty-first, 1-by-1, or full-reset sample capture targets accurately', () => {
     const dummyShot = { id: 'x', dataUrl: 'data:image/png;base64,x', source: 'camera' as const, capturedAt: 1 };
 
     expect(selectSampleCaptureTargets([null, dummyShot, null], 1, 3)).toEqual({
@@ -181,6 +183,23 @@ describe('sampleMatch', () => {
     expect(selectSampleCaptureTargets([dummyShot, dummyShot], null, 2)).toEqual({
       targets: [0, 1],
       resetBeforeCapture: true,
+    });
+
+    expect(selectSampleCaptureTargets([null, null, null], null, 3, 'single')).toEqual({
+      targets: [0],
+      resetBeforeCapture: false,
+    });
+    expect(selectSampleCaptureTargets([dummyShot, null, null], null, 3, 'single')).toEqual({
+      targets: [1],
+      resetBeforeCapture: false,
+    });
+    expect(selectSampleCaptureTargets([dummyShot, dummyShot], null, 2, 'single')).toEqual({
+      targets: [0],
+      resetBeforeCapture: true,
+    });
+    expect(selectSampleCaptureTargets([dummyShot, null, null], 0, 3, 'single')).toEqual({
+      targets: [0],
+      resetBeforeCapture: false,
     });
   });
 

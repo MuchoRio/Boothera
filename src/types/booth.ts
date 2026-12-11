@@ -57,7 +57,7 @@ export interface PoseCustomization {
   customRefImageUrl: string | null;
 }
 
-export type TimerSeconds = 3 | 5 | 10;
+export type TimerSeconds = 0 | 3 | 5 | 10;
 
 export type ThemeMode = 'light' | 'dark';
 

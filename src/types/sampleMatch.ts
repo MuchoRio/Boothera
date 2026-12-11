@@ -6,6 +6,8 @@ export type SampleFrameStyle = 'seamless' | 'framed';
 
 export type SamplePairCount = 1 | 2 | 3;
 
+export type SampleCaptureMode = 'auto' | 'single';
+
 export type SampleCategory = 'solo' | 'duo' | 'trio' | 'group';
 
 export type SampleCategoryFilter = 'all' | SampleCategory;
@@ -26,6 +28,7 @@ export interface SampleMatchConfig {
   outputLayout: SampleOutputLayout;
   frameStyle: SampleFrameStyle;
   pairCount: SamplePairCount;
+  captureMode: SampleCaptureMode;
   filterOnlyUser: boolean;
 }
 

@@ -19,7 +19,7 @@ import type {
   CapturedShot, EffectOptions, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds,
 } from '../types/booth';
 import type {
-  SampleAssetItem, SampleCategory, SampleFrameStyle, SampleMatchConfig,
+  SampleAssetItem, SampleCaptureMode, SampleCategory, SampleFrameStyle, SampleMatchConfig,
   SampleOutputLayout, SamplePairCount, SamplePosition,
 } from '../types/sampleMatch';
 
@@ -115,6 +115,7 @@ export function useSampleMatch(
   const setOutputLayout = useCallback((outputLayout: SampleOutputLayout) => setConfig((prev) => ({ ...prev, outputLayout })), []);
   const toggleOutputLayout = useCallback(() => setConfig((prev) => ({ ...prev, outputLayout: prev.outputLayout === 'side' ? 'stack' : 'side' })), []);
   const setFrameStyle = useCallback((frameStyle: SampleFrameStyle) => setConfig((prev) => ({ ...prev, frameStyle })), []);
+  const setCaptureMode = useCallback((captureMode: SampleCaptureMode) => setConfig((prev) => ({ ...prev, captureMode })), []);
   const setFilterOnlyUser = useCallback((filterOnlyUser: boolean) => setConfig((prev) => ({ ...prev, filterOnlyUser })), []);
 
   const setPairCount = useCallback((pairCount: SamplePairCount) => {
@@ -150,20 +151,20 @@ export function useSampleMatch(
     setActiveCaptureSlot(null);
   }, []);
 
-  const runCountdownAndCapture = useCallback(async (slotIdx: number, runId: number): Promise<boolean> => {
+  const runCountdownAndCapture = useCallback(async (slotIdx: number, runId: number): Promise<CapturedShot | null> => {
     const video = videoRef.current;
     if (!video || video.readyState < 2) {
       setStatusNotice('Camera feed is not ready. Allow camera or upload a photo.');
-      return false;
+      return null;
     }
     setActiveCaptureSlot(slotIdx);
     for (let sec: number = settings.timerSeconds; sec >= 1; sec -= 1) {
-      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
+      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return null;
       setActiveCountdown(sec);
       if (settings.soundEnabled) playCountdownTick(sec === 1);
       await waitStep(1000);
     }
-    if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
+    if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return null;
 
     setActiveCountdown(null);
     if (settings.soundEnabled) playShutterClick();
@@ -173,16 +174,16 @@ export function useSampleMatch(
     try {
       const targetAspect = pairAspects[slotIdx] ?? SAMPLE_PANEL_ASPECT;
       const shot = captureVideoFrame(video, settings.mirror, targetAspect, settings.cameraZoom, settings.cameraBrightness);
-      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
+      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) return null;
       setUserShots((prev) => {
         const next = [...prev];
         next[slotIdx] = shot;
         return next;
       });
-      return true;
+      return shot;
     } catch (err) {
       setStatusNotice(err instanceof Error ? err.message : 'Failed to capture frame.');
-      return false;
+      return null;
     }
   }, [pairAspects, settings.cameraBrightness, settings.cameraZoom, settings.mirror, settings.soundEnabled, settings.timerSeconds, videoRef]);
 
@@ -192,20 +193,22 @@ export function useSampleMatch(
     setStatusNotice(null);
     setIsCapturing(true);
 
-    const { targets, resetBeforeCapture } = selectSampleCaptureTargets(userShots, selectedUserSlot, userSlotCount);
-    if (selectedUserSlot !== null && selectedUserSlot >= 0 && selectedUserSlot < userSlotCount) {
-      setSelectedUserSlot(null);
-    } else if (resetBeforeCapture) {
-      setUserShots(createEmptySlots(userSlotCount));
-    }
+    const { targets, resetBeforeCapture } = selectSampleCaptureTargets(
+      userShots, selectedUserSlot, userSlotCount, config.captureMode,
+    );
+    const workingSlots: Array<CapturedShot | null> = resetBeforeCapture ? createEmptySlots(userSlotCount) : [...userShots];
+    if (selectedUserSlot !== null && selectedUserSlot >= 0 && selectedUserSlot < userSlotCount) setSelectedUserSlot(null);
+    else if (resetBeforeCapture) setUserShots(createEmptySlots(userSlotCount));
 
     let completed = true;
-    for (const idx of targets) {
+    for (let i = 0; i < targets.length; i += 1) {
+      const idx = targets[i]!;
       if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) { completed = false; break; }
-      const ok = await runCountdownAndCapture(idx, runId);
-      if (!ok) { completed = false; break; }
-      if (targets.length > 1) {
-        await waitStep(320);
+      const shot = await runCountdownAndCapture(idx, runId);
+      if (!shot) { completed = false; break; }
+      workingSlots[idx] = shot;
+      if (i < targets.length - 1) {
+        await waitStep(settings.timerSeconds === 0 ? 800 : 450);
         if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) { completed = false; break; }
       }
     }
@@ -214,9 +217,17 @@ export function useSampleMatch(
       setIsCapturing(false);
       setActiveCountdown(null);
       setActiveCaptureSlot(null);
-      if (completed) setIsCameraOpen(false);
+      const allFilled = workingSlots.every(Boolean);
+      if (completed && allFilled) {
+        setIsCameraOpen(false);
+      } else if (completed && !allFilled) {
+        const nextEmpty = workingSlots.findIndex((s) => s === null);
+        const filledNow = workingSlots.filter(Boolean).length;
+        const lastIdx = targets[targets.length - 1] ?? 0;
+        setStatusNotice(`Captured Pair 0${lastIdx + 1} (${filledNow}/${userSlotCount}) · Ready for Pair 0${nextEmpty + 1}`);
+      }
     }
-  }, [isCapturing, runCountdownAndCapture, selectedUserSlot, userShots, userSlotCount]);
+  }, [config.captureMode, isCapturing, runCountdownAndCapture, selectedUserSlot, settings.timerSeconds, userShots, userSlotCount]);
 
   const uploadUserPhotos = useCallback(async (files: FileList | File[], targetIdx?: number) => {
     const list = Array.from(files);
@@ -281,7 +292,7 @@ export function useSampleMatch(
     setActivePairIndex, userShots, userSlotCount, filledCount, focusUserSlot,
     isCameraOpen, setIsCameraOpen, isCapturing, activeCountdown, flashActive, isExporting,
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition,
-    swapPosition, setOutputLayout, toggleOutputLayout, setFrameStyle, setPairCount, setFilterOnlyUser, uploadCustomSample,
+    swapPosition, setOutputLayout, toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, uploadCustomSample,
     startCapture, cancelCapture, uploadUserPhotos, clearUserShots, downloadPng,
   };
 }

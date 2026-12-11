@@ -1,6 +1,6 @@
 import type { FilterPreset, FramePreset, LayoutPreset, TimerSeconds } from '../types/booth';
 
-export const TIMER_OPTIONS: readonly TimerSeconds[] = [3, 5, 10];
+export const TIMER_OPTIONS: readonly TimerSeconds[] = [0, 3, 5, 10];
 
 export const MAX_CAPTION_LENGTH = 36;
 export const DEFAULT_CAPTION = 'BOOTHERA';
