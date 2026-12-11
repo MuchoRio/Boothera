@@ -4,6 +4,12 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.14.0] - 2026-12-11
+
+### Added
+- **Multi-Take Capture Pace (`Auto Timer` vs `1-by-1 Take`)**: Multi-pair sessions (`2 Pairs` and `3 Pairs`) now let users shoot all remaining pairs sequentially on a timer (`Auto`) or take one pair per shutter press (`1-by-1`), keeping the live viewfinder open until all pairs are filled before closing and delivering the strip.
+- **Instant `0s` Shutter & Setup Timer Selector**: Added `0s` (instant shutter) alongside `3s`, `5s`, and `10s` (`TIMER_OPTIONS`), configurable both in the `Layout` setup tab (`PoseCaptureControls`) and inside the live viewfinder (`ViewfinderFooter` + `SampleMatchLiveStack`).
+
 ## [1.13.0] - 2026-12-11
 
 ### Added
