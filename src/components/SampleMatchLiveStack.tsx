@@ -27,7 +27,7 @@ interface SampleMatchLiveStackProps {
   cameraZoom: number;
   cameraBrightness: number;
   showCompositionGrid: boolean;
-  isHardwareWideActive: boolean;
+  hasHardwareWide: boolean;
   isCapturing: boolean;
   activeCountdown: number | null;
   flashActive: boolean;
@@ -41,7 +41,7 @@ interface SampleMatchLiveStackProps {
 export function SampleMatchLiveStack({
   config, liveLayout, pairSamples, pairAspects, userShots, userSlotCount, focusUserSlot,
   filter, frame, caption, videoRef, cameraStatus, cameraError, mirror,
-  cameraZoom, cameraBrightness, showCompositionGrid, isHardwareWideActive, isCapturing,
+  cameraZoom, cameraBrightness, showCompositionGrid, hasHardwareWide, isCapturing,
   activeCountdown, flashActive, onStartCamera, onTriggerUpload,
   onChangeZoom, onSelectUserSlot, onChangeCaptureMode,
 }: SampleMatchLiveStackProps) {
@@ -51,7 +51,6 @@ export function SampleMatchLiveStack({
   const activeAspect = pairAspects[focusUserSlot] ?? SAMPLE_PANEL_ASPECT;
   const isSideBySide = liveLayout === 'side';
   const wideActive = isWideZoom(cameraZoom);
-  const isSoftwareWide = wideActive && !isHardwareWideActive;
   const stackMaxWidth = computeLiveStackMaxWidthPx(activeAspect, framed);
 
   const samplePanel = (
@@ -81,16 +80,16 @@ export function SampleMatchLiveStack({
     >
       <video
         ref={videoRef} playsInline muted autoPlay
-        className={`h-full w-full ${isSoftwareWide ? 'object-contain' : 'object-cover'} ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
+        className={`h-full w-full object-cover transition-transform duration-200 ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
         style={{
-          transform: composeVideoTransform(mirror, cameraZoom, isHardwareWideActive),
+          transform: composeVideoTransform(mirror, cameraZoom, hasHardwareWide),
           transformOrigin: '50% 50%',
           filter: composeVideoFilter(filter.cssFilter, cameraBrightness),
         }}
       />
       {isCameraReady && wideActive && (
         <span className="font-mono-tabular pointer-events-none absolute top-2 left-2 z-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
-          {isHardwareWideActive ? '0.5x WIDE' : 'WIDE FOV'}
+          0.5x WIDE
         </span>
       )}
       {isCameraReady && showCompositionGrid && <CompositionGridLines />}

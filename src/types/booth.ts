@@ -68,6 +68,7 @@ export type CameraStatus = 'idle' | 'requesting' | 'ready' | 'denied' | 'unavail
 export interface CapturedShot {
   id: string;
   dataUrl: string;
+  originalUrl?: string;
   source: 'camera' | 'upload';
   capturedAt: number;
 }

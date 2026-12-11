@@ -20,6 +20,7 @@ export interface InlineCameraProps {
   mirror: boolean;
   onToggleMirror: () => void;
   cameraZoom: number;
+  hasHardwareWide: boolean;
   onChangeCameraZoom: (val: number) => void;
   cameraBrightness: number;
   onChangeCameraBrightness: (val: number) => void;

@@ -208,10 +208,10 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
         ) : undefined}
       >
         {inlineCamera.isOpen && inlineCamera.viewMode === 'hybrid' ? (
-          <HybridCameraStage
-            videoRef={inlineCamera.videoRef} cameraStatus={inlineCamera.cameraStatus} cameraError={inlineCamera.cameraError}
-            onStartCamera={inlineCamera.onStartCamera} mirror={inlineCamera.mirror} splitMode={splitMode}
-            cameraZoom={inlineCamera.cameraZoom} onChangeCameraZoom={inlineCamera.onChangeCameraZoom}
+            <HybridCameraStage
+              videoRef={inlineCamera.videoRef} cameraStatus={inlineCamera.cameraStatus} cameraError={inlineCamera.cameraError}
+              onStartCamera={inlineCamera.onStartCamera} mirror={inlineCamera.mirror} splitMode={splitMode}
+              cameraZoom={inlineCamera.cameraZoom} hasHardwareWide={inlineCamera.hasHardwareWide} onChangeCameraZoom={inlineCamera.onChangeCameraZoom}
             cameraBrightness={inlineCamera.cameraBrightness} showCompositionGrid={inlineCamera.showCompositionGrid}
             showSplitLine={inlineCamera.showSplitLine} ghostOverlay={inlineCamera.ghostOverlay}
             ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip} frameOverlay={frameOverlay}
@@ -238,7 +238,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
               <SlotLiveCameraOverlay
                 geometry={geometry} focusSlot={inlineCamera.focusSlot} shots={shots} splitMode={splitMode}
                 videoRef={inlineCamera.videoRef} cameraStatus={inlineCamera.cameraStatus} mirror={inlineCamera.mirror}
-                cameraZoom={inlineCamera.cameraZoom} cameraBrightness={inlineCamera.cameraBrightness}
+                cameraZoom={inlineCamera.cameraZoom} hasHardwareWide={inlineCamera.hasHardwareWide} cameraBrightness={inlineCamera.cameraBrightness}
                 showCompositionGrid={inlineCamera.showCompositionGrid} ghostOverlay={inlineCamera.ghostOverlay}
                 ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip} filter={filter} styleOverrides={styleOverrides}
                 frame={frame} paperBackground={paperBackground} frameOverlay={frameOverlay} cutPoseIds={cutPoseIds}

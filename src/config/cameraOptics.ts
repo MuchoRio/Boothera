@@ -53,10 +53,21 @@ export function composeVideoFilter(baseCssFilter: string, brightnessPct: number)
   return `${baseCssFilter} ${boost}`;
 }
 
-export function composeVideoTransform(mirror: boolean, zoom: number, hardwareZoomActive = false): string {
+export function resolveEffectiveDigitalZoom(zoom: number, hasHardwareWide = false): number {
   const safeZoom = clampCameraZoom(zoom);
+  if (hasHardwareWide) {
+    return safeZoom < 1 ? 1 : safeZoom;
+  }
+  const value = safeZoom <= 1
+    ? 1 + ((safeZoom - CAMERA_ZOOM_MIN) / (1 - CAMERA_ZOOM_MIN)) * 0.35
+    : 1.35 + ((safeZoom - 1) / (CAMERA_ZOOM_MAX - 1)) * (CAMERA_ZOOM_MAX - 1.35);
+  return Math.round(value * 1000) / 1000;
+}
+
+export function composeVideoTransform(mirror: boolean, zoom: number, hasHardwareWide = false): string {
+  const effectiveZoom = resolveEffectiveDigitalZoom(zoom, hasHardwareWide);
   const parts: string[] = [];
   if (mirror) parts.push('scaleX(-1)');
-  if (!hardwareZoomActive && safeZoom > 1.001) parts.push(`scale(${safeZoom})`);
+  if (effectiveZoom > 1.001) parts.push(`scale(${effectiveZoom})`);
   return parts.length > 0 ? parts.join(' ') : 'none';
 }

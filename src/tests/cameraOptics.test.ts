@@ -7,6 +7,7 @@ import {
   findUltraWideDevice,
   formatZoomLabel,
   isWideZoom,
+  resolveEffectiveDigitalZoom,
   stepCameraZoom,
 } from '../config/cameraOptics';
 import {
@@ -36,13 +37,21 @@ describe('cameraOptics helpers', () => {
   });
 
   it('composes video transform, hardware wide bypass, ultra-wide lookup, and brightness filter', () => {
-    expect(composeVideoTransform(false, 1)).toBe('none');
-    expect(composeVideoTransform(true, 1)).toBe('scaleX(-1)');
+    expect(composeVideoTransform(false, 1)).toBe('scale(1.35)');
+    expect(composeVideoTransform(true, 1)).toBe('scaleX(-1) scale(1.35)');
     expect(composeVideoTransform(true, 0.5)).toBe('scaleX(-1)');
     expect(composeVideoTransform(false, 0.5)).toBe('none');
-    expect(composeVideoTransform(false, 2, true)).toBe('none');
-    expect(composeVideoTransform(true, 2)).toBe('scaleX(-1) scale(2)');
+    expect(composeVideoTransform(false, 1, true)).toBe('none');
+    expect(composeVideoTransform(false, 2, true)).toBe('scale(2)');
+    expect(composeVideoTransform(true, 2)).toBe('scaleX(-1) scale(2.233)');
     expect(composeVideoTransform(false, 4)).toBe('scale(4)');
+
+    expect(resolveEffectiveDigitalZoom(0.5, false)).toBe(1);
+    expect(resolveEffectiveDigitalZoom(1, false)).toBe(1.35);
+    expect(resolveEffectiveDigitalZoom(4, false)).toBe(4);
+    expect(resolveEffectiveDigitalZoom(0.5, true)).toBe(1);
+    expect(resolveEffectiveDigitalZoom(1, true)).toBe(1);
+    expect(resolveEffectiveDigitalZoom(2, true)).toBe(2);
 
     expect(
       findUltraWideDevice([

@@ -33,6 +33,7 @@ export function useCameraStream() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [devices, setDevices] = useState<CameraDeviceOption[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
+  const [hasOpticalWide, setHasOpticalWide] = useState(false);
   const [isHardwareWideActive, setIsHardwareWideActive] = useState(false);
 
   const refreshDevices = useCallback(async () => {
@@ -108,6 +109,10 @@ export function useCameraStream() {
         setStatus('ready');
 
         const activeTrack = stream.getVideoTracks()[0];
+        const caps = activeTrack && typeof activeTrack.getCapabilities === 'function'
+          ? (activeTrack.getCapabilities() as ZoomTrackCapabilities)
+          : null;
+        setHasOpticalWide(typeof caps?.zoom?.min === 'number' && caps.zoom.min < 0.99);
         const activeId = activeTrack?.getSettings().deviceId;
         if (activeId) {
           setSelectedDeviceId(activeId);
@@ -145,14 +150,21 @@ export function useCameraStream() {
 
     if (isWideZoom(targetZoom)) {
       if (hasOpticalWide && caps?.zoom?.min !== undefined) {
+        const nextZoom = Math.max(caps.zoom.min, targetZoom);
         try {
-          const nextZoom = Math.max(caps.zoom.min, targetZoom);
           await track.applyConstraints({ advanced: [{ zoom: nextZoom } as MediaTrackConstraintSet] });
           opticalZoomAppliedRef.current = true;
           setIsHardwareWideActive(true);
           return;
         } catch {
-          // Fall back to ultra-wide device or sensor framing below.
+          try {
+            await track.applyConstraints({ zoom: nextZoom } as MediaTrackConstraints);
+            opticalZoomAppliedRef.current = true;
+            setIsHardwareWideActive(true);
+            return;
+          } catch {
+            // Fall back to ultra-wide device or sensor headroom framing below.
+          }
         }
       }
       const ultraWide = findUltraWideDevice(devices);
@@ -187,6 +199,7 @@ export function useCameraStream() {
     stopMediaStream(streamRef.current);
     streamRef.current = null;
     opticalZoomAppliedRef.current = false;
+    setHasOpticalWide(false);
     setIsHardwareWideActive(false);
     attachStream(null);
     setStatus('idle');
@@ -202,12 +215,15 @@ export function useCameraStream() {
     };
   }, []);
 
+  const hasHardwareWide = hasOpticalWide || Boolean(findUltraWideDevice(devices));
+
   return {
     videoRef,
     status,
     errorMessage,
     devices,
     selectedDeviceId,
+    hasHardwareWide,
     isHardwareWideActive,
     startCamera,
     applyZoomMode,

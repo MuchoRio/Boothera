@@ -1,4 +1,4 @@
-import { composeVideoFilter, composeVideoTransform } from '../config/cameraOptics';
+import { composeVideoFilter, composeVideoTransform, isWideZoom } from '../config/cameraOptics';
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import { getFilterPreset } from '../config/presets';
 import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
@@ -32,6 +32,7 @@ interface HybridCameraStageProps {
   onStartCamera: (deviceId?: string) => void;
   mirror: boolean;
   cameraZoom: number;
+  hasHardwareWide: boolean;
   onChangeCameraZoom: (val: number) => void;
   cameraBrightness: number;
   showCompositionGrid: boolean;
@@ -67,7 +68,7 @@ interface HybridCameraStageProps {
 export function HybridCameraStage(props: HybridCameraStageProps) {
   const {
     videoRef, cameraStatus, cameraError, onStartCamera,
-    mirror, cameraZoom, onChangeCameraZoom, cameraBrightness, showCompositionGrid,
+    mirror, cameraZoom, hasHardwareWide, onChangeCameraZoom, cameraBrightness, showCompositionGrid,
     splitMode, showSplitLine, ghostOverlay, ghostOpacity, ghostFlip,
     frameOverlay, customPoseIds, showIdeaCard, customRefImageUrl,
     onCycleCutPose, onToggleIdeaCard, onClearPoseRefImage,
@@ -117,13 +118,18 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
             playsInline
             muted
             autoPlay
-            className={`h-full w-full object-cover ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
+            className={`h-full w-full object-cover transition-transform duration-200 ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
             style={{
-              transform: composeVideoTransform(mirror, cameraZoom),
+              transform: composeVideoTransform(mirror, cameraZoom, hasHardwareWide),
               transformOrigin: '50% 50%',
               filter: composeVideoFilter(activeFilter.cssFilter, cameraBrightness),
             }}
           />
+          {isCameraReady && isWideZoom(cameraZoom) && (
+            <span className="font-mono-tabular pointer-events-none absolute top-2 left-2 z-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              0.5x WIDE
+            </span>
+          )}
           {isCameraReady && showCompositionGrid && <CompositionGridLines />}
           {splitMode === 'half' && isCameraReady && ghostOverlay && partnerShot && (
             <img

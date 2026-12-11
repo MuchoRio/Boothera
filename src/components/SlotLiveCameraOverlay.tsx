@@ -1,4 +1,4 @@
-import { composeVideoFilter, composeVideoTransform } from '../config/cameraOptics';
+import { composeVideoFilter, composeVideoTransform, isWideZoom } from '../config/cameraOptics';
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import { getFilterPreset } from '../config/presets';
 import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
@@ -28,6 +28,7 @@ interface SlotLiveCameraOverlayProps {
   cameraStatus: CameraStatus;
   mirror: boolean;
   cameraZoom: number;
+  hasHardwareWide: boolean;
   cameraBrightness: number;
   showCompositionGrid: boolean;
   ghostOverlay: boolean;
@@ -49,7 +50,7 @@ interface SlotLiveCameraOverlayProps {
 export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
   const {
     geometry, focusSlot, shots, splitMode, videoRef, cameraStatus,
-    mirror, cameraZoom, cameraBrightness, showCompositionGrid,
+    mirror, cameraZoom, hasHardwareWide, cameraBrightness, showCompositionGrid,
     ghostOverlay, ghostOpacity, ghostFlip, filter, styleOverrides,
     frame, paperBackground, frameOverlay, cutPoseIds,
     effects, activeCountdown, flashActive, isCapturing, onSelectSlot,
@@ -91,13 +92,18 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
           playsInline
           muted
           autoPlay
-          className={`h-full w-full object-cover ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
+          className={`h-full w-full object-cover transition-transform duration-200 ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
           style={{
-            transform: composeVideoTransform(mirror, cameraZoom),
+            transform: composeVideoTransform(mirror, cameraZoom, hasHardwareWide),
             transformOrigin: '50% 50%',
             filter: composeVideoFilter(activeFilter.cssFilter, cameraBrightness),
           }}
         />
+        {isCameraReady && isWideZoom(cameraZoom) && (
+          <span className="font-mono-tabular pointer-events-none absolute top-2 left-2 z-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
+            0.5x WIDE
+          </span>
+        )}
         {isCameraReady && showCompositionGrid && <CompositionGridLines />}
         {splitMode === 'half' && isCameraReady && ghostOverlay && partnerShot && (
           <img

@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import {
   FlipHorizontal2,
   Ghost,
+  Maximize2,
   Rows3,
   SlidersHorizontal,
   SplitSquareHorizontal,
 } from 'lucide-react';
+import { isWideZoom } from '../config/cameraOptics';
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
 import type { CaptureSide, SplitMode } from '../types/booth';
 import { CameraOpticsSection } from './CameraOpticsSection';
@@ -97,6 +99,23 @@ export function ViewfinderToolbar(props: ViewfinderToolbarProps) {
         >
           <Rows3 className="h-3.5 w-3.5" />
           <span>{cameraViewMode === 'slot' ? 'Slot View' : 'Hybrid'}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={isCapturing}
+          onClick={() => onChangeCameraZoom(isWideZoom(cameraZoom) ? 1 : 0.5)}
+          aria-pressed={isWideZoom(cameraZoom)}
+          aria-label="Toggle 0.5x wide angle camera"
+          className="font-mono-tabular inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold disabled:opacity-45"
+          style={{
+            backgroundColor: isWideZoom(cameraZoom) ? 'var(--hb-accent)' : 'var(--hb-surface)',
+            borderColor: isWideZoom(cameraZoom) ? 'var(--hb-accent)' : 'var(--hb-border)',
+            color: isWideZoom(cameraZoom) ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
+          }}
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+          <span>0.5x</span>
         </button>
 
         <button
