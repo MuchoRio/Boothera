@@ -28,10 +28,10 @@ describe('sampleMatch', () => {
     expect(extractSampleCategoryFromPath('../assets/samples/root-fallback.jpg')).toBe('duo');
 
     expect(formatSampleLabelFromPath('../assets/samples/duo/cat-gasp-think.jpg')).toBe('Cat Gasp Think');
-    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(24);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(3);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(17);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(4);
+    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(68);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(22);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(33);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(13);
 
     const names = new Set(BUILTIN_SAMPLE_ASSETS.map((s) => s.filename));
     expect(names.has('monkey-spiky-hair.jpg')).toBe(true);
@@ -42,18 +42,38 @@ describe('sampleMatch', () => {
     expect(names.has('dog-clingy-hug.jpg')).toBe(true);
     expect(names.has('cat-earphone-share.jpg')).toBe(true);
     expect(names.has('hamster-peace-trio.jpg')).toBe(true);
+    expect(names.has('kitten-white-peace-blep.jpg')).toBe(true);
+    expect(names.has('monkey-earphone-shaka.jpg')).toBe(true);
+    expect(names.has('husky-cat-grumpy-glare.jpg')).toBe(true);
+    expect(names.has('samoyed-cat-blep-hug.jpg')).toBe(true);
+    expect(names.has('shiba-selfie-trio.jpg')).toBe(true);
+    expect(names.has('cat-sunglasses-trio.jpg')).toBe(true);
+    expect(names.has('cat-scarf-trio.jpg')).toBe(true);
+    expect(names.has('bears-heart-trio.jpg')).toBe(true);
+    expect(names.has('monkey-pink-bow-blep.jpg')).toBe(true);
+    expect(names.has('chihuahua-croc-hat.jpg')).toBe(true);
+    expect(names.has('cat-lion-bunny-duo.jpg')).toBe(true);
+    expect(names.has('kitten-kiss-marks-duo.jpg')).toBe(true);
+    expect(names.has('kitten-paw-heart.jpg')).toBe(true);
+    expect(names.has('kitten-red-rose.jpg')).toBe(true);
+    expect(names.has('cat-pink-helmet-shades.jpg')).toBe(true);
+    expect(names.has('cat-cheek-kiss-duo.jpg')).toBe(true);
+    expect(names.has('kitten-glasses-duo.jpg')).toBe(true);
   });
 
   it('builds consistent Top/Bottom paired rows for 1, 2, and 3 pairs', () => {
     expect(buildSampleMatchPanels(1, 'top').map((p) => `${p.role}:${p.userShotIndex}`)).toEqual(['sample:-1', 'user:0']);
+    expect(buildSampleMatchPanels(1, 'top').map((p) => p.label)).toEqual(['POSE', 'YOU']);
     expect(buildSampleMatchPanels(1, 'bottom').map((p) => `${p.role}:${p.userShotIndex}`)).toEqual(['user:0', 'sample:-1']);
 
-    expect(buildSampleMatchPanels(2, 'top').map((p) => `${p.role}:${p.pairIndex}:${p.userShotIndex}`)).toEqual([
+    const twoPairPanels = buildSampleMatchPanels(2, 'top');
+    expect(twoPairPanels.map((p) => `${p.role}:${p.pairIndex}:${p.userShotIndex}`)).toEqual([
       'sample:0:-1',
       'user:0:0',
       'sample:1:-1',
       'user:1:1',
     ]);
+    expect(twoPairPanels.map((p) => p.label)).toEqual(['POSE 01', 'YOU 01', 'POSE 02', 'YOU 02']);
     expect(buildSampleMatchPanels(2, 'bottom').map((p) => `${p.role}:${p.pairIndex}:${p.userShotIndex}`)).toEqual([
       'user:0:0',
       'sample:0:-1',
@@ -130,7 +150,7 @@ describe('sampleMatch', () => {
     expect(wideW).toBeLessThanOrEqual(380);
   });
 
-  it('defaults to focused Sample Match mode with Solo Frame and Split L | R hidden via feature flag', () => {
+  it('defaults to focused Pose Match mode with Solo Frame and Split L | R hidden via feature flag', () => {
     expect(FEATURE_FLAGS.showClassicStripModes).toBe(false);
     expect(DEFAULT_CAPTION).toBe('BOOTHERA');
   });
@@ -154,5 +174,49 @@ describe('sampleMatch', () => {
       targets: [0, 1],
       resetBeforeCapture: true,
     });
+  });
+
+  it('computes Side-by-Side (2x1, 2x2, 2x3) seamless and framed geometries cleanly', () => {
+    const seamless1 = computeSampleMatchGeometry({
+      ...DEFAULT_SAMPLE_MATCH_CONFIG,
+      outputLayout: 'side',
+      frameStyle: 'seamless',
+      pairCount: 1,
+    });
+    expect(seamless1.width).toBe(960);
+    expect(seamless1.paddingX).toBe(0);
+    expect(seamless1.footerHeight).toBe(0);
+    expect(seamless1.panels).toHaveLength(2);
+    const [p0, p1] = seamless1.panels;
+    expect(p0!.role).toBe('sample');
+    expect(p1!.role).toBe('user');
+    expect(p0!.y).toBe(p1!.y);
+    expect(p0!.height).toBe(p1!.height);
+    expect(p0!.x + p0!.width).toBe(p1!.x);
+    expect(p0!.width + p1!.width).toBe(960);
+
+    const framed2 = computeSampleMatchGeometry({
+      ...DEFAULT_SAMPLE_MATCH_CONFIG,
+      outputLayout: 'side',
+      frameStyle: 'framed',
+      samplePosition: 'bottom',
+      pairCount: 2,
+    });
+    expect(framed2.panels).toHaveLength(4);
+    expect(framed2.footerHeight).toBeGreaterThan(0);
+    const [r0L, r0R, r1L] = framed2.panels;
+    expect(r0L!.role).toBe('user');
+    expect(r0R!.role).toBe('sample');
+    expect(r0R!.x - (r0L!.x + r0L!.width)).toBeGreaterThan(0);
+    expect(r1L!.y - (r0L!.y + r0L!.height)).toBeGreaterThan(0);
+
+    const seamless3 = computeSampleMatchGeometry({
+      ...DEFAULT_SAMPLE_MATCH_CONFIG,
+      outputLayout: 'side',
+      frameStyle: 'seamless',
+      pairCount: 3,
+    });
+    expect(seamless3.panels).toHaveLength(6);
+    expect(seamless3.panels[4]!.y).toBe(seamless3.panels[5]!.y);
   });
 });

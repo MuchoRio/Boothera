@@ -1,4 +1,4 @@
-# Sample Match Gallery (`src/assets/samples/`)
+# Pose Match Gallery (`src/assets/samples/`)
 
 Organize meme and pose reference images into category subfolders:
 
