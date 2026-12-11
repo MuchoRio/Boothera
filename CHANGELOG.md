@@ -4,6 +4,15 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.13.0] - 2026-12-11
+
+### Added
+- **`Trio` Pose Category (`Solo`, `Duo`, `Trio`, `Group`)**: Split 3-subject Trio references into a dedicated `Trio` category with a 5-column stacked category tab bar (`All`, `Solo`, `Duo`, `Trio`, `Group`) in `SampleGalleryPicker` and updated `WelcomeCover` highlights.
+- **6 New 4-Subject Group Poses (`Total: 74`)**: Added `cat-squad-sunglasses-group.jpg`, `shiba-squad-stack-group.jpg`, `kitten-blep-wink-group.jpg`, `puppy-huddle-smile-group.jpg`, `monkey-goofy-selfie-group.jpg`, and `hamster-squad-row-group.jpg` to `src/assets/samples/group/` (`22` Solo, `33` Duo, `12` Trio, `7` Group).
+
+### Changed
+- **Trio Asset Organization**: Re-sorted all 12 three-subject poses (`bears-heart-trio.jpg`, `bears-hug-trio.jpg`, `bears-peek-trio.jpg`, `cat-paris-selfie-trio.jpg`, `cat-scarf-trio.jpg`, `cat-selfie-trio.jpg`, `cat-sleepy-trio.jpg`, `cat-sunglasses-trio.jpg`, `chimp-hug-trio.jpg`, `hamster-peace-trio.jpg`, `shiba-selfie-trio.jpg`, `shiba-squish-trio.jpg`) from `group/` into `src/assets/samples/trio/`.
+
 ## [1.12.0] - 2026-12-11
 
 ### Changed
