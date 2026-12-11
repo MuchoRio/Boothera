@@ -54,16 +54,51 @@ export function computeSampleMatchGeometry(
 ): SampleMatchGeometry {
   const safeScale = Math.max(0.25, scale);
   const framed = config.frameStyle === 'framed';
-  const width = Math.round(720 * safeScale);
   const paddingX = framed ? Math.round(28 * safeScale) : 0;
   const paddingTop = framed ? Math.round(28 * safeScale) : 0;
-  const intraGap = framed ? Math.round(8 * safeScale) : 0;
-  const interPairGap = framed ? Math.round(22 * safeScale) : 0;
   const footerHeight = framed ? Math.round(78 * safeScale) : 0;
   const panelRadius = framed ? Math.round(8 * safeScale) : 0;
-
-  const panelWidth = width - paddingX * 2;
   const specs = buildSampleMatchPanels(config.pairCount, config.samplePosition);
+
+  if (config.outputLayout === 'side') {
+    const width = Math.round(960 * safeScale);
+    const intraGap = framed ? Math.round(10 * safeScale) : 0;
+    const interPairGap = framed ? Math.round(20 * safeScale) : 0;
+    const innerWidth = width - paddingX * 2;
+    const leftWidth = Math.floor((innerWidth - intraGap) / 2);
+    const rightWidth = innerWidth - intraGap - leftWidth;
+
+    let cursorY = paddingTop;
+    const panels: SampleMatchPanelRect[] = [];
+    for (let pair = 0; pair < config.pairCount; pair += 1) {
+      const aspect = clampSamplePanelAspect(pairAspects?.[pair]);
+      const rowHeight = Math.round(leftWidth / aspect);
+      const firstSpec = specs[pair * 2];
+      const secondSpec = specs[pair * 2 + 1];
+      if (firstSpec) {
+        panels.push({ ...firstSpec, x: paddingX, y: cursorY, width: leftWidth, height: rowHeight });
+      }
+      if (secondSpec) {
+        panels.push({
+          ...secondSpec,
+          x: paddingX + leftWidth + intraGap,
+          y: cursorY,
+          width: rightWidth,
+          height: rowHeight,
+        });
+      }
+      cursorY += rowHeight + (pair < config.pairCount - 1 ? interPairGap : 0);
+    }
+
+    const footerY = cursorY;
+    const height = framed ? footerY + footerHeight : cursorY;
+    return { width, height, paddingX, footerY, footerHeight, panelRadius, panels };
+  }
+
+  const width = Math.round(720 * safeScale);
+  const intraGap = framed ? Math.round(8 * safeScale) : 0;
+  const interPairGap = framed ? Math.round(22 * safeScale) : 0;
+  const panelWidth = width - paddingX * 2;
 
   let cursorY = paddingTop;
   const panels: SampleMatchPanelRect[] = specs.map((spec, idx) => {
@@ -206,12 +241,12 @@ export async function exportSampleMatchPng(options: SampleMatchRenderOptions): P
   await renderSampleMatchCanvas(exportCanvas, { ...options, scale: 2 });
   const blob = await new Promise<Blob>((resolve, reject) => {
     exportCanvas.toBlob(
-      (res) => (res ? resolve(res) : reject(new Error('Could not encode Sample Match PNG.'))),
+      (res) => (res ? resolve(res) : reject(new Error('Could not encode Pose Match PNG.'))),
       'image/png',
       1,
     );
   });
   const d = options.date ?? new Date();
   const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-  return { blob, filename: `boothera-sample-${stamp}.png` };
+  return { blob, filename: `boothera-pose-${stamp}.png` };
 }

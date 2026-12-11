@@ -124,6 +124,7 @@ export const DEFAULT_SAMPLE_MATCH_CONFIG: SampleMatchConfig = {
   sampleId: BUILTIN_SAMPLE_ASSETS[0]?.id ?? '',
   pairSampleIds: buildDefaultPairSampleIds(BUILTIN_SAMPLE_ASSETS, 3),
   samplePosition: 'top',
+  outputLayout: 'stack',
   frameStyle: 'seamless',
   pairCount: 1,
   filterOnlyUser: true,
@@ -183,7 +184,7 @@ export function buildSampleMatchPanels(
       pairIndex: pair,
       role: 'sample',
       userShotIndex: -1,
-      label: pairCount === 1 ? 'SAMPLE' : `SAMPLE ${pairTag}`,
+      label: pairCount === 1 ? 'POSE' : `POSE ${pairTag}`,
     };
     const userSpec: SampleMatchPanelSpec = {
       panelIndex: panels.length + 1,

@@ -19,7 +19,8 @@ import type {
   CapturedShot, EffectOptions, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds,
 } from '../types/booth';
 import type {
-  SampleAssetItem, SampleCategory, SampleFrameStyle, SampleMatchConfig, SamplePairCount, SamplePosition,
+  SampleAssetItem, SampleCategory, SampleFrameStyle, SampleMatchConfig,
+  SampleOutputLayout, SamplePairCount, SamplePosition,
 } from '../types/sampleMatch';
 
 interface SharedSampleSettings {
@@ -111,6 +112,8 @@ export function useSampleMatch(
 
   const setSamplePosition = useCallback((samplePosition: SamplePosition) => setConfig((prev) => ({ ...prev, samplePosition })), []);
   const swapPosition = useCallback(() => setConfig((p) => ({ ...p, samplePosition: p.samplePosition === 'top' ? 'bottom' : 'top' })), []);
+  const setOutputLayout = useCallback((outputLayout: SampleOutputLayout) => setConfig((prev) => ({ ...prev, outputLayout })), []);
+  const toggleOutputLayout = useCallback(() => setConfig((prev) => ({ ...prev, outputLayout: prev.outputLayout === 'side' ? 'stack' : 'side' })), []);
   const setFrameStyle = useCallback((frameStyle: SampleFrameStyle) => setConfig((prev) => ({ ...prev, frameStyle })), []);
   const setFilterOnlyUser = useCallback((filterOnlyUser: boolean) => setConfig((prev) => ({ ...prev, filterOnlyUser })), []);
 
@@ -134,9 +137,9 @@ export function useSampleMatch(
         nextPairIds[targetPair] = item.id;
         return { ...prev, sampleId: targetPair === 0 ? item.id : prev.sampleId, pairSampleIds: nextPairIds };
       });
-      setStatusNotice(`Loaded sample "${item.label}" for Pair 0${targetPair + 1}`);
+      setStatusNotice(`Loaded pose "${item.label}" for Pair 0${targetPair + 1}`);
     } catch (err) {
-      if (mountedRef.current) setStatusNotice(err instanceof Error ? err.message : 'Could not load custom sample.');
+      if (mountedRef.current) setStatusNotice(err instanceof Error ? err.message : 'Could not load custom pose.');
     }
   }, [safePairIndex]);
 
@@ -263,7 +266,7 @@ export function useSampleMatch(
       triggerBlobDownload(blob, filename);
       setStatusNotice(`Saved ${filename}`);
     } catch (err) {
-      setStatusNotice(err instanceof Error ? err.message : 'Failed to export Sample Match PNG.');
+      setStatusNotice(err instanceof Error ? err.message : 'Failed to export Pose Match PNG.');
     } finally {
       if (mountedRef.current) setIsExporting(false);
     }
@@ -278,7 +281,7 @@ export function useSampleMatch(
     setActivePairIndex, userShots, userSlotCount, filledCount, focusUserSlot,
     isCameraOpen, setIsCameraOpen, isCapturing, activeCountdown, flashActive, isExporting,
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition,
-    swapPosition, setFrameStyle, setPairCount, setFilterOnlyUser, uploadCustomSample,
+    swapPosition, setOutputLayout, toggleOutputLayout, setFrameStyle, setPairCount, setFilterOnlyUser, uploadCustomSample,
     startCapture, cancelCapture, uploadUserPhotos, clearUserShots, downloadPng,
   };
 }

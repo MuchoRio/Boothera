@@ -1,5 +1,7 @@
 export type SamplePosition = 'top' | 'bottom';
 
+export type SampleOutputLayout = 'stack' | 'side';
+
 export type SampleFrameStyle = 'seamless' | 'framed';
 
 export type SamplePairCount = 1 | 2 | 3;
@@ -21,6 +23,7 @@ export interface SampleMatchConfig {
   sampleId: string;
   pairSampleIds: string[];
   samplePosition: SamplePosition;
+  outputLayout: SampleOutputLayout;
   frameStyle: SampleFrameStyle;
   pairCount: SamplePairCount;
   filterOnlyUser: boolean;
