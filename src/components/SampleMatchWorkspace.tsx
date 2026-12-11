@@ -54,6 +54,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           userSlotCount={sampleMatch.userSlotCount}
           filledCount={sampleMatch.filledCount}
           focusUserSlot={sampleMatch.focusUserSlot}
+          selectedUserSlot={sampleMatch.selectedUserSlot}
           filter={props.filter}
           effects={props.effects}
           frame={props.frame}
@@ -93,6 +94,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onChangeZoom={props.onChangeZoom}
           onToggleGrid={props.onToggleGrid}
           onChangeTimer={props.onChangeTimer}
+          onChangeCaptureMode={sampleMatch.setCaptureMode}
           onToggleOutputLayout={sampleMatch.toggleOutputLayout}
           onSwapPosition={sampleMatch.swapPosition}
           onClearUserShots={sampleMatch.clearUserShots}
@@ -111,6 +113,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             frame={props.frame}
             caption={props.caption}
             showDateStamp={props.showDateStamp}
+            timerSeconds={props.timerSeconds}
             onSelectPairIndex={sampleMatch.setActivePairIndex}
             onSelectSample={sampleMatch.setSampleId}
             onUploadCustomSample={sampleMatch.uploadCustomSample}
@@ -118,6 +121,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onChangeOutputLayout={sampleMatch.setOutputLayout}
             onChangeFrameStyle={sampleMatch.setFrameStyle}
             onChangePairCount={sampleMatch.setPairCount}
+            onChangeCaptureMode={sampleMatch.setCaptureMode}
+            onChangeTimer={props.onChangeTimer}
             onChangeFilterOnlyUser={sampleMatch.setFilterOnlyUser}
             onSelectFilter={props.onSelectFilter}
             onSelectFrame={props.onSelectFrame}

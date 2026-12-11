@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Layers } from 'lucide-react';
-import type { FilterId, FrameId, FramePreset } from '../types/booth';
+import type { FilterId, FrameId, FramePreset, TimerSeconds } from '../types/booth';
 import type {
   SampleAssetItem,
+  SampleCaptureMode,
   SampleCategory,
   SampleFrameStyle,
   SampleMatchConfig,
@@ -10,6 +11,7 @@ import type {
   SamplePairCount,
   SamplePosition,
 } from '../types/sampleMatch';
+import { PoseCaptureControls } from './PoseCaptureControls';
 import { PoseFilterControls } from './PoseFilterControls';
 import { PosePairExamples } from './PosePairExamples';
 import { SampleFramedFinishControls } from './SampleFramedFinishControls';
@@ -27,6 +29,7 @@ interface SampleMatchControlsProps {
   frame: FramePreset;
   caption: string;
   showDateStamp: boolean;
+  timerSeconds: TimerSeconds;
   onSelectPairIndex: (idx: number) => void;
   onSelectSample: (id: string) => void;
   onUploadCustomSample: (file: File, category: SampleCategory) => void;
@@ -34,6 +37,8 @@ interface SampleMatchControlsProps {
   onChangeOutputLayout: (layout: SampleOutputLayout) => void;
   onChangeFrameStyle: (style: SampleFrameStyle) => void;
   onChangePairCount: (count: SamplePairCount) => void;
+  onChangeCaptureMode: (mode: SampleCaptureMode) => void;
+  onChangeTimer: (sec: TimerSeconds) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void;
   onSelectFilter: (id: FilterId) => void;
   onSelectFrame: (id: FrameId) => void;
@@ -55,20 +60,11 @@ export function SampleMatchControls({
   filterId,
   frameId,
   frame,
-  caption,
-  showDateStamp,
-  onSelectPairIndex,
-  onSelectSample,
-  onUploadCustomSample,
-  onChangePosition,
-  onChangeOutputLayout,
-  onChangeFrameStyle,
-  onChangePairCount,
-  onChangeFilterOnlyUser,
-  onSelectFilter,
-  onSelectFrame,
-  onChangeCaption,
-  onToggleDateStamp,
+  caption, showDateStamp, timerSeconds,
+  onSelectPairIndex, onSelectSample, onUploadCustomSample, onChangePosition,
+  onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangeCaptureMode,
+  onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onSelectFrame,
+  onChangeCaption, onToggleDateStamp,
 }: SampleMatchControlsProps) {
   const [activeTab, setActiveTab] = useState<SetupTabId>('layout');
 
@@ -180,6 +176,14 @@ export function SampleMatchControls({
             frameStyle={config.frameStyle}
             frame={frame}
             onChangePairCount={onChangePairCount}
+          />
+
+          <PoseCaptureControls
+            pairCount={config.pairCount}
+            captureMode={config.captureMode}
+            timerSeconds={timerSeconds}
+            onChangeCaptureMode={onChangeCaptureMode}
+            onChangeTimer={onChangeTimer}
           />
 
           <div className="space-y-2">

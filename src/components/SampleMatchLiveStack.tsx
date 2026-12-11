@@ -5,7 +5,7 @@ import {
   type SampleLiveLayoutMode,
 } from '../config/sampleLibrary';
 import type { CameraStatus, CapturedShot, FilterPreset, FramePreset } from '../types/booth';
-import type { SampleAssetItem, SampleMatchConfig } from '../types/sampleMatch';
+import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../types/sampleMatch';
 import { CameraEmptyState } from './CameraEmptyState';
 import { CameraZoomPill, CompositionGridLines } from './CameraZoomPill';
 
@@ -34,6 +34,7 @@ interface SampleMatchLiveStackProps {
   onTriggerUpload: () => void;
   onChangeZoom: (val: number) => void;
   onSelectUserSlot: (idx: number) => void;
+  onChangeCaptureMode: (mode: SampleCaptureMode) => void;
 }
 
 export function SampleMatchLiveStack({
@@ -41,7 +42,7 @@ export function SampleMatchLiveStack({
   filter, frame, caption, videoRef, cameraStatus, cameraError, mirror,
   cameraZoom, cameraBrightness, showCompositionGrid, isCapturing,
   activeCountdown, flashActive, onStartCamera, onTriggerUpload,
-  onChangeZoom, onSelectUserSlot,
+  onChangeZoom, onSelectUserSlot, onChangeCaptureMode,
 }: SampleMatchLiveStackProps) {
   const isCameraReady = cameraStatus === 'ready';
   const framed = config.frameStyle === 'framed';
@@ -134,31 +135,63 @@ export function SampleMatchLiveStack({
       </div>
 
       {userSlotCount > 1 && (
-        <div className="flex flex-wrap items-center justify-center gap-1.5" role="group" aria-label="Switch active camera pair">
-          {Array.from({ length: userSlotCount }, (_, idx) => {
-            const active = idx === focusUserSlot;
-            const filled = Boolean(userShots[idx]);
-            return (
-              <button
-                key={idx}
-                type="button"
-                disabled={isCapturing}
-                aria-pressed={active}
-                onClick={() => onSelectUserSlot(idx)}
-                className="font-mono-tabular inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors disabled:opacity-45"
-                style={{
-                  backgroundColor: active ? 'var(--hb-accent)' : 'var(--hb-surface)',
-                  borderColor: active ? 'var(--hb-accent)' : 'var(--hb-border)',
-                  color: active ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
-                }}
-              >
-                <span>Pair 0{idx + 1}</span>
-                {filled && !active && (
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--hb-accent)' }} />
-                )}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-1.5" role="group" aria-label="Switch active camera pair">
+            {Array.from({ length: userSlotCount }, (_, idx) => {
+              const active = idx === focusUserSlot;
+              const filled = Boolean(userShots[idx]);
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={isCapturing}
+                  aria-pressed={active}
+                  onClick={() => onSelectUserSlot(idx)}
+                  className="font-mono-tabular inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors disabled:opacity-45"
+                  style={{
+                    backgroundColor: active ? 'var(--hb-accent)' : 'var(--hb-surface)',
+                    borderColor: active ? 'var(--hb-accent)' : 'var(--hb-border)',
+                    color: active ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
+                  }}
+                >
+                  <span>Pair 0{idx + 1}</span>
+                  {filled && !active && (
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--hb-accent)' }} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            role="group"
+            aria-label="Capture pace mode"
+            className="inline-flex items-center rounded-lg border p-0.5"
+            style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
+          >
+            {[
+              { id: 'auto' as const, label: 'Auto' },
+              { id: 'single' as const, label: '1-by-1' },
+            ].map((pace) => {
+              const active = config.captureMode === pace.id;
+              return (
+                <button
+                  key={pace.id}
+                  type="button"
+                  disabled={isCapturing}
+                  aria-pressed={active}
+                  onClick={() => onChangeCaptureMode(pace.id)}
+                  className="h-7 shrink-0 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors disabled:opacity-45"
+                  style={{
+                    backgroundColor: active ? 'var(--hb-ink)' : 'transparent',
+                    color: active ? 'var(--hb-surface)' : 'var(--hb-muted)',
+                  }}
+                >
+                  {pace.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

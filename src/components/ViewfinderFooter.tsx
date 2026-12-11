@@ -35,7 +35,11 @@ export function ViewfinderFooter({
         type="button"
         disabled={isCapturing}
         onClick={cycleTimer}
-        aria-label={`Countdown timer ${timerSeconds} seconds, tap to change`}
+        aria-label={
+          timerSeconds === 0
+            ? 'Instant shutter (0s), tap to change'
+            : `Countdown timer ${timerSeconds} seconds, tap to change`
+        }
         className="font-mono-tabular inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold disabled:opacity-60"
         style={{
           backgroundColor: 'var(--hb-surface-alt)',
