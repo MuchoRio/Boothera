@@ -36,9 +36,12 @@ import { useStickerState } from './useStickerState';
 
 const waitStep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
-export function useBoothSession(videoRef: React.RefObject<HTMLVideoElement | null>) {
+export function useBoothSession(
+  videoRef: React.RefObject<HTMLVideoElement | null>,
+  initialSplitMode: SplitMode = 'half',
+) {
   const [layoutId, setLayoutIdState] = useState<LayoutId>('4cut');
-  const [splitMode, setSplitModeState] = useState<SplitMode>('half');
+  const [splitMode, setSplitModeState] = useState<SplitMode>(initialSplitMode);
   const [captureSide, setCaptureSide] = useState<CaptureSide>('left');
   const [showSplitLine, setShowSplitLine] = useState<boolean>(true);
   const [ghostOverlay, setGhostOverlay] = useState<boolean>(false);

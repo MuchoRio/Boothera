@@ -8,27 +8,32 @@ import type { CapturedShot } from '../types/booth';
 
 const MAX_UNDO_HISTORY = 15;
 
-export function useShotSlots(initialCount: number, totalSlots: number) {
-  const [shots, setShots] = useState<Array<CapturedShot | null>>(() => createEmptySlots(initialCount));
-  const [shotHistory, setShotHistory] = useState<Array<Array<CapturedShot | null>>>([]);
+interface SlotHistoryState {
+  shots: Array<CapturedShot | null>;
+  history: Array<Array<CapturedShot | null>>;
+}
 
-  const pushHistory = useCallback((snapshot: ReadonlyArray<CapturedShot | null>) => {
-    setShotHistory((prev) => [...prev.slice(-(MAX_UNDO_HISTORY - 1)), [...snapshot]]);
-  }, []);
+export function useShotSlots(initialCount: number, totalSlots: number) {
+  const [state, setState] = useState<SlotHistoryState>(() => ({
+    shots: createEmptySlots(initialCount),
+    history: [],
+  }));
 
   const updateShotsWithHistory = useCallback(
     (updater: (prev: ReadonlyArray<CapturedShot | null>) => Array<CapturedShot | null>) => {
-      setShots((prev) => {
-        pushHistory(prev);
-        return updater(prev);
-      });
+      setState((prev) => ({
+        shots: updater(prev.shots),
+        history: [...prev.history.slice(-(MAX_UNDO_HISTORY - 1)), [...prev.shots]],
+      }));
     },
-    [pushHistory],
+    [],
   );
 
   const resizeForMode = useCallback((nextCount: number) => {
-    setShots((prev) => resizeSlots(prev, nextCount));
-    setShotHistory([]);
+    setState((prev) => ({
+      shots: resizeSlots(prev.shots, nextCount),
+      history: [],
+    }));
   }, []);
 
   const swapCut = useCallback(
@@ -46,24 +51,28 @@ export function useShotSlots(initialCount: number, totalSlots: number) {
   );
 
   const resetSlots = useCallback(() => {
-    setShots((prev) => {
-      if (prev.some(Boolean)) pushHistory(prev);
-      return createEmptySlots(totalSlots);
-    });
-  }, [pushHistory, totalSlots]);
+    setState((prev) => ({
+      shots: createEmptySlots(totalSlots),
+      history: prev.shots.some(Boolean)
+        ? [...prev.history.slice(-(MAX_UNDO_HISTORY - 1)), [...prev.shots]]
+        : prev.history,
+    }));
+  }, [totalSlots]);
 
   const undoLastChange = useCallback(() => {
-    setShotHistory((prevHist) => {
-      const previous = prevHist[prevHist.length - 1];
-      if (!previous) return prevHist;
-      setShots(resizeSlots(previous, totalSlots));
-      return prevHist.slice(0, -1);
+    setState((prev) => {
+      const previous = prev.history[prev.history.length - 1];
+      if (!previous) return prev;
+      return {
+        shots: resizeSlots(previous, totalSlots),
+        history: prev.history.slice(0, -1),
+      };
     });
   }, [totalSlots]);
 
   return {
-    shots,
-    canUndo: shotHistory.length > 0,
+    shots: state.shots,
+    canUndo: state.history.length > 0,
     updateShotsWithHistory,
     resizeForMode,
     swapCut,

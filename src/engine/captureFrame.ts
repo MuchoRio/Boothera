@@ -122,3 +122,34 @@ export async function loadImageFileAsShot(
     URL.revokeObjectURL(objectUrl);
   }
 }
+
+/**
+ * Loads an uploaded image file, validates MIME and byte size, and downscales
+ * preserving its natural aspect ratio to keep custom samples memory-safe.
+ */
+export async function loadImageFileAsDataUrl(file: File, maxDimension = 1280): Promise<string> {
+  assertImageUpload(file);
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await loadImageElement(objectUrl);
+    const natW = Math.max(1, img.naturalWidth);
+    const natH = Math.max(1, img.naturalHeight);
+    const scale = Math.min(1, maxDimension / Math.max(natW, natH));
+    const width = Math.max(1, Math.round(natW * scale));
+    const height = Math.max(1, Math.round(natH * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Could not initialize 2D image canvas.');
+    }
+    ctx.drawImage(img, 0, 0, width, height);
+    return file.type === 'image/png'
+      ? canvas.toDataURL('image/png')
+      : canvas.toDataURL('image/jpeg', 0.9);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}

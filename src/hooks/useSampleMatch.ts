@@ -10,7 +10,7 @@ import {
   resolveSampleForPair,
   selectSampleCaptureTargets,
 } from '../config/sampleLibrary';
-import { assertImageUpload, captureVideoFrame, loadImageFileAsShot } from '../engine/captureFrame';
+import { captureVideoFrame, loadImageFileAsDataUrl, loadImageFileAsShot } from '../engine/captureFrame';
 import { createRunGuard } from '../engine/runGuard';
 import { exportSampleMatchPng } from '../engine/sampleMatchRenderer';
 import { playCountdownTick, playShutterClick } from '../engine/shutterAudio';
@@ -24,9 +24,9 @@ import type {
 
 interface SharedSampleSettings {
   filter: FilterPreset;
-  effects: EffectOptions;
+  effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
   frame: FramePreset;
-  paperBackground: PaperBackgroundConfig;
+  paperBackground?: PaperBackgroundConfig;
   caption: string;
   showDateStamp: boolean;
   mirror: boolean;
@@ -121,30 +121,23 @@ export function useSampleMatch(
     setSelectedUserSlot(null);
   }, []);
 
-  const uploadCustomSample = useCallback((file: File, category: SampleCategory = 'solo', pairIdx?: number) => {
-    try {
-      assertImageUpload(file);
-    } catch (err) {
-      setStatusNotice(err instanceof Error ? err.message : 'Could not load sample image.');
-      return;
-    }
+  const uploadCustomSample = useCallback(async (file: File, category: SampleCategory = 'solo', pairIdx?: number) => {
     const targetPair = pairIdx ?? safePairIndex;
-    const reader = new FileReader();
-    reader.onerror = () => {
-      if (mountedRef.current) setStatusNotice('Could not read selected sample file.');
-    };
-    reader.onload = () => {
-      if (!mountedRef.current || typeof reader.result !== 'string' || !reader.result.startsWith('data:')) return;
-      const item = createCustomSampleAsset(file, reader.result, category);
-      setCustomSamples((prev) => [item, ...prev]);
+    setStatusNotice(null);
+    try {
+      const dataUrl = await loadImageFileAsDataUrl(file, 1280);
+      if (!mountedRef.current) return;
+      const item = createCustomSampleAsset(file, dataUrl, category);
+      setCustomSamples((prev) => [item, ...prev].slice(0, 24));
       setConfig((prev) => {
         const nextPairIds = [...prev.pairSampleIds];
         nextPairIds[targetPair] = item.id;
         return { ...prev, sampleId: targetPair === 0 ? item.id : prev.sampleId, pairSampleIds: nextPairIds };
       });
       setStatusNotice(`Loaded sample "${item.label}" for Pair 0${targetPair + 1}`);
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      if (mountedRef.current) setStatusNotice(err instanceof Error ? err.message : 'Could not load custom sample.');
+    }
   }, [safePairIndex]);
 
   const cancelCapture = useCallback(() => {
@@ -241,16 +234,12 @@ export function useSampleMatch(
       setUserShots((prev) => {
         const next = [...prev];
         for (const { destIdx, shot } of decodedPairs) {
-          if (destIdx >= 0 && destIdx < next.length) {
-            next[destIdx] = shot;
-          }
+          if (destIdx >= 0 && destIdx < next.length) next[destIdx] = shot;
         }
         return next;
       });
     } catch (err) {
-      if (mountedRef.current) {
-        setStatusNotice(err instanceof Error ? err.message : 'Could not import selected photo.');
-      }
+      if (mountedRef.current) setStatusNotice(err instanceof Error ? err.message : 'Could not import selected photo.');
     }
   }, [pairAspects, userShots]);
 

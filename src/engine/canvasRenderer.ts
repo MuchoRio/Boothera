@@ -6,6 +6,7 @@ import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyl
 import type { CapturedShot, MoodLightConfig, SplitMode, StripCutGroup, StripRenderOptions, StripSlotRect } from '../types/booth';
 import { drawCutOverlayDecorations } from './cutDecorations';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
+import { drawVignette, loadCachedImage } from './imageCache';
 import { traceCutShapePath } from './frameShapes';
 import {
   buildExportFilename,
@@ -23,39 +24,6 @@ import {
   getPrintWindowToneSpec,
 } from './printWindowRenderer';
 import { drawStickers } from './stickerRenderer';
-
-const imageCache = new Map<string, HTMLImageElement>();
-
-function loadCachedImage(dataUrl: string): Promise<HTMLImageElement> {
-  const existing = imageCache.get(dataUrl);
-  if (existing && existing.complete && existing.naturalWidth > 0) {
-    return Promise.resolve(existing);
-  }
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      if (imageCache.size > 24) {
-        const oldestKey = imageCache.keys().next().value;
-        if (oldestKey) imageCache.delete(oldestKey);
-      }
-      imageCache.set(dataUrl, img);
-      resolve(img);
-    };
-    img.onerror = () => reject(new Error('Failed to load captured shot image.'));
-    img.src = dataUrl;
-  });
-}
-
-function drawVignette(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-  const radius = Math.hypot(w, h) * 0.55;
-  const grad = ctx.createRadialGradient(cx, cy, radius * 0.35, cx, cy, radius);
-  grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  grad.addColorStop(1, 'rgba(12, 10, 9, 0.42)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(x, y, w, h);
-}
 
 function applyMoodLightForCut(
   ctx: CanvasRenderingContext2D,

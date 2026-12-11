@@ -8,6 +8,7 @@ import type {
 } from '../types/booth';
 import type { SampleMatchConfig, SampleMatchPanelSpec } from '../types/sampleMatch';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
+import { drawVignette, loadCachedImage } from './imageCache';
 import { clampCaption, computeCoverCropRect, formatDateStamp, formatLedDateStamp } from './layoutMath';
 import { drawFooterReadabilityPill, drawPaperBackground } from './paperRenderer';
 
@@ -44,36 +45,6 @@ export interface SampleMatchRenderOptions {
   scale?: number;
   date?: Date;
   shouldAbort?: () => boolean;
-}
-
-const sampleImageCache = new Map<string, HTMLImageElement>();
-
-function loadCachedSampleImage(src: string): Promise<HTMLImageElement> {
-  const cached = sampleImageCache.get(src);
-  if (cached && cached.complete && cached.naturalWidth > 0) {
-    return Promise.resolve(cached);
-  }
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      if (sampleImageCache.size > 24) {
-        const oldest = sampleImageCache.keys().next().value;
-        if (oldest) sampleImageCache.delete(oldest);
-      }
-      sampleImageCache.set(src, img);
-      resolve(img);
-    };
-    img.onerror = () => reject(new Error('Failed to load sample image.'));
-    img.src = src;
-  });
-}
-
-function drawVignette(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-  const grad = ctx.createRadialGradient(x + w / 2, y + h / 2, Math.hypot(w, h) * 0.2, x + w / 2, y + h / 2, Math.hypot(w, h) * 0.55);
-  grad.addColorStop(0, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, 'rgba(12,10,9,0.42)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(x, y, w, h);
 }
 
 export function computeSampleMatchGeometry(
@@ -127,16 +98,16 @@ export async function renderSampleMatchCanvas(
   const [sampleImgs, userImgs, loadedPaper] = await Promise.all([
     Promise.all(
       options.pairSampleUrls.map((url) =>
-        url ? loadCachedSampleImage(url).catch(() => null) : Promise.resolve(null),
+        url ? loadCachedImage(url).catch(() => null) : Promise.resolve(null),
       ),
     ),
     Promise.all(
       options.userShots.map((shot) =>
-        shot ? loadCachedSampleImage(shot.dataUrl).catch(() => null) : Promise.resolve(null),
+        shot ? loadCachedImage(shot.dataUrl).catch(() => null) : Promise.resolve(null),
       ),
     ),
     options.config.frameStyle === 'framed' && options.paperBackground?.mode === 'image' && options.paperBackground.imageDataUrl
-      ? loadCachedSampleImage(options.paperBackground.imageDataUrl).catch(() => null)
+      ? loadCachedImage(options.paperBackground.imageDataUrl).catch(() => null)
       : Promise.resolve(null),
   ]);
   if (options.shouldAbort?.()) return;
@@ -242,5 +213,5 @@ export async function exportSampleMatchPng(options: SampleMatchRenderOptions): P
   });
   const d = options.date ?? new Date();
   const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-  return { blob, filename: `half-booth-sample-${stamp}.png` };
+  return { blob, filename: `boothera-sample-${stamp}.png` };
 }
