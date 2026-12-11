@@ -20,7 +20,7 @@ interface WelcomeCoverProps {
   showClassicModes?: boolean;
 }
 
-const SAMPLE_HIGHLIGHT_CHIPS = ['Solo · Duo · Group', 'Top / Bottom Swap', '2x PNG'] as const;
+const SAMPLE_HIGHLIGHT_CHIPS = ['Solo · Duo · Trio · Group', 'Top / Bottom Swap', '2x PNG'] as const;
 
 export function WelcomeCover({
   theme,
@@ -112,7 +112,7 @@ export function WelcomeCover({
           <p className="max-w-md text-sm leading-relaxed sm:text-base" style={{ color: 'var(--hb-muted)' }}>
             {showClassicModes
               ? 'Two halves, one frame. Shoot solo or connect poses side by side privately in your browser.'
-              : `Match the Pose. Print the Era. Pick from ${BUILTIN_SAMPLE_ASSETS.length} Solo, Duo, and Group poses or upload your own, privately in your browser.`}
+              : `Match the Pose. Print the Era. Pick from ${BUILTIN_SAMPLE_ASSETS.length} Solo, Duo, Trio, and Group poses or upload your own, privately in your browser.`}
           </p>
 
           {showClassicModes ? (

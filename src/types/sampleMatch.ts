@@ -6,7 +6,7 @@ export type SampleFrameStyle = 'seamless' | 'framed';
 
 export type SamplePairCount = 1 | 2 | 3;
 
-export type SampleCategory = 'solo' | 'duo' | 'group';
+export type SampleCategory = 'solo' | 'duo' | 'trio' | 'group';
 
 export type SampleCategoryFilter = 'all' | SampleCategory;
 

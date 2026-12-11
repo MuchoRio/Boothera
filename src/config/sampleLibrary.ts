@@ -46,13 +46,15 @@ export const SAMPLE_CATEGORY_LABELS: Record<SampleCategoryFilter, string> = {
   all: 'All',
   solo: 'Solo',
   duo: 'Duo',
+  trio: 'Trio',
   group: 'Group',
 };
 
 const CATEGORY_ORDER: Record<SampleCategory, number> = {
   solo: 0,
   duo: 1,
-  group: 2,
+  trio: 2,
+  group: 3,
 };
 
 export function getFilenameFromPath(filePath: string): string {
@@ -61,9 +63,9 @@ export function getFilenameFromPath(filePath: string): string {
 }
 
 export function extractSampleCategoryFromPath(filePath: string): SampleCategory {
-  const match = filePath.match(/\/samples\/(solo|duo|group)\//i);
+  const match = filePath.match(/\/samples\/(solo|duo|trio|group)\//i);
   const raw = match?.[1]?.toLowerCase();
-  if (raw === 'solo' || raw === 'duo' || raw === 'group') return raw;
+  if (raw === 'solo' || raw === 'duo' || raw === 'trio' || raw === 'group') return raw;
   return 'duo';
 }
 

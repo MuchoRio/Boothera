@@ -21,7 +21,7 @@ interface SampleGalleryPickerProps {
   onUploadCustomSample: (file: File, category: SampleCategory) => void;
 }
 
-const FILTER_TABS: readonly SampleCategoryFilter[] = ['all', 'solo', 'duo', 'group'];
+const FILTER_TABS: readonly SampleCategoryFilter[] = ['all', 'solo', 'duo', 'trio', 'group'];
 
 export function SampleGalleryPicker({
   samples,
@@ -39,6 +39,7 @@ export function SampleGalleryPicker({
     all: samples.length,
     solo: samples.filter((s) => s.category === 'solo').length,
     duo: samples.filter((s) => s.category === 'duo').length,
+    trio: samples.filter((s) => s.category === 'trio').length,
     group: samples.filter((s) => s.category === 'group').length,
   }), [samples]);
 
@@ -112,7 +113,7 @@ export function SampleGalleryPicker({
       <div
         role="tablist"
         aria-label="Pose category filter"
-        className="grid grid-cols-4 gap-1 rounded-xl border p-1"
+        className="grid grid-cols-5 gap-1 rounded-xl border p-1"
         style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
       >
         {FILTER_TABS.map((tab) => {
@@ -124,14 +125,14 @@ export function SampleGalleryPicker({
               role="tab"
               aria-selected={active}
               onClick={() => setCategoryFilter(tab)}
-              className="flex h-8 items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-semibold transition-colors"
+              className="flex h-10 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-lg px-1 leading-none transition-colors"
               style={{
                 backgroundColor: active ? 'var(--hb-ink)' : 'transparent',
                 color: active ? 'var(--hb-surface)' : 'var(--hb-muted)',
               }}
             >
-              <span>{SAMPLE_CATEGORY_LABELS[tab]}</span>
-              <span className="font-mono-tabular text-[11px] opacity-75">{counts[tab]}</span>
+              <span className="text-[11px] font-semibold">{SAMPLE_CATEGORY_LABELS[tab]}</span>
+              <span className="font-mono-tabular text-[10px] opacity-75">{counts[tab]}</span>
             </button>
           );
         })}
