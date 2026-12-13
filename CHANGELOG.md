@@ -4,6 +4,23 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.19.0] - 2026-12-13
+
+### Added
+- **89 HD Pose References (+15 Solo Poses, AI Clarity Restoration & Batch JPEG Optimization)**: Expanded the Pose Match library from 74 to **89** built-in poses (`37 Solo | 33 Duo | 12 Trio | 7 Group`), upscaled 11 low-resolution/blurry poses (including clean watermark removal on `cat-white-pout-stare.jpg`), and batch-optimized heavy assets (`7.84 MB -> 7.40 MB`, max `148.1 KB`).
+- **Pose Gallery Quick Search & `Shuffle` Picker (`SampleGalleryPicker` + `sampleLibrary.ts`)**: Added instant keyword filtering across labels/categories, `Shuffle` random pose selection, and `loading="lazy" decoding="async"` thumbnail decoding.
+- **IndexedDB v2 Split Storage (`studioStorage.ts`)**: Separated lightweight metadata (`kv` store) from heavy image/motion blobs (`media` store) with `QuotaExceededError` surfacing (`storageSetChecked`) and automatic v1 session backward compatibility.
+- **Web Worker GIF89a Encoder (`gifEncoder.worker.ts` + `gifWorkerClient.ts`)**: Offloaded GIF quantization and LZW compression off the main thread with zero-copy buffer transfers and automatic synchronous fallback.
+
+### Changed
+- **`Borderless` Output Copy**: Updated UI labels and `DESIGN.md` / `README.md` from `Seamless` to `Borderless` while preserving `'seamless'` schema persistence compatibility.
+- **Crop Modal Accessibility & Safety (`PhotoCropModal` + `useDialogFocusTrap.ts`)**: Added keyboard focus trapping (`Tab`/`Shift+Tab`), mouse-wheel zoom, inline error alerts, and a clear warning when cropping converts a Live Motion shot into a still photo.
+- **Explicit Export Status & Mobile Tap Targets**: Updated `MotionExportBar` to show `Encoding GIF...` vs `Encoding Video...` per action, and raised mobile header/tab button heights to `40px` (`h-10 sm:h-8`/`sm:h-9`).
+
+### Fixed
+- **Classic Mode `splitMode` Snap-Back & Zoom Race**: Propagated `Use Wide Single` mode switches back to `App.tsx` (`onSplitModeChange`) and isolated `applyZoomMode` per active workspace so Classic Strip zoom and `Free Strip` transitions never get overwritten.
+- **Classic Live Canvas Double-Buffering & 96-Entry LRU Cache**: Added sequence abort guards and offscreen rendering to `StripPreviewPanel` + `canvasRenderer.ts`, upgraded `imageCache.ts` from 24-entry FIFO to 96-entry LRU, cached unique `Boomerang` frames in `motionExporter.ts`, clamped shorter multi-slot clips cleanly, switched webcam capture to `image/jpeg` `0.92`, downscaled Classic custom paper/pose uploads to `1400px`, recovered `dbPromise` on failure, and stabilized `keydown` listener refs.
+
 ## [1.18.0] - 2026-12-11
 
 ### Added
