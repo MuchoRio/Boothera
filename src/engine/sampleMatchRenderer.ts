@@ -275,7 +275,7 @@ export async function exportSampleMatchMotion(
     style,
     baseFilename: `boothera-pose-live-${stamp}`,
     renderStepCanvas: async (targetCanvas: HTMLCanvasElement, stepIdx: number) => {
-      const stepShots = getShotsAtMotionStep(options.userShots, stepIdx, 'loop');
+      const stepShots = getShotsAtMotionStep(options.userShots, stepIdx, 'loop', true);
       await renderSampleMatchCanvas(targetCanvas, { ...options, userShots: stepShots, scale: 1, selectedStickerId: null });
     },
   };

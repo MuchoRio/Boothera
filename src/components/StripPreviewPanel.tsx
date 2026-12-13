@@ -28,7 +28,7 @@ interface StripPreviewPanelProps {
   paperBackground: PaperBackgroundConfig; frameOverlay: FrameOverlayId; cutPoseIds: ReadonlyArray<string>;
   bakePoseOverlay: boolean; effects: EffectOptions; stickers: ReadonlyArray<StripSticker>;
   selectedStickerId: string | null; caption: string; showDateStamp: boolean; soundEnabled: boolean;
-  filledCount: number; canUndo: boolean; isCapturing: boolean; isExporting: boolean; isExportingMotion?: boolean;
+  filledCount: number; canUndo: boolean; isCapturing: boolean; isExporting: boolean; exportingMotionFormat?: 'gif' | 'video' | null;
   motionStyle: MotionPlaybackStyle; onToggleMotionStyle: () => void; onDownloadMotion: (format: 'gif' | 'video') => void;
   statusNotice: string | null; replaySignal?: number; isEditStripOpen: boolean; hasStripDecor: boolean;
   onToggleEditStrip: () => void; onSelectSticker: (id: string | null) => void;
@@ -42,7 +42,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   const {
     shots, layout, splitMode, filter, styleOverrides, frame, paperBackground, frameOverlay, cutPoseIds, bakePoseOverlay,
     effects, stickers, selectedStickerId, caption, showDateStamp, soundEnabled,
-    filledCount, canUndo, isCapturing, isExporting, isExportingMotion = false, motionStyle, onToggleMotionStyle, onDownloadMotion,
+    filledCount, canUndo, isCapturing, isExporting, exportingMotionFormat = null, motionStyle, onToggleMotionStyle, onDownloadMotion,
     statusNotice, replaySignal, isEditStripOpen, hasStripDecor, onToggleEditStrip,
     onSelectSticker, onMoveSticker, onChangeEffects, onUndo, onResetSession, onDownloadStrip,
     onOpenCamera, onUploadFiles, inlineCamera,
@@ -54,6 +54,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const prevFilledRef = useRef<number>(filledCount);
   const prevReplayRef = useRef(0);
+  const renderSeqRef = useRef(0);
   const deliveryTimerRef = useRef<number | null>(null);
   const [fontsReadyTick, setFontsReadyTick] = useState(0);
   const [isDelivering, setIsDelivering] = useState(false);
@@ -72,16 +73,11 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
 
   const triggerDelivery = () => {
     if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
-    setIsDelivering(false);
-    setJustDelivered(false);
+    setIsDelivering(false); setJustDelivered(false);
     if (soundEnabled) playPrintDeliver();
     window.requestAnimationFrame(() => {
       setIsDelivering(true);
-      deliveryTimerRef.current = window.setTimeout(() => {
-        setIsDelivering(false);
-        setJustDelivered(true);
-        deliveryTimerRef.current = null;
-      }, 1450);
+      deliveryTimerRef.current = window.setTimeout(() => { setIsDelivering(false); setJustDelivered(true); deliveryTimerRef.current = null; }, 1450);
     });
   };
 
@@ -133,11 +129,24 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || (inlineCamera.isOpen && inlineCamera.viewMode === 'hybrid')) return;
-    renderPhotoStrip(canvas, motion.activeShots, {
+    const seq = ++renderSeqRef.current;
+    const targetCanvas = document.createElement('canvas');
+    let cancelled = false;
+    renderPhotoStrip(targetCanvas, motion.activeShots, {
       layout, splitMode, filter, slotFilterOverrides: styleOverrides?.slotFilters,
       frame, paperBackground, frameOverlay, cutOverlayOverrides: styleOverrides?.cutOverlays,
       cutPoseIds, bakePoseOverlay, effects, stickers, selectedStickerId, caption, showDateStamp, scale: 1,
+      shouldAbort: () => cancelled || seq !== renderSeqRef.current,
+    }).then(() => {
+      if (cancelled || seq !== renderSeqRef.current) return;
+      if (canvas.width !== targetCanvas.width) canvas.width = targetCanvas.width;
+      if (canvas.height !== targetCanvas.height) canvas.height = targetCanvas.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(targetCanvas, 0, 0);
     }).catch(() => undefined);
+    return () => { cancelled = true; };
   }, [
     bakePoseOverlay, caption, cutPoseIds, effects, filter, fontsReadyTick, frame, frameOverlay,
     inlineCamera.isOpen, inlineCamera.viewMode, layout, motion.activeShots, paperBackground, selectedStickerId,
@@ -253,11 +262,10 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
       {!inlineCamera.isOpen && motion.hasMotion && (
         <MotionExportBar
           isPlaying={motion.isPlaying} onTogglePlay={motion.togglePlay} motionStyle={motionStyle} onToggleStyle={onToggleMotionStyle}
-          isExportingMotion={isExportingMotion} isDisabled={isCapturing || filledCount === 0}
+          exportingFormat={exportingMotionFormat} isDisabled={isCapturing || filledCount === 0}
           onSaveGif={() => onDownloadMotion('gif')} onSaveVideo={() => onDownloadMotion('video')}
         />
       )}
-
       {inlineCamera.isOpen ? (
         <ViewfinderFooter
           timerSeconds={inlineCamera.timerSeconds} onChangeTimer={inlineCamera.onChangeTimer}
@@ -275,22 +283,11 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
           onOpenStickers={onToggleEditStrip} onDownloadStrip={onDownloadStrip}
         />
       )}
-
       <input
         ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" aria-label="Upload photos to strip slots"
-        onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) {
-            onUploadFiles(e.target.files);
-            e.target.value = '';
-          }
-        }}
+        onChange={(e) => { if (e.target.files && e.target.files.length > 0) { onUploadFiles(e.target.files); e.target.value = ''; } }}
       />
-
-      {statusNotice && (
-        <p role="status" className="mt-2 text-center text-xs font-medium" style={{ color: 'var(--hb-muted)' }}>
-          {statusNotice}
-        </p>
-      )}
+      {statusNotice && <p role="status" className="mt-2 text-center text-xs font-medium" style={{ color: 'var(--hb-muted)' }}>{statusNotice}</p>}
     </section>
   );
 }

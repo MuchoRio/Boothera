@@ -1,5 +1,5 @@
 import type { MotionPlaybackStyle } from '../types/booth';
-import { createGifBlob } from './gifEncoder';
+import { encodeGifBlobAsync } from './gifWorkerClient';
 import { MOTION_FPS, buildPlaybackSequence } from './motionCapture';
 
 export interface AnimatedStripExportParams {
@@ -30,11 +30,17 @@ export async function exportAnimatedStripGif(params: AnimatedStripExportParams):
   }
 
   const workCanvas = document.createElement('canvas');
+  const cachedByStep = new Map<number, ImageData>();
   const frames: ImageData[] = [];
   let targetW = 0;
   let targetH = 0;
 
   for (const stepIdx of sequence) {
+    const cached = cachedByStep.get(stepIdx);
+    if (cached) {
+      frames.push(cached);
+      continue;
+    }
     await params.renderStepCanvas(workCanvas, stepIdx);
     const scaled = drawScaledStep(workCanvas, 520);
     if (targetW === 0) {
@@ -43,11 +49,13 @@ export async function exportAnimatedStripGif(params: AnimatedStripExportParams):
     }
     const ctx = scaled.canvas.getContext('2d');
     if (ctx) {
-      frames.push(ctx.getImageData(0, 0, targetW, targetH));
+      const imgData = ctx.getImageData(0, 0, targetW, targetH);
+      cachedByStep.set(stepIdx, imgData);
+      frames.push(imgData);
     }
   }
 
-  const blob = createGifBlob(frames, targetW, targetH, Math.round(1000 / MOTION_FPS));
+  const blob = await encodeGifBlobAsync(frames, targetW, targetH, Math.round(1000 / MOTION_FPS));
   const stem = params.baseFilename.replace(/\.png$/i, '');
   return { blob, filename: `${stem}.gif` };
 }
@@ -80,17 +88,24 @@ export async function exportAnimatedStripVideo(params: AnimatedStripExportParams
   }
 
   const workCanvas = document.createElement('canvas');
+  const cachedByStep = new Map<number, HTMLCanvasElement>();
   const preRendered: HTMLCanvasElement[] = [];
   let width = 0;
   let height = 0;
 
   for (const stepIdx of sequence) {
+    const cached = cachedByStep.get(stepIdx);
+    if (cached) {
+      preRendered.push(cached);
+      continue;
+    }
     await params.renderStepCanvas(workCanvas, stepIdx);
     const scaled = drawScaledStep(workCanvas, 900);
     if (width === 0) {
       width = scaled.width;
       height = scaled.height;
     }
+    cachedByStep.set(stepIdx, scaled.canvas);
     preRendered.push(scaled.canvas);
   }
 

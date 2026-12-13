@@ -34,8 +34,7 @@ function buildGlobalColorTable(): Uint8Array {
 
 const GLOBAL_PALETTE = buildGlobalColorTable();
 
-function quantizeImageData(imageData: ImageData, width: number, height: number): Uint8Array {
-  const { data } = imageData;
+function quantizePixelData(data: Uint8ClampedArray, width: number, height: number): Uint8Array {
   const indices = new Uint8Array(width * height);
   for (let y = 0; y < height; y += 1) {
     const bayerRow = BAYER_4X4[y & 3]!;
@@ -156,13 +155,13 @@ function pushSubBlocks(bytes: number[], payload: Uint8Array): void {
   bytes.push(0);
 }
 
-export function encodeGifFrames(
-  frames: ReadonlyArray<ImageData>,
+export function encodeGifFramesFromBuffers(
+  frameBuffers: ReadonlyArray<Uint8ClampedArray>,
   width: number,
   height: number,
   delayMs = 125,
 ): Uint8Array {
-  if (frames.length === 0 || width <= 0 || height <= 0) {
+  if (frameBuffers.length === 0 || width <= 0 || height <= 0) {
     throw new Error('Cannot encode an empty GIF.');
   }
   const bytes: number[] = [];
@@ -180,7 +179,7 @@ export function encodeGifFrames(
   bytes.push(0x03, 0x01, 0x00, 0x00, 0x00);
 
   const delayCs = Math.max(2, Math.round(delayMs / 10));
-  for (const frame of frames) {
+  for (const data of frameBuffers) {
     // Graphic Control Extension
     bytes.push(0x21, 0xf9, 0x04, 0x04);
     pushU16LE(bytes, delayCs);
@@ -196,12 +195,33 @@ export function encodeGifFrames(
 
     // Image Data
     bytes.push(8); // LZW min code size
-    const indices = quantizeImageData(frame, width, height);
+    const indices = quantizePixelData(data, width, height);
     pushSubBlocks(bytes, lzwCompressIndices(indices));
   }
 
   bytes.push(0x3b);
   return new Uint8Array(bytes);
+}
+
+export function encodeGifFrames(
+  frames: ReadonlyArray<ImageData>,
+  width: number,
+  height: number,
+  delayMs = 125,
+): Uint8Array {
+  return encodeGifFramesFromBuffers(
+    frames.map((frame) => frame.data),
+    width,
+    height,
+    delayMs,
+  );
+}
+
+export function gifBytesToBlob(data: Uint8Array): Blob {
+  const buffer = data.byteOffset === 0 && data.byteLength === data.buffer.byteLength
+    ? (data.buffer as ArrayBuffer)
+    : data.slice().buffer;
+  return new Blob([buffer], { type: 'image/gif' });
 }
 
 export function createGifBlob(
@@ -210,8 +230,5 @@ export function createGifBlob(
   height: number,
   delayMs = 125,
 ): Blob {
-  const data = encodeGifFrames(frames, width, height, delayMs);
-  const copy = new Uint8Array(data.length);
-  copy.set(data);
-  return new Blob([copy.buffer], { type: 'image/gif' });
+  return gifBytesToBlob(encodeGifFrames(frames, width, height, delayMs));
 }

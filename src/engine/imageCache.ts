@@ -1,20 +1,37 @@
+export const IMAGE_CACHE_MAX_ENTRIES = 96;
+
 const imageCache = new Map<string, HTMLImageElement>();
 
+export function getImageCacheSize(): number {
+  return imageCache.size;
+}
+
+export function clearImageCache(): void {
+  imageCache.clear();
+}
+
 /**
- * Loads and caches an image element (FIFO capped at 24 entries) for synchronous
+ * Loads and caches an image element (LRU capped at 96 entries) for synchronous
  * canvas redraws across both Classic Strip and Sample Match renderers.
  */
 export function loadCachedImage(src: string): Promise<HTMLImageElement> {
   const existing = imageCache.get(src);
   if (existing && existing.complete && existing.naturalWidth > 0) {
+    // Refresh entry position so hot motion frames remain in MRU order.
+    imageCache.delete(src);
+    imageCache.set(src, existing);
     return Promise.resolve(existing);
   }
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      if (imageCache.size >= 24) {
+      if (imageCache.has(src)) {
+        imageCache.delete(src);
+      }
+      while (imageCache.size >= IMAGE_CACHE_MAX_ENTRIES) {
         const oldestKey = imageCache.keys().next().value;
-        if (oldestKey) imageCache.delete(oldestKey);
+        if (!oldestKey) break;
+        imageCache.delete(oldestKey);
       }
       imageCache.set(src, img);
       resolve(img);

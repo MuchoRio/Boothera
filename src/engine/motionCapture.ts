@@ -8,6 +8,7 @@ export const MOTION_FRAME_WIDTH = 480;
 export const MOTION_DURATION_OPTIONS: readonly MotionClipDuration[] = [0, 1.5, 2];
 
 const waitMsDefault = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+let compactBurstCanvas: HTMLCanvasElement | null = null;
 
 export function captureCompactVideoFrame(
   video: HTMLVideoElement,
@@ -23,15 +24,19 @@ export function captureCompactVideoFrame(
   const safeAspect = Math.max(0.4, Math.min(2.5, targetAspect));
   const width = MOTION_FRAME_WIDTH;
   const height = Math.max(2, Math.round(width / safeAspect));
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  if (!compactBurstCanvas) {
+    compactBurstCanvas = document.createElement('canvas');
+  }
+  if (compactBurstCanvas.width !== width) compactBurstCanvas.width = width;
+  if (compactBurstCanvas.height !== height) compactBurstCanvas.height = height;
+  const ctx = compactBurstCanvas.getContext('2d');
   if (!ctx) return null;
 
   const effectiveZoom = resolveEffectiveDigitalZoom(zoom, hasHardwareWide);
   const safeBrightness = clampCameraBrightness(brightnessPct);
   ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, width, height);
   if (safeBrightness !== 100) {
     ctx.filter = `brightness(${(safeBrightness / 100).toFixed(2)})`;
   }
@@ -44,7 +49,7 @@ export function captureCompactVideoFrame(
   ctx.filter = 'none';
   ctx.restore();
 
-  return canvas.toDataURL('image/jpeg', 0.76);
+  return compactBurstCanvas.toDataURL('image/jpeg', 0.76);
 }
 
 export function downscaleShotForMotionTail(sourceUrl: string, targetAspect: number): Promise<string | null> {
@@ -187,9 +192,15 @@ export function getShotsAtMotionStep(
   shots: ReadonlyArray<CapturedShot | null>,
   stepIndex: number,
   style: MotionPlaybackStyle,
+  clampShorterSlots = false,
 ): Array<CapturedShot | null> {
   return shots.map((shot) => {
     if (!shot?.motionFrames || shot.motionFrames.length < 2) return shot;
+    if (clampShorterSlots && style === 'loop') {
+      const clampedIdx = Math.max(0, Math.min(stepIndex, shot.motionFrames.length - 1));
+      const frameUrl = shot.motionFrames[clampedIdx];
+      return frameUrl ? { ...shot, dataUrl: frameUrl } : shot;
+    }
     const seq = buildPlaybackSequence(shot.motionFrames.length, style);
     const frameIdx = seq[((stepIndex % seq.length) + seq.length) % seq.length] ?? 0;
     const frameUrl = shot.motionFrames[frameIdx];

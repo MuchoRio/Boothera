@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { encodeGifFrames } from '../engine/gifEncoder';
+import { encodeGifFrames, encodeGifFramesFromBuffers } from '../engine/gifEncoder';
 import {
   buildPlaybackSequence,
   getMaxMotionFrameCount,
@@ -86,5 +86,28 @@ describe('motionCapture & gifEncoder', () => {
     expect(String.fromCharCode(...bytes.slice(0, 6))).toBe('GIF89a');
     expect(bytes[bytes.length - 1]).toBe(0x3b);
     expect(bytes.length).toBeGreaterThan(1000);
+
+    const directBytes = encodeGifFramesFromBuffers([makeGradient(0).data, makeGradient(45).data], 64, 64, 125);
+    expect(directBytes).toEqual(bytes);
+  });
+
+  it('clamps shorter slots smoothly during boomerang export steps without mid-cycle wraps', () => {
+    const longer: CapturedShot = {
+      id: 'long',
+      dataUrl: 'data:image/jpeg;base64,L',
+      motionFrames: ['F0', 'F1', 'F2', 'F3'],
+      source: 'camera',
+      capturedAt: 1,
+    };
+    const shorter: CapturedShot = {
+      id: 'short',
+      dataUrl: 'data:image/jpeg;base64,S',
+      motionFrames: ['S0', 'S1', 'S2'],
+      source: 'camera',
+      capturedAt: 2,
+    };
+    const seq = buildPlaybackSequence(4, 'boomerang');
+    const shortTrace = seq.map((step) => getShotsAtMotionStep([longer, shorter], step, 'loop', true)[1]?.dataUrl);
+    expect(shortTrace).toEqual(['S0', 'S1', 'S2', 'S2', 'S2', 'S1']);
   });
 });

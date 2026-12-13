@@ -68,23 +68,24 @@ export async function renderPhotoStrip(
   );
   const geometry = computeStripGeometry(effectiveLayout, scale, options.splitMode);
 
+  const [loadedImages, loadedPaperBg] = await Promise.all([
+    Promise.all(
+      geometry.slots.map((slot) => {
+        const shot = shots[slot.index] ?? null;
+        return shot ? loadCachedImage(shot.dataUrl).catch(() => null) : Promise.resolve(null);
+      }),
+    ),
+    options.paperBackground?.mode === 'image' && options.paperBackground.imageDataUrl
+      ? loadCachedImage(options.paperBackground.imageDataUrl).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+  if (options.shouldAbort?.()) return;
+
   if (canvas.width !== geometry.width) canvas.width = geometry.width;
   if (canvas.height !== geometry.height) canvas.height = geometry.height;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-
-  const loadedImages = await Promise.all(
-    geometry.slots.map((slot) => {
-      const shot = shots[slot.index] ?? null;
-      return shot ? loadCachedImage(shot.dataUrl).catch(() => null) : Promise.resolve(null);
-    }),
-  );
-
-  const loadedPaperBg =
-    options.paperBackground?.mode === 'image' && options.paperBackground.imageDataUrl
-      ? await loadCachedImage(options.paperBackground.imageDataUrl).catch(() => null)
-      : null;
 
   ctx.clearRect(0, 0, geometry.width, geometry.height);
   drawPaperBackground(ctx, geometry.width, geometry.height, options.frame, options.paperBackground, loadedPaperBg, scale);
@@ -265,7 +266,7 @@ export async function exportStripMotion(
     style,
     baseFilename,
     renderStepCanvas: async (targetCanvas: HTMLCanvasElement, stepIdx: number) => {
-      const stepShots = getShotsAtMotionStep(shots, stepIdx, 'loop');
+      const stepShots = getShotsAtMotionStep(shots, stepIdx, 'loop', true);
       await renderPhotoStrip(targetCanvas, stepShots, { ...options, scale: 1, selectedStickerId: null });
     },
   };
