@@ -64,45 +64,50 @@ export function SampleGalleryPicker({
 
   return (
     <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
-          <FolderOpen className="h-3.5 w-3.5" />
-          <span>Pose Gallery ({visibleSamples.length})</span>
-        </span>
-        <div className="flex items-center gap-1">
-          {visibleSamples.length > 1 && (
-            <button
-              type="button"
-              onClick={handleShuffle}
-              aria-label="Pick a random pose"
-              title="Pick a random pose"
-              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold"
-              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-            >
-              <Shuffle className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Shuffle</span>
-            </button>
-          )}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
+            <FolderOpen className="h-3.5 w-3.5 shrink-0" />
+            <span>Pose Gallery</span>
+          </span>
+          <span className="font-mono-tabular shrink-0 whitespace-nowrap text-[11px] font-semibold" style={{ color: 'var(--hb-muted)' }}>
+            {visibleSamples.length} shown
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={visibleSamples.length <= 1}
+            onClick={handleShuffle}
+            aria-label="Pick a random pose"
+            title="Pick a random pose"
+            className="inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold disabled:opacity-45"
+            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+          >
+            <Shuffle className="h-3.5 w-3.5 shrink-0" />
+            <span>Shuffle</span>
+          </button>
           {onEditActivePose && (
             <button
               type="button"
               onClick={onEditActivePose}
               aria-label="Crop, flip, or reshape active pose"
               title="Edit active pose shape & orientation"
-              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold"
+              className="inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold"
               style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
             >
-              <Crop className="h-3.5 w-3.5" />
+              <Crop className="h-3.5 w-3.5 shrink-0" />
               <span>Edit</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => sampleInputRef.current?.click()}
-            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
+            className="inline-flex h-9 flex-[1.35] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
             style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
           >
-            <Upload className="h-3.5 w-3.5" />
+            <Upload className="h-3.5 w-3.5 shrink-0" />
             <span>Upload Pose</span>
           </button>
         </div>
