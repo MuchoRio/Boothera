@@ -31,59 +31,34 @@ describe('sampleMatch', () => {
     expect(extractSampleCategoryFromPath('../assets/samples/root-fallback.jpg')).toBe('duo');
 
     expect(formatSampleLabelFromPath('../assets/samples/duo/cat-gasp-think.jpg')).toBe('Cat Gasp Think');
-    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(89);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(37);
+    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(103);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(51);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(33);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'trio').length).toBeGreaterThanOrEqual(12);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(7);
 
     const names = new Set(BUILTIN_SAMPLE_ASSETS.map((s) => s.filename));
-    expect(names.has('monkey-spiky-hair.jpg')).toBe(true);
-    expect(names.has('cat-gasp-think.jpg')).toBe(true);
-    expect(names.has('marmot-nudge-stare.jpg')).toBe(true);
-    expect(names.has('monkey-squad-huddle.jpg')).toBe(true);
-    expect(names.has('kitten-derp-peace.jpg')).toBe(true);
-    expect(names.has('dog-clingy-hug.jpg')).toBe(true);
-    expect(names.has('cat-earphone-share.jpg')).toBe(true);
-    expect(names.has('hamster-peace-trio.jpg')).toBe(true);
-    expect(names.has('kitten-white-peace-blep.jpg')).toBe(true);
-    expect(names.has('monkey-earphone-shaka.jpg')).toBe(true);
-    expect(names.has('husky-cat-grumpy-glare.jpg')).toBe(true);
-    expect(names.has('samoyed-cat-blep-hug.jpg')).toBe(true);
-    expect(names.has('shiba-selfie-trio.jpg')).toBe(true);
-    expect(names.has('cat-sunglasses-trio.jpg')).toBe(true);
-    expect(names.has('cat-scarf-trio.jpg')).toBe(true);
-    expect(names.has('bears-heart-trio.jpg')).toBe(true);
-    expect(names.has('monkey-pink-bow-blep.jpg')).toBe(true);
-    expect(names.has('chihuahua-croc-hat.jpg')).toBe(true);
-    expect(names.has('cat-lion-bunny-duo.jpg')).toBe(true);
-    expect(names.has('kitten-kiss-marks-duo.jpg')).toBe(true);
-    expect(names.has('kitten-paw-heart.jpg')).toBe(true);
-    expect(names.has('kitten-red-rose.jpg')).toBe(true);
-    expect(names.has('cat-pink-helmet-shades.jpg')).toBe(true);
-    expect(names.has('cat-cheek-kiss-duo.jpg')).toBe(true);
-    expect(names.has('kitten-glasses-duo.jpg')).toBe(true);
-    expect(names.has('cat-squad-sunglasses-group.jpg')).toBe(true);
-    expect(names.has('shiba-squad-stack-group.jpg')).toBe(true);
-    expect(names.has('kitten-blep-wink-group.jpg')).toBe(true);
-    expect(names.has('puppy-huddle-smile-group.jpg')).toBe(true);
-    expect(names.has('monkey-goofy-selfie-group.jpg')).toBe(true);
-    expect(names.has('hamster-squad-row-group.jpg')).toBe(true);
-    expect(names.has('cat-pixel-shades-cap.jpg')).toBe(true);
-    expect(names.has('cat-cool-hoodie-thumbsup.jpg')).toBe(true);
-    expect(names.has('kitten-black-hoodie-blep.jpg')).toBe(true);
-    expect(names.has('duckling-red-cap-tilt.jpg')).toBe(true);
-    expect(names.has('hamster-shock-gasp.jpg')).toBe(true);
-    expect(names.has('kitten-smug-smirk.jpg')).toBe(true);
-    expect(names.has('kitten-pink-lips-pout.jpg')).toBe(true);
-    expect(names.has('cat-white-startled-gasp.jpg')).toBe(true);
-    expect(names.has('cat-white-pout-stare.jpg')).toBe(true);
-    expect(names.has('cat-sly-smirk.jpg')).toBe(true);
-    expect(names.has('cat-flower-head-smile.jpg')).toBe(true);
-    expect(names.has('cat-orange-deadpan-stare.jpg')).toBe(true);
-    expect(names.has('cat-white-angry-glare.jpg')).toBe(true);
-    expect(names.has('cat-orange-sweater-smile.jpg')).toBe(true);
-    expect(names.has('cat-white-anger-vein.jpg')).toBe(true);
+    const requiredNames = [
+      'monkey-spiky-hair.jpg', 'cat-gasp-think.jpg', 'marmot-nudge-stare.jpg', 'monkey-squad-huddle.jpg',
+      'kitten-derp-peace.jpg', 'dog-clingy-hug.jpg', 'cat-earphone-share.jpg', 'hamster-peace-trio.jpg',
+      'kitten-white-peace-blep.jpg', 'monkey-earphone-shaka.jpg', 'husky-cat-grumpy-glare.jpg', 'samoyed-cat-blep-hug.jpg',
+      'shiba-selfie-trio.jpg', 'cat-sunglasses-trio.jpg', 'cat-scarf-trio.jpg', 'bears-heart-trio.jpg',
+      'monkey-pink-bow-blep.jpg', 'chihuahua-croc-hat.jpg', 'cat-lion-bunny-duo.jpg', 'kitten-kiss-marks-duo.jpg',
+      'kitten-paw-heart.jpg', 'kitten-red-rose.jpg', 'cat-pink-helmet-shades.jpg', 'cat-cheek-kiss-duo.jpg',
+      'kitten-glasses-duo.jpg', 'cat-squad-sunglasses-group.jpg', 'shiba-squad-stack-group.jpg', 'kitten-blep-wink-group.jpg',
+      'puppy-huddle-smile-group.jpg', 'monkey-goofy-selfie-group.jpg', 'hamster-squad-row-group.jpg',
+      'cat-pixel-shades-cap.jpg', 'cat-cool-hoodie-thumbsup.jpg', 'kitten-black-hoodie-blep.jpg', 'duckling-red-cap-tilt.jpg',
+      'hamster-shock-gasp.jpg', 'kitten-smug-smirk.jpg', 'kitten-pink-lips-pout.jpg', 'cat-white-startled-gasp.jpg',
+      'cat-white-pout-stare.jpg', 'cat-sly-smirk.jpg', 'cat-flower-head-smile.jpg', 'cat-orange-deadpan-stare.jpg',
+      'cat-white-angry-glare.jpg', 'cat-orange-sweater-smile.jpg', 'cat-white-anger-vein.jpg',
+      'cat-round-glasses-point.jpg', 'cat-white-tilt-blep.jpg', 'cat-cream-big-yawn.jpg', 'cat-flash-squint-blep.jpg',
+      'kitten-scheming-smirk.jpg', 'cat-white-chaotic-scream.jpg', 'mouse-black-hoodie-smile.jpg', 'cat-orange-grey-hoodie.jpg',
+      'monkey-toothbrush-bedhead.jpg', 'monkey-gym-mirror-selfie.jpg', 'monkey-grey-hoodie-chill.jpg',
+      'monkey-suit-tie-peace.jpg', 'monkey-sleepy-selfie.jpg', 'monkey-sideeye-pink-shirt.jpg',
+    ];
+    for (const filename of requiredNames) {
+      expect(names.has(filename)).toBe(true);
+    }
   });
 
   it('filters poses by category + search query and picks distinct random poses', () => {
