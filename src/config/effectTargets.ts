@@ -1,4 +1,6 @@
-import type { EffectTargetSide, FrameId, LayoutId, PaperBackgroundConfig } from '../types/booth';
+import type { EffectTargetSide, FrameId, LayoutId, PaperBackgroundConfig, StripFrameStyle } from '../types/booth';
+
+export const BORDERLESS_FRAME_STYLE: StripFrameStyle = 'seamless';
 
 export const EFFECT_TARGET_SIDES: ReadonlyArray<{ id: EffectTargetSide; label: string }> = [
   { id: 'both', label: 'Both' },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isStripSeamless } from '../config/effectTargets';
+import { BORDERLESS_FRAME_STYLE, isStripSeamless } from '../config/effectTargets';
 import { LAYOUT_PRESETS } from '../config/presets';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
 import type { LayoutId, SplitMode, StripFrameStyle } from '../types/booth';
@@ -20,8 +20,8 @@ export function LayoutFrameControls({
 }: LayoutFrameControlsProps) {
   const [subTab, setSubTab] = useState<'grid' | 'frame'>('grid');
   const hasCustomPaper = frameConfig.paperBackground.mode !== 'preset';
-  const isSeamless = isStripSeamless(layoutId, frameConfig.paperBackground, frameConfig.frameId);
-  const currentStyle: StripFrameStyle = isSeamless ? 'seamless' : 'framed';
+  const isBorderless = isStripSeamless(layoutId, frameConfig.paperBackground, frameConfig.frameId);
+  const currentStyle: StripFrameStyle = isBorderless ? BORDERLESS_FRAME_STYLE : 'framed';
 
   const setFrameStyle = (style: StripFrameStyle) => {
     frameConfig.setPaperBackground((prev) => ({
@@ -45,7 +45,7 @@ export function LayoutFrameControls({
         >
           {([
             { id: 'framed' as const, label: 'Framed Strip' },
-            { id: 'seamless' as const, label: 'Seamless' },
+            { id: BORDERLESS_FRAME_STYLE, label: 'Borderless' },
           ]).map((opt) => {
             const active = currentStyle === opt.id;
             return (

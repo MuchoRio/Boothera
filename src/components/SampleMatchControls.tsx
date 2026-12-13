@@ -1,4 +1,5 @@
 import { Layers } from 'lucide-react';
+import { BORDERLESS_FRAME_STYLE } from '../config/effectTargets';
 import type {
   FilterId, FrameId, FramePreset, PaperBackgroundConfig, StripSticker, TimerSeconds,
 } from '../types/booth';
@@ -119,7 +120,7 @@ export function SampleMatchControls({
               role="tab"
               aria-selected={active}
               onClick={() => onChangeTab(tab.id)}
-              className="h-8 shrink-0 whitespace-nowrap rounded-lg px-1 text-xs font-semibold transition-colors"
+              className="h-10 shrink-0 whitespace-nowrap rounded-lg px-1 text-xs font-semibold transition-colors sm:h-9"
               style={{
                 backgroundColor: active ? 'var(--hb-ink)' : 'transparent',
                 color: active ? 'var(--hb-surface)' : 'var(--hb-muted)',
@@ -215,7 +216,7 @@ export function SampleMatchControls({
             </p>
             <div className="grid grid-cols-2 gap-2">
         {(
-          [{ id: 'seamless' as const, label: 'Seamless' }, { id: 'framed' as const, label: 'Framed Strip' }]
+          [{ id: BORDERLESS_FRAME_STYLE, label: 'Borderless' }, { id: 'framed' as const, label: 'Framed Strip' }]
         ).map((opt) => {
           const active = config.frameStyle === opt.id;
           return (

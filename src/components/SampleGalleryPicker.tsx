@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from 'react';
-import { Crop, FolderOpen, Upload } from 'lucide-react';
+import { Crop, FolderOpen, Search, Shuffle, Upload, X } from 'lucide-react';
 import {
   SAMPLE_CATEGORY_LABELS,
-  filterSamplesByCategory,
+  filterAndSearchSamples,
+  pickRandomSampleId,
 } from '../config/sampleLibrary';
 import type {
   SampleAssetItem,
@@ -37,6 +38,7 @@ export function SampleGalleryPicker({
   onEditActivePose,
 }: SampleGalleryPickerProps) {
   const [categoryFilter, setCategoryFilter] = useState<SampleCategoryFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const sampleInputRef = useRef<HTMLInputElement | null>(null);
 
   const counts = useMemo<Record<SampleCategoryFilter, number>>(() => ({
@@ -48,12 +50,17 @@ export function SampleGalleryPicker({
   }), [samples]);
 
   const visibleSamples = useMemo(
-    () => filterSamplesByCategory(samples, categoryFilter),
-    [categoryFilter, samples],
+    () => filterAndSearchSamples(samples, categoryFilter, searchQuery),
+    [categoryFilter, samples, searchQuery],
   );
 
   const uploadTargetCategory: SampleCategory =
     categoryFilter === 'all' ? 'solo' : categoryFilter;
+
+  const handleShuffle = () => {
+    const picked = pickRandomSampleId(visibleSamples, selectedSampleId);
+    if (picked) onSelectSample(picked);
+  };
 
   return (
     <div className="space-y-2.5">
@@ -63,6 +70,19 @@ export function SampleGalleryPicker({
           <span>Pose Gallery ({visibleSamples.length})</span>
         </span>
         <div className="flex items-center gap-1">
+          {visibleSamples.length > 1 && (
+            <button
+              type="button"
+              onClick={handleShuffle}
+              aria-label="Pick a random pose"
+              title="Pick a random pose"
+              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold"
+              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Shuffle</span>
+            </button>
+          )}
           {onEditActivePose && (
             <button
               type="button"
@@ -157,6 +177,30 @@ export function SampleGalleryPicker({
         })}
       </div>
 
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2" style={{ color: 'var(--hb-muted)' }} />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search poses (e.g. blep, hoodie, trio)..."
+          aria-label="Search poses"
+          className="h-9 w-full rounded-xl border pr-8 pl-8 text-xs font-medium"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label="Clear pose search"
+            className="absolute top-1/2 right-1.5 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md"
+            style={{ color: 'var(--hb-muted)' }}
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+
       {visibleSamples.length > 0 ? (
         <div className="grid max-h-[400px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3 lg:grid-cols-2">
           {visibleSamples.map((sample) => {
@@ -175,7 +219,7 @@ export function SampleGalleryPicker({
                 }}
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#161514]">
-                  <img src={sample.url} alt={sample.label} className="h-full w-full object-contain" />
+                  <img src={sample.url} alt={sample.label} loading="lazy" decoding="async" className="h-full w-full object-contain" />
                   <span className="font-mono-tabular absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
                     {sample.isCustom ? 'Custom' : sample.category}
                   </span>
@@ -193,7 +237,9 @@ export function SampleGalleryPicker({
           style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
         >
           <p className="text-xs" style={{ color: 'var(--hb-muted)' }}>
-            No {SAMPLE_CATEGORY_LABELS[categoryFilter]} poses yet. Click Upload Pose to add your own reference photo.
+            {searchQuery.trim()
+              ? `No poses match "${searchQuery.trim()}". Clear search or switch category.`
+              : `No ${SAMPLE_CATEGORY_LABELS[categoryFilter]} poses yet. Click Upload Pose to add your own reference photo.`}
           </p>
         </div>
       )}

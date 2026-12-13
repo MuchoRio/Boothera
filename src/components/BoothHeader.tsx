@@ -67,7 +67,7 @@ export function BoothHeader({
                 type="button"
                 aria-pressed={isSampleMatch}
                 onClick={onSelectSampleMatch}
-                className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3"
+                className="h-10 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:h-8 sm:flex-none sm:px-3"
                 style={{
                   backgroundColor: isSampleMatch ? 'var(--hb-accent)' : 'transparent',
                   color: isSampleMatch ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
@@ -80,7 +80,7 @@ export function BoothHeader({
               type="button"
               aria-pressed={!isSampleMatch && splitMode === 'full'}
               onClick={() => onChangeSplitMode('full')}
-              className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3"
+              className="h-10 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:h-8 sm:flex-none sm:px-3"
               style={{
                 backgroundColor: !isSampleMatch && splitMode === 'full' ? 'var(--hb-accent)' : 'transparent',
                 color: !isSampleMatch && splitMode === 'full' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
@@ -92,7 +92,7 @@ export function BoothHeader({
               type="button"
               aria-pressed={!isSampleMatch && splitMode === 'half'}
               onClick={() => onChangeSplitMode('half')}
-              className="h-8 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:flex-none sm:px-3"
+              className="h-10 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:h-8 sm:flex-none sm:px-3"
               style={{
                 backgroundColor: !isSampleMatch && splitMode === 'half' ? 'var(--hb-accent)' : 'transparent',
                 color: !isSampleMatch && splitMode === 'half' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',

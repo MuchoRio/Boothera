@@ -27,7 +27,7 @@ interface SampleMatchStageProps {
   caption: string; showDateStamp: boolean; soundEnabled: boolean; videoRef: React.RefObject<HTMLVideoElement | null>;
   stickers: ReadonlyArray<StripSticker>; selectedStickerId: string | null;
   cameraStatus: CameraStatus; cameraError: string | null; devices: CameraDeviceOption[]; selectedDeviceId: string;
-  isCameraOpen: boolean; isCapturing: boolean; isRecordingMotion?: boolean; isExporting: boolean; isExportingMotion?: boolean;
+  isCameraOpen: boolean; isCapturing: boolean; isRecordingMotion?: boolean; isExporting: boolean; exportingMotionFormat?: 'gif' | 'video' | null;
   activeCountdown: number | null; flashActive: boolean; statusNotice: string | null;
   mirror: boolean; cameraZoom: number; cameraBrightness: number; hasHardwareWide: boolean; showCompositionGrid: boolean;
   timerSeconds: TimerSeconds; motionDuration: MotionClipDuration; motionStyle: MotionPlaybackStyle;
@@ -46,7 +46,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const {
     config, pairSamples, pairAspects, userShots, userSlotCount, filledCount, focusUserSlot, selectedUserSlot,
     filter, effects, frame, paperBackground, caption, showDateStamp, soundEnabled, videoRef, stickers, selectedStickerId,
-    cameraStatus, cameraError, devices, selectedDeviceId, isCameraOpen, isCapturing, isRecordingMotion = false, isExporting, isExportingMotion = false,
+    cameraStatus, cameraError, devices, selectedDeviceId, isCameraOpen, isCapturing, isRecordingMotion = false, isExporting, exportingMotionFormat = null,
     activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness, hasHardwareWide,
     showCompositionGrid, timerSeconds, motionDuration, motionStyle, onStartCamera, onSwitchCamera, onReattachStream, onOpenCamera,
     onCloseCamera, onStartCapture, onCancelCapture, onSelectUserSlot, onToggleMirror,
@@ -181,7 +181,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     ? (userSlotCount > 1
       ? `PAIR 0${focusUserSlot + 1}/${userSlotCount} · ${config.captureMode === 'single' ? '1-BY-1' : 'AUTO'} · ${timerSeconds}S`
       : `PAIR 01 · ${liveLayout === 'side' ? 'SIDE VIEW' : 'STACK VIEW'}`)
-    : `${orderTag} · ${isSide ? 'SIDE' : 'STACK'} · ${framed ? 'FRAMED' : 'SEAMLESS'}`;
+    : `${orderTag} · ${isSide ? 'SIDE' : 'STACK'} · ${framed ? 'FRAMED' : 'BORDERLESS'}`;
 
   return (
     <section
@@ -241,7 +241,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
         <MotionExportBar
           isPlaying={motion.isPlaying} onTogglePlay={motion.togglePlay}
           motionStyle={motionStyle} onToggleStyle={onToggleMotionStyle}
-          isExportingMotion={isExportingMotion} isDisabled={isCapturing || filledCount === 0}
+          exportingFormat={exportingMotionFormat} isDisabled={isCapturing || filledCount === 0}
           onSaveGif={() => onDownloadMotion('gif')} onSaveVideo={() => onDownloadMotion('video')}
         />
       )}

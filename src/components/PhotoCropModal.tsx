@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FlipHorizontal2, FlipVertical2, RotateCcw, RotateCw, X } from 'lucide-react';
+import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import {
   CROP_ASPECT_PRESETS,
   DEFAULT_CROP_STATE,
@@ -14,6 +15,7 @@ interface PhotoCropModalProps {
   title: string;
   imageUrl: string;
   lockedAspect?: number;
+  hasMotionClip?: boolean;
   confirmLabel?: string;
   onCancel: () => void;
   onConfirm: (result: { dataUrl: string; aspect: number }) => void;
@@ -24,6 +26,7 @@ export function PhotoCropModal({
   title,
   imageUrl,
   lockedAspect,
+  hasMotionClip = false,
   confirmLabel = 'Apply Crop',
   onCancel,
   onConfirm,
@@ -31,6 +34,9 @@ export function PhotoCropModal({
   const [state, setState] = useState<CropTransformState>(DEFAULT_CROP_STATE);
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number }>({ w: 4, h: 3 });
   const [isApplying, setIsApplying] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
   const dragRef = useRef<{ startX: number; startY: number; baseOffX: number; baseOffY: number } | null>(null);
@@ -38,21 +44,26 @@ export function PhotoCropModal({
   useEffect(() => {
     if (!open) return;
     setState(DEFAULT_CROP_STATE);
+    setApplyError(null);
     const img = new Image();
-    img.onload = () => {
-      imgRef.current = img;
-      setNaturalSize({ w: img.naturalWidth || 4, h: img.naturalHeight || 3 });
-    };
+    img.onload = () => { imgRef.current = img; setNaturalSize({ w: img.naturalWidth || 4, h: img.naturalHeight || 3 }); };
     img.src = imageUrl;
     return () => { imgRef.current = null; };
   }, [imageUrl, open]);
 
+  useDialogFocusTrap(dialogRef, open, onCancel);
+
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel, open]);
+    const wrap = canvasWrapRef.current;
+    if (!open || !wrap) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      setState((prev) => ({ ...prev, zoom: Math.min(3, Math.max(1, Number((prev.zoom + delta).toFixed(2)))) }));
+    };
+    wrap.addEventListener('wheel', onWheel, { passive: false });
+    return () => wrap.removeEventListener('wheel', onWheel);
+  }, [open]);
 
   const targetAspect = resolveTargetCropAspect(
     naturalSize.w,
@@ -98,9 +109,12 @@ export function PhotoCropModal({
   const handleConfirm = async () => {
     if (isApplying) return;
     setIsApplying(true);
+    setApplyError(null);
     try {
       const result = await renderEditedImageDataUrl(imageUrl, state, { lockedAspect, maxWidth: 1200 });
       onConfirm(result);
+    } catch (err) {
+      setApplyError(err instanceof Error ? err.message : 'Could not apply image crop.');
     } finally {
       setIsApplying(false);
     }
@@ -115,6 +129,7 @@ export function PhotoCropModal({
       onClick={(e) => { if (e.target === e.currentTarget) onCancel(); }}
     >
       <div
+        ref={dialogRef}
         className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border shadow-2xl"
         style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
       >
@@ -135,7 +150,7 @@ export function PhotoCropModal({
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
-          <div className="flex items-center justify-center rounded-xl border bg-[#161514] p-2.5" style={{ borderColor: 'var(--hb-border)' }}>
+          <div ref={canvasWrapRef} className="flex items-center justify-center rounded-xl border bg-[#161514] p-2.5" style={{ borderColor: 'var(--hb-border)' }}>
             <div className="relative inline-block max-w-full" style={{ width: targetAspect < 1 ? 'min(100%, 250px)' : 'min(100%, 380px)' }}>
               <canvas
                 ref={canvasRef}
@@ -241,6 +256,17 @@ export function PhotoCropModal({
               onChange={(e) => setState((prev) => ({ ...prev, zoom: Number(e.target.value) }))}
             />
           </label>
+
+          {hasMotionClip && (
+            <p className="rounded-lg border px-2.5 py-1.5 text-[11px] font-medium" style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-muted)' }}>
+              Cropping converts this Live Motion shot into a still photo.
+            </p>
+          )}
+          {applyError && (
+            <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-red-500">
+              {applyError}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t px-4 py-3" style={{ borderColor: 'var(--hb-border)' }}>

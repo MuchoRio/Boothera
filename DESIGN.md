@@ -25,9 +25,9 @@ All 4 palettes expose `--hb-bg`, `--hb-surface`, `--hb-surface-alt`, `--hb-borde
 - **No Awkward Wrapping**: Buttons, pills, and dock controls use `white-space: nowrap` and `flex-shrink: 0`.
 
 ## 4. Layout & Floating Studio Dock
-- **Cover Stage**: Asymmetric 2-column grid (`1.05fr / 0.95fr`) pairing the `HALF / BOOTH` typographic block on the left with the `35MM PRINT TRAY` preview on the right.
-- **Workspace**: Compact top bar (`BOOTHERA | 35MM`, `Pose Match` active pill or reversible Classic mode tabs, `AccentSwitcher`, `Sound`, `Darkroom`), 2-column `Pose Match Dispenser` (`Fit All` | `Zoom`) + 3-tab `Pose Match Setup` inspector (`Layout` with Visual Pair Examples, `Poses`, `Style` with circular paper dots & filters).
-- **Mobile (`< 640px`)**: Single-column vertical stack with zero horizontal overflow (`scrollWidth <= innerWidth`) and `>= 40px–44px` tap targets.
+- **Cover Stage**: Asymmetric 2-column grid (`1.05fr / 0.95fr`) pairing the `BOOTH / ERA` typographic block on the left with the `35MM PRINT TRAY` preview on the right (mode switcher for `Pose Match | Free Strip | Split L | R`).
+- **Workspace**: Compact top bar (`BOOTHERA | 35MM`, `Pose Match | Free Strip | Split L | R` mode pills, `AccentSwitcher`, `Sound`, `Darkroom`), 2-column `Pose Match Dispenser` (`Fit All` | `Zoom`, Live Motion `GIF/Video` export bar) + 4-tab `Pose Match Setup` inspector (`Layout` with Visual Pair Examples, `Poses` with search + shuffle across 89 built-in poses, `Style` with `Borderless | Framed Strip`, paper dots & filters, and `Stickers`).
+- **Mobile (`< 640px`)**: Single-column vertical stack with zero horizontal overflow (`scrollWidth <= innerWidth`) and `>= 40px–44px` tap targets on primary header and tab controls.
 
 ## 5. Motion & Accessibility
 - **35MM Print Tray Delivery (`hb-strip-deliver`)**: `1350ms` stepped ejection triggered upon strip completion or `Replay` (`Printer`), preserving the `<canvas>` node without remounting.

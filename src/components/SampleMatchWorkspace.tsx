@@ -120,7 +120,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           isCapturing={sampleMatch.isCapturing}
           isRecordingMotion={sampleMatch.isRecordingMotion}
           isExporting={sampleMatch.isExporting}
-          isExportingMotion={sampleMatch.isExportingMotion}
+          exportingMotionFormat={sampleMatch.exportingMotionFormat}
           activeCountdown={sampleMatch.activeCountdown}
           flashActive={sampleMatch.flashActive}
           statusNotice={sampleMatch.statusNotice}
@@ -233,6 +233,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           title={cropModal.kind === 'pose' ? `Edit Pose Shape · ${cropModal.label}` : `Crop Pair 0${cropModal.slotIdx + 1}`}
           imageUrl={cropModal.url}
           lockedAspect={cropModal.kind === 'shot' ? cropModal.aspect : undefined}
+          hasMotionClip={cropModal.kind === 'shot' && Boolean(sampleMatch.userShots[cropModal.slotIdx]?.motionFrames && sampleMatch.userShots[cropModal.slotIdx]!.motionFrames!.length > 1)}
           confirmLabel={cropModal.kind === 'pose' ? 'Use Pose' : 'Apply Crop'}
           onCancel={() => setCropModal(null)}
           onConfirm={(res) => {

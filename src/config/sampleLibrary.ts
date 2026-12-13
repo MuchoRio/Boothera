@@ -123,6 +123,32 @@ export function filterSamplesByCategory(
   return samples.filter((item) => item.category === filter);
 }
 
+export function filterAndSearchSamples(
+  samples: readonly SampleAssetItem[],
+  filter: SampleCategoryFilter,
+  query: string,
+): SampleAssetItem[] {
+  const byCategory = filterSamplesByCategory(samples, filter);
+  const needle = query.trim().toLowerCase();
+  if (!needle) return byCategory;
+  return byCategory.filter(
+    (item) => item.label.toLowerCase().includes(needle) || item.category.toLowerCase().includes(needle),
+  );
+}
+
+export function pickRandomSampleId(
+  samples: readonly SampleAssetItem[],
+  currentId?: string,
+  rand: () => number = Math.random,
+): string | null {
+  if (samples.length === 0) return null;
+  if (samples.length === 1) return samples[0]!.id;
+  const pool = currentId ? samples.filter((item) => item.id !== currentId) : samples;
+  const candidates = pool.length > 0 ? pool : samples;
+  const idx = Math.floor(rand() * candidates.length) % candidates.length;
+  return candidates[idx]?.id ?? candidates[0]!.id;
+}
+
 export const DEFAULT_SAMPLE_MATCH_CONFIG: SampleMatchConfig = {
   sampleId: BUILTIN_SAMPLE_ASSETS[0]?.id ?? '',
   pairSampleIds: buildDefaultPairSampleIds(BUILTIN_SAMPLE_ASSETS, 3),

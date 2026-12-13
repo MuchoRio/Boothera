@@ -11,9 +11,11 @@ import {
   clampSamplePanelAspect,
   computeLiveStackMaxWidthPx,
   extractSampleCategoryFromPath,
+  filterAndSearchSamples,
   filterSamplesByCategory,
   formatSampleLabelFromPath,
   getUserSlotCountForSampleMatch,
+  pickRandomSampleId,
   resolveLiveSampleLayout,
   resolveSampleForPair,
   selectSampleCaptureTargets,
@@ -29,8 +31,8 @@ describe('sampleMatch', () => {
     expect(extractSampleCategoryFromPath('../assets/samples/root-fallback.jpg')).toBe('duo');
 
     expect(formatSampleLabelFromPath('../assets/samples/duo/cat-gasp-think.jpg')).toBe('Cat Gasp Think');
-    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(74);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(22);
+    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(89);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(37);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(33);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'trio').length).toBeGreaterThanOrEqual(12);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(7);
@@ -67,6 +69,33 @@ describe('sampleMatch', () => {
     expect(names.has('puppy-huddle-smile-group.jpg')).toBe(true);
     expect(names.has('monkey-goofy-selfie-group.jpg')).toBe(true);
     expect(names.has('hamster-squad-row-group.jpg')).toBe(true);
+    expect(names.has('cat-pixel-shades-cap.jpg')).toBe(true);
+    expect(names.has('cat-cool-hoodie-thumbsup.jpg')).toBe(true);
+    expect(names.has('kitten-black-hoodie-blep.jpg')).toBe(true);
+    expect(names.has('duckling-red-cap-tilt.jpg')).toBe(true);
+    expect(names.has('hamster-shock-gasp.jpg')).toBe(true);
+    expect(names.has('kitten-smug-smirk.jpg')).toBe(true);
+    expect(names.has('kitten-pink-lips-pout.jpg')).toBe(true);
+    expect(names.has('cat-white-startled-gasp.jpg')).toBe(true);
+    expect(names.has('cat-white-pout-stare.jpg')).toBe(true);
+    expect(names.has('cat-sly-smirk.jpg')).toBe(true);
+    expect(names.has('cat-flower-head-smile.jpg')).toBe(true);
+    expect(names.has('cat-orange-deadpan-stare.jpg')).toBe(true);
+    expect(names.has('cat-white-angry-glare.jpg')).toBe(true);
+    expect(names.has('cat-orange-sweater-smile.jpg')).toBe(true);
+    expect(names.has('cat-white-anger-vein.jpg')).toBe(true);
+  });
+
+  it('filters poses by category + search query and picks distinct random poses', () => {
+    const hoodieSolo = filterAndSearchSamples(BUILTIN_SAMPLE_ASSETS, 'solo', 'HOODIE');
+    expect(hoodieSolo.some((s) => s.filename === 'cat-cool-hoodie-thumbsup.jpg')).toBe(true);
+    expect(hoodieSolo.every((s) => s.category === 'solo')).toBe(true);
+    expect(filterAndSearchSamples(BUILTIN_SAMPLE_ASSETS, 'all', '   ').length).toBe(BUILTIN_SAMPLE_ASSETS.length);
+
+    expect(pickRandomSampleId([], 'x')).toBeNull();
+    expect(pickRandomSampleId([BUILTIN_SAMPLE_ASSETS[0]!], BUILTIN_SAMPLE_ASSETS[0]!.id)).toBe(BUILTIN_SAMPLE_ASSETS[0]!.id);
+    const two = BUILTIN_SAMPLE_ASSETS.slice(0, 2);
+    expect(pickRandomSampleId(two, two[0]!.id, () => 0)).toBe(two[1]!.id);
   });
 
   it('builds consistent Top/Bottom paired rows for 1, 2, and 3 pairs', () => {

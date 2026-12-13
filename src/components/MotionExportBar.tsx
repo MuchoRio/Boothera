@@ -6,7 +6,7 @@ interface MotionExportBarProps {
   onTogglePlay: () => void;
   motionStyle: MotionPlaybackStyle;
   onToggleStyle: () => void;
-  isExportingMotion: boolean;
+  exportingFormat: 'gif' | 'video' | null;
   isDisabled: boolean;
   onSaveGif: () => void;
   onSaveVideo: () => void;
@@ -17,11 +17,13 @@ export function MotionExportBar({
   onTogglePlay,
   motionStyle,
   onToggleStyle,
-  isExportingMotion,
+  exportingFormat,
   isDisabled,
   onSaveGif,
   onSaveVideo,
 }: MotionExportBarProps) {
+  const isExporting = exportingFormat !== null;
+
   return (
     <div
       className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-2.5 py-2"
@@ -46,7 +48,7 @@ export function MotionExportBar({
 
         <button
           type="button"
-          disabled={isExportingMotion}
+          disabled={isExporting}
           onClick={onToggleStyle}
           aria-label={`Playback style ${motionStyle === 'boomerang' ? 'Boomerang' : 'Loop'}`}
           className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold disabled:opacity-45"
@@ -60,24 +62,24 @@ export function MotionExportBar({
       <div className="flex items-center gap-1.5">
         <button
           type="button"
-          disabled={isDisabled || isExportingMotion}
+          disabled={isDisabled || isExporting}
           onClick={onSaveGif}
           className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold disabled:opacity-45"
           style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
         >
           <Clapperboard className="h-3.5 w-3.5" />
-          <span>{isExportingMotion ? 'Encoding...' : 'Save GIF'}</span>
+          <span>{exportingFormat === 'gif' ? 'Encoding GIF...' : 'Save GIF'}</span>
         </button>
 
         <button
           type="button"
-          disabled={isDisabled || isExportingMotion}
+          disabled={isDisabled || isExporting}
           onClick={onSaveVideo}
           className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold disabled:opacity-45"
           style={{ backgroundColor: 'var(--hb-ink)', color: 'var(--hb-surface)' }}
         >
           <Film className="h-3.5 w-3.5" />
-          <span>Save Video</span>
+          <span>{exportingFormat === 'video' ? 'Encoding Video...' : 'Save Video'}</span>
         </button>
       </div>
     </div>
