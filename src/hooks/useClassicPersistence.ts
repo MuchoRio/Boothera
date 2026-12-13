@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getLayoutPreset } from '../config/presets';
 import { getTotalSlotCount } from '../engine/layoutMath';
-import { STUDIO_STORAGE_KEYS, storageGet } from '../engine/studioStorage';
+import { STUDIO_MEDIA_KEYS, STUDIO_STORAGE_KEYS, mediaGet, storageGet } from '../engine/studioStorage';
 import type {
   CapturedShot, EffectOptions, FilterId, FrameId, FrameOverlayId,
   LayoutId, MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig,
   PoseCustomization, SplitMode, StripSticker, TimerSeconds,
 } from '../types/booth';
-import { useDebouncedStorage } from './useDebouncedStorage';
+import { useDebouncedStorage, type DebouncedStorageOptions } from './useDebouncedStorage';
 
 export interface PersistedClassicSession {
   layoutId?: LayoutId;
@@ -30,21 +30,49 @@ export interface PersistedClassicSession {
   motionStyle?: MotionPlaybackStyle;
 }
 
+export interface PersistedClassicMedia {
+  shots?: Array<CapturedShot | null>;
+  paperImageDataUrl?: string | null;
+  poseRefImageUrl?: string | null;
+}
+
 export function useClassicPersistence(
   payload: PersistedClassicSession,
   onRestore: (saved: PersistedClassicSession, restoredSlotCount: number) => void,
+  onStorageError?: DebouncedStorageOptions['onError'],
 ): boolean {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     let active = true;
-    storageGet<PersistedClassicSession>(STUDIO_STORAGE_KEYS.classicSession).then((saved) => {
+    Promise.all([
+      storageGet<PersistedClassicSession>(STUDIO_STORAGE_KEYS.classicSession),
+      mediaGet<PersistedClassicMedia>(STUDIO_MEDIA_KEYS.classicMedia),
+    ]).then(([savedMeta, savedMedia]) => {
       if (!active) return;
-      if (saved) {
-        const nextLayout = saved.layoutId ?? payload.layoutId ?? '4cut';
-        const nextSplit = saved.splitMode ?? payload.splitMode ?? 'half';
+      if (savedMeta || savedMedia) {
+        const nextLayout = savedMeta?.layoutId ?? payload.layoutId ?? '4cut';
+        const nextSplit = savedMeta?.splitMode ?? payload.splitMode ?? 'half';
         const restoredCount = getTotalSlotCount(getLayoutPreset(nextLayout), nextSplit);
-        onRestore(saved, restoredCount);
+        const mergedPaperBg = savedMeta?.paperBackground
+          ? {
+              ...savedMeta.paperBackground,
+              imageDataUrl: savedMedia?.paperImageDataUrl ?? savedMeta.paperBackground.imageDataUrl ?? null,
+            }
+          : undefined;
+        const mergedPoseCust = savedMeta?.poseCustomization
+          ? {
+              ...savedMeta.poseCustomization,
+              customRefImageUrl: savedMedia?.poseRefImageUrl ?? savedMeta.poseCustomization.customRefImageUrl ?? null,
+            }
+          : undefined;
+        const merged: PersistedClassicSession = {
+          ...(savedMeta ?? {}),
+          shots: savedMedia?.shots ?? savedMeta?.shots,
+          paperBackground: mergedPaperBg,
+          poseCustomization: mergedPoseCust,
+        };
+        onRestore(merged, restoredCount);
       }
       setHydrated(true);
     });
@@ -52,7 +80,41 @@ export function useClassicPersistence(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const memoizedPayload = useMemo(() => payload, [payload]);
-  useDebouncedStorage(STUDIO_STORAGE_KEYS.classicSession, memoizedPayload, hydrated);
+  const metaPayload = useMemo<PersistedClassicSession>(() => ({
+    layoutId: payload.layoutId,
+    splitMode: payload.splitMode,
+    filterId: payload.filterId,
+    frameId: payload.frameId,
+    paperBackground: payload.paperBackground ? { ...payload.paperBackground, imageDataUrl: null } : undefined,
+    frameOverlay: payload.frameOverlay,
+    slotFilterOverrides: payload.slotFilterOverrides,
+    cutOverlayOverrides: payload.cutOverlayOverrides,
+    bakePoseOverlay: payload.bakePoseOverlay,
+    poseCustomization: payload.poseCustomization ? { ...payload.poseCustomization, customRefImageUrl: null } : undefined,
+    effects: payload.effects,
+    caption: payload.caption,
+    showDateStamp: payload.showDateStamp,
+    stickers: payload.stickers,
+    timerSeconds: payload.timerSeconds,
+    motionDuration: payload.motionDuration,
+    motionStyle: payload.motionStyle,
+  }), [
+    payload.bakePoseOverlay, payload.caption, payload.cutOverlayOverrides, payload.effects,
+    payload.filterId, payload.frameId, payload.frameOverlay, payload.layoutId,
+    payload.motionDuration, payload.motionStyle, payload.paperBackground, payload.poseCustomization,
+    payload.showDateStamp, payload.slotFilterOverrides, payload.splitMode, payload.stickers, payload.timerSeconds,
+  ]);
+
+  const mediaPayload = useMemo<PersistedClassicMedia>(() => ({
+    shots: payload.shots,
+    paperImageDataUrl: payload.paperBackground?.imageDataUrl ?? null,
+    poseRefImageUrl: payload.poseCustomization?.customRefImageUrl ?? null,
+  }), [payload.paperBackground?.imageDataUrl, payload.poseCustomization?.customRefImageUrl, payload.shots]);
+
+  useDebouncedStorage(STUDIO_STORAGE_KEYS.classicSession, metaPayload, hydrated, 150);
+  useDebouncedStorage(STUDIO_MEDIA_KEYS.classicMedia, mediaPayload, hydrated, 250, {
+    store: 'media',
+    onError: onStorageError,
+  });
   return hydrated;
 }

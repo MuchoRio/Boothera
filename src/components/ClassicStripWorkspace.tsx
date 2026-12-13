@@ -15,6 +15,7 @@ interface ClassicStripWorkspaceProps {
   camera: ReturnType<typeof useCameraStream>;
   splitMode: SplitMode;
   soundEnabled: boolean;
+  onSplitModeChange?: (mode: SplitMode) => void;
   onEnsureCameraStream: () => void;
   onFilledCountChange: (count: number) => void;
   onCameraOpenChange?: (open: boolean) => void;
@@ -25,6 +26,7 @@ export default function ClassicStripWorkspace({
   camera,
   splitMode,
   soundEnabled,
+  onSplitModeChange,
   onEnsureCameraStream,
   onFilledCountChange,
   onCameraOpenChange,
@@ -43,17 +45,19 @@ export default function ClassicStripWorkspace({
     if (session.hydrated && session.splitMode !== splitMode) {
       session.setSplitMode(splitMode);
     }
-  }, [session, splitMode]);
+  }, [session.hydrated, session.setSplitMode, session.splitMode, splitMode]);
 
   useEffect(() => {
     if (session.soundEnabled !== soundEnabled) {
       session.setSoundEnabled(soundEnabled);
     }
-  }, [session, soundEnabled]);
+  }, [session.setSoundEnabled, session.soundEnabled, soundEnabled]);
 
   useEffect(() => {
-    onFilledCountChange(session.filledCount);
-  }, [onFilledCountChange, session.filledCount]);
+    if (session.hydrated) {
+      onFilledCountChange(session.filledCount);
+    }
+  }, [onFilledCountChange, session.filledCount, session.hydrated]);
 
   useEffect(() => {
     onCameraOpenChange?.(isCameraOpen);
@@ -113,6 +117,23 @@ export default function ClassicStripWorkspace({
     session.startAutoSession();
   }, [selectedSlotIndex, session]);
 
+  const classicKeyStateRef = useRef({
+    cameraStatus: camera.status,
+    isCapturing: session.isCapturing,
+    cancelCapture: session.cancelCapture,
+    handleStartCapture,
+    cameraZoom: session.cameraZoom,
+    setCameraZoom: session.setCameraZoom,
+  });
+  classicKeyStateRef.current = {
+    cameraStatus: camera.status,
+    isCapturing: session.isCapturing,
+    cancelCapture: session.cancelCapture,
+    handleStartCapture,
+    cameraZoom: session.cameraZoom,
+    setCameraZoom: session.setCameraZoom,
+  };
+
   useEffect(() => {
     if (!isCameraOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -125,17 +146,18 @@ export default function ClassicStripWorkspace({
       ) {
         return;
       }
+      const cur = classicKeyStateRef.current;
       if (e.code === 'Space') {
         e.preventDefault();
-        if (session.isCapturing) session.cancelCapture();
-        else if (camera.status === 'ready') handleStartCapture();
-      } else if (e.key === '+' || e.key === '=') session.setCameraZoom(stepCameraZoom(session.cameraZoom, 1));
-      else if (e.key === '-' || e.key === '_') session.setCameraZoom(stepCameraZoom(session.cameraZoom, -1));
-      else if (e.key === '0') session.setCameraZoom(1);
+        if (cur.isCapturing) cur.cancelCapture();
+        else if (cur.cameraStatus === 'ready') cur.handleStartCapture();
+      } else if (e.key === '+' || e.key === '=') cur.setCameraZoom(stepCameraZoom(cur.cameraZoom, 1));
+      else if (e.key === '-' || e.key === '_') cur.setCameraZoom(stepCameraZoom(cur.cameraZoom, -1));
+      else if (e.key === '0') cur.setCameraZoom(1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [camera.status, handleStartCapture, isCameraOpen, session]);
+  }, [isCameraOpen]);
 
   return (
     <>
@@ -152,7 +174,7 @@ export default function ClassicStripWorkspace({
               stickers={session.stickers} selectedStickerId={session.selectedStickerId} caption={session.caption}
               showDateStamp={session.showDateStamp} soundEnabled={session.soundEnabled} filledCount={session.filledCount}
               canUndo={session.canUndo} isCapturing={session.isCapturing} isExporting={session.isExporting}
-              isExportingMotion={session.isExportingMotion} motionStyle={session.motionStyle}
+              exportingMotionFormat={session.exportingMotionFormat} motionStyle={session.motionStyle}
               onToggleMotionStyle={() => session.setMotionStyle((p) => (p === 'boomerang' ? 'loop' : 'boomerang'))}
               onDownloadMotion={session.downloadMotion}
               statusNotice={session.statusNotice} replaySignal={replaySignal} isEditStripOpen={activeSheet === 'strip-edit'}
@@ -197,7 +219,11 @@ export default function ClassicStripWorkspace({
                 activeSheet={activeSheet === 'strip-edit' ? null : activeSheet}
                 onCloseSheet={() => setActiveSheet(null)}
                 layoutId={session.layoutId} onSelectLayout={session.setLayoutId}
-                slotCount={session.layout.slotCount} splitMode={session.splitMode} onChangeSplitMode={session.setSplitMode}
+                slotCount={session.layout.slotCount} splitMode={session.splitMode}
+                onChangeSplitMode={(mode) => {
+                  session.setSplitMode(mode);
+                  onSplitModeChange?.(mode);
+                }}
                 filterId={session.filterId} onSelectFilter={session.setFilterId}
                 effects={session.effects} onChangeEffects={session.setEffects} frameConfig={session.frameConfig}
               />
@@ -258,6 +284,7 @@ export default function ClassicStripWorkspace({
           title={`Crop Cut ${cutGeometry.slots[cropSlotIndex]?.label ?? cropSlotIndex + 1}`}
           imageUrl={session.shots[cropSlotIndex]!.originalUrl ?? session.shots[cropSlotIndex]!.dataUrl}
           lockedAspect={getSlotAspect(effectiveLayout, session.splitMode)}
+          hasMotionClip={Boolean(session.shots[cropSlotIndex]!.motionFrames && session.shots[cropSlotIndex]!.motionFrames!.length > 1)}
           onCancel={() => setCropSlotIndex(null)}
           onConfirm={(res) => {
             session.replaceSlotShot(cropSlotIndex, res.dataUrl);

@@ -17,6 +17,8 @@ const ClassicStripWorkspace = lazy(() => import('./components/ClassicStripWorksp
 interface PersistedAppMode {
   hasEnteredBooth?: boolean;
   activeMode?: 'pose' | SplitMode;
+  hasPoseShots?: boolean;
+  hasClassicShots?: boolean;
 }
 
 export function App() {
@@ -42,6 +44,7 @@ export function App() {
   const [appModeHydrated, setAppModeHydrated] = useState(false);
   const [hasEnteredBooth, setHasEnteredBooth] = useState(false);
   const [classicFilledCount, setClassicFilledCount] = useState(0);
+  const [classicHasShotsPersisted, setClassicHasShotsPersisted] = useState(false);
   const [classicCameraOpen, setClassicCameraOpen] = useState(false);
   const classicControlsRef = useRef<{ cancelCapture: () => void; closeCamera: () => void } | null>(null);
   const isLiveCameraOpen = sampleMatch.enabled ? sampleMatch.isCameraOpen : classicCameraOpen;
@@ -55,8 +58,9 @@ export function App() {
       storageGet<{ shots?: Array<CapturedShot | null>; splitMode?: SplitMode }>(STUDIO_STORAGE_KEYS.classicSession),
     ]).then(([savedMode, savedPose, savedClassic]) => {
       if (!active) return;
-      const poseHasShots = Boolean(savedPose?.userShots?.some(Boolean));
-      const classicHasShots = Boolean(savedClassic?.shots?.some(Boolean));
+      const poseHasShots = Boolean(savedMode?.hasPoseShots) || Boolean(savedPose?.userShots?.some(Boolean));
+      const classicHasShots = Boolean(savedMode?.hasClassicShots) || Boolean(savedClassic?.shots?.some(Boolean));
+      setClassicHasShotsPersisted(classicHasShots);
       const activeMode = savedMode?.activeMode;
       if (activeMode === 'pose') {
         sampleMatch.setEnabled(true);
@@ -79,13 +83,15 @@ export function App() {
   const persistedAppMode = useMemo<PersistedAppMode>(() => ({
     hasEnteredBooth,
     activeMode: sampleMatch.enabled ? 'pose' : studio.splitMode,
-  }), [hasEnteredBooth, sampleMatch.enabled, studio.splitMode]);
+    hasPoseShots: sampleMatch.hydrated ? sampleMatch.filledCount > 0 : undefined,
+    hasClassicShots: classicHasShotsPersisted,
+  }), [classicHasShotsPersisted, hasEnteredBooth, sampleMatch.enabled, sampleMatch.filledCount, sampleMatch.hydrated, studio.splitMode]);
   useDebouncedStorage(STUDIO_STORAGE_KEYS.appMode, persistedAppMode, appModeHydrated, 120);
 
   const ensureCameraStream = useCallback(() => {
     if (camera.status === 'idle') camera.startCamera().catch(() => undefined);
     else window.requestAnimationFrame(() => camera.reattachStream());
-  }, [camera]);
+  }, [camera.reattachStream, camera.startCamera, camera.status]);
 
   useEffect(() => {
     if (prevLiveCameraOpenRef.current && !isLiveCameraOpen) {
@@ -95,10 +101,27 @@ export function App() {
   }, [camera.stopCamera, isLiveCameraOpen]);
 
   useEffect(() => {
-    if (isLiveCameraOpen && camera.status === 'ready') {
+    if (sampleMatch.enabled && sampleMatch.isCameraOpen && camera.status === 'ready') {
       camera.applyZoomMode(studio.cameraZoom).catch(() => undefined);
     }
-  }, [camera.applyZoomMode, camera.status, isLiveCameraOpen, studio.cameraZoom]);
+  }, [camera.applyZoomMode, camera.status, sampleMatch.enabled, sampleMatch.isCameraOpen, studio.cameraZoom]);
+
+  const poseKeyStateRef = useRef({
+    cameraStatus: camera.status,
+    isCapturing: sampleMatch.isCapturing,
+    startCapture: sampleMatch.startCapture,
+    cancelCapture: sampleMatch.cancelCapture,
+    cameraZoom: studio.cameraZoom,
+    setCameraZoom: studio.setCameraZoom,
+  });
+  poseKeyStateRef.current = {
+    cameraStatus: camera.status,
+    isCapturing: sampleMatch.isCapturing,
+    startCapture: sampleMatch.startCapture,
+    cancelCapture: sampleMatch.cancelCapture,
+    cameraZoom: studio.cameraZoom,
+    setCameraZoom: studio.setCameraZoom,
+  };
 
   useEffect(() => {
     if (!sampleMatch.enabled || !sampleMatch.isCameraOpen) return;
@@ -112,17 +135,18 @@ export function App() {
       ) {
         return;
       }
+      const cur = poseKeyStateRef.current;
       if (e.code === 'Space') {
         e.preventDefault();
-        if (sampleMatch.isCapturing) sampleMatch.cancelCapture();
-        else if (camera.status === 'ready') sampleMatch.startCapture();
-      } else if (e.key === '+' || e.key === '=') studio.setCameraZoom(stepCameraZoom(studio.cameraZoom, 1));
-      else if (e.key === '-' || e.key === '_') studio.setCameraZoom(stepCameraZoom(studio.cameraZoom, -1));
-      else if (e.key === '0') studio.setCameraZoom(1);
+        if (cur.isCapturing) cur.cancelCapture();
+        else if (cur.cameraStatus === 'ready') cur.startCapture();
+      } else if (e.key === '+' || e.key === '=') cur.setCameraZoom(stepCameraZoom(cur.cameraZoom, 1));
+      else if (e.key === '-' || e.key === '_') cur.setCameraZoom(stepCameraZoom(cur.cameraZoom, -1));
+      else if (e.key === '0') cur.setCameraZoom(1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [camera.status, sampleMatch, studio]);
+  }, [sampleMatch.enabled, sampleMatch.isCameraOpen]);
 
   if (!hasEnteredBooth) {
     return (
@@ -229,8 +253,12 @@ export function App() {
             camera={camera}
             splitMode={studio.splitMode}
             soundEnabled={studio.soundEnabled}
+            onSplitModeChange={studio.setSplitMode}
             onEnsureCameraStream={ensureCameraStream}
-            onFilledCountChange={setClassicFilledCount}
+            onFilledCountChange={(count) => {
+              setClassicFilledCount(count);
+              setClassicHasShotsPersisted(count > 0);
+            }}
             onCameraOpenChange={setClassicCameraOpen}
             registerControls={(controls) => { classicControlsRef.current = controls; }}
           />

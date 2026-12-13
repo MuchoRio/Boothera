@@ -9,7 +9,7 @@ import { createRunGuard } from '../engine/runGuard';
 import { exportSampleMatchMotion, exportSampleMatchPng } from '../engine/sampleMatchRenderer';
 import { playCountdownTick, playShutterClick } from '../engine/shutterAudio';
 import { createEmptySlots, resizeSlots, resolveUploadTargetIndices, triggerBlobDownload } from '../engine/slotOperations';
-import { STUDIO_STORAGE_KEYS, storageGet } from '../engine/studioStorage';
+import { STUDIO_MEDIA_KEYS, STUDIO_STORAGE_KEYS, mediaGet, storageGet } from '../engine/studioStorage';
 import { useDebouncedStorage } from './useDebouncedStorage';
 import { useSampleAssets } from './useSampleAssets';
 import { useStickerState } from './useStickerState';
@@ -29,11 +29,16 @@ interface SharedSampleSettings {
   timerSeconds: TimerSeconds; soundEnabled: boolean; motionDuration: MotionClipDuration; motionStyle: MotionPlaybackStyle;
 }
 
-interface PersistedPoseSession {
+interface PersistedPoseMeta {
   config?: SampleMatchConfig;
   customSamples?: SampleAssetItem[];
   userShots?: Array<CapturedShot | null>;
   stickers?: StripSticker[];
+}
+
+interface PersistedPoseMedia {
+  customSamples?: SampleAssetItem[];
+  userShots?: Array<CapturedShot | null>;
 }
 
 const waitStep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
@@ -53,7 +58,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   const [activeCaptureSlot, setActiveCaptureSlot] = useState<number | null>(null);
   const [flashActive, setFlashActive] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const [isExportingMotion, setIsExportingMotion] = useState(false);
+  const [exportingMotionFormat, setExportingMotionFormat] = useState<'gif' | 'video' | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const runGuardRef = useRef(createRunGuard());
@@ -68,25 +73,38 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
 
   useEffect(() => {
     let active = true;
-    storageGet<PersistedPoseSession>(STUDIO_STORAGE_KEYS.poseSession).then((saved) => {
+    Promise.all([
+      storageGet<PersistedPoseMeta>(STUDIO_STORAGE_KEYS.poseSession),
+      mediaGet<PersistedPoseMedia>(STUDIO_MEDIA_KEYS.poseMedia),
+    ]).then(([savedMeta, savedMedia]) => {
       if (!active) return;
-      if (saved) {
-        if (saved.config) setConfig((prev) => ({ ...prev, ...saved.config }));
-        if (Array.isArray(saved.customSamples)) assets.setCustomSamples(saved.customSamples.slice(0, 24));
-        const targetCount = getUserSlotCountForSampleMatch(saved.config?.pairCount ?? 1);
-        if (Array.isArray(saved.userShots)) setUserShots(resizeSlots(saved.userShots, targetCount));
-        if (Array.isArray(saved.stickers)) stickerState.hydrateStickers(saved.stickers);
-      }
+      if (savedMeta?.config) setConfig((prev) => ({ ...prev, ...savedMeta.config }));
+      const restoredSamples = savedMedia?.customSamples ?? savedMeta?.customSamples;
+      if (Array.isArray(restoredSamples)) assets.setCustomSamples(restoredSamples.slice(0, 24));
+      const targetCount = getUserSlotCountForSampleMatch(savedMeta?.config?.pairCount ?? 1);
+      const restoredShots = savedMedia?.userShots ?? savedMeta?.userShots;
+      if (Array.isArray(restoredShots)) setUserShots(resizeSlots(restoredShots, targetCount));
+      if (Array.isArray(savedMeta?.stickers)) stickerState.hydrateStickers(savedMeta.stickers);
       setHydrated(true);
     });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const persistedPosePayload = useMemo<PersistedPoseSession>(() => ({
-    config, customSamples: assets.customSamples, userShots, stickers: [...stickerState.stickers],
-  }), [assets.customSamples, config, stickerState.stickers, userShots]);
-  useDebouncedStorage(STUDIO_STORAGE_KEYS.poseSession, persistedPosePayload, hydrated);
+  const persistedPoseMeta = useMemo<PersistedPoseMeta>(() => ({
+    config, stickers: [...stickerState.stickers],
+  }), [config, stickerState.stickers]);
+  const persistedPoseMedia = useMemo<PersistedPoseMedia>(() => ({
+    customSamples: assets.customSamples, userShots,
+  }), [assets.customSamples, userShots]);
+
+  const handleStorageError = useCallback((err: { quotaExceeded?: boolean; message: string }) => {
+    if (!mountedRef.current) return;
+    setStatusNotice(err.quotaExceeded ? 'Browser storage is full. Export your strip or clear old shots to keep saving.' : err.message);
+  }, []);
+
+  useDebouncedStorage(STUDIO_STORAGE_KEYS.poseSession, persistedPoseMeta, hydrated, 150);
+  useDebouncedStorage(STUDIO_MEDIA_KEYS.poseMedia, persistedPoseMedia, hydrated, 250, { store: 'media', onError: handleStorageError });
 
   const userSlotCount = getUserSlotCountForSampleMatch(config.pairCount);
   const filledCount = useMemo(() => userShots.filter(Boolean).length, [userShots]);
@@ -119,10 +137,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
 
   const cancelCapture = useCallback(() => {
     runGuardRef.current.cancel();
-    setIsCapturing(false);
-    setIsRecordingMotion(false);
-    setActiveCountdown(null);
-    setActiveCaptureSlot(null);
+    setIsCapturing(false); setIsRecordingMotion(false); setActiveCountdown(null); setActiveCaptureSlot(null);
   }, []);
 
   const runCountdownAndCapture = useCallback(async (slotIdx: number, runId: number): Promise<CapturedShot | null> => {
@@ -258,19 +273,20 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   }, [baseRenderOpts, filledCount, isExporting]);
 
   const downloadMotion = useCallback(async (format: 'gif' | 'video') => {
-    if (filledCount === 0 || isExportingMotion) return;
-    setIsExportingMotion(true); setStatusNotice(`Encoding ${format.toUpperCase()}...`);
+    if (filledCount === 0 || exportingMotionFormat !== null) return;
+    setExportingMotionFormat(format); setStatusNotice(`Encoding ${format.toUpperCase()}...`);
     try {
       const { blob, filename } = await exportSampleMatchMotion(baseRenderOpts, settings.motionStyle, format);
       triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`);
     } catch (err) { setStatusNotice(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`); }
-    finally { if (mountedRef.current) setIsExportingMotion(false); }
-  }, [baseRenderOpts, filledCount, isExportingMotion, settings.motionStyle]);
+    finally { if (mountedRef.current) setExportingMotionFormat(null); }
+  }, [baseRenderOpts, exportingMotionFormat, filledCount, settings.motionStyle]);
 
   return {
     hydrated, enabled, setEnabled, config, allSamples: assets.allSamples, pairSamples: assets.pairSamples, pairAspects: assets.pairAspects,
     activePairIndex: safePairIndex, setActivePairIndex, userShots, userSlotCount, filledCount, focusUserSlot,
-    isCameraOpen, setIsCameraOpen, isCapturing, isRecordingMotion, activeCountdown, flashActive, isExporting, isExportingMotion,
+    isCameraOpen, setIsCameraOpen, isCapturing, isRecordingMotion, activeCountdown, flashActive, isExporting,
+    exportingMotionFormat, isExportingMotion: exportingMotionFormat !== null,
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition, swapPosition, setOutputLayout,
     toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser,
     uploadCustomSample: assets.uploadCustomSample, addEditedCustomSample: assets.addEditedCustomSample,

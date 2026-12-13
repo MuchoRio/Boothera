@@ -74,7 +74,7 @@ export function useBoothSession(
   const [isRecordingMotion, setIsRecordingMotion] = useState<boolean>(false);
   const [flashActive, setFlashActive] = useState<boolean>(false);
   const [isExporting, setIsExporting] = useState<boolean>(false);
-  const [isExportingMotion, setIsExportingMotion] = useState<boolean>(false);
+  const [exportingMotionFormat, setExportingMotionFormat] = useState<'gif' | 'video' | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const runGuardRef = useRef(createRunGuard());
@@ -99,6 +99,14 @@ export function useBoothSession(
     frameConfig.slotFilterOverrides, layoutId, motionDuration, motionStyle, showDateStamp,
     slotState.shots, splitMode, stickerState.stickers, timerSeconds,
   ]);
+  const handleStorageError = useCallback((err: { quotaExceeded?: boolean; message: string }) => {
+    if (!mountedRef.current) return;
+    setStatusNotice(
+      err.quotaExceeded
+        ? 'Browser storage is full. Export your strip or clear old shots to keep saving.'
+        : err.message,
+    );
+  }, []);
   const hydrated = useClassicPersistence(persistedPayload, useCallback((saved, restoredCount) => {
     if (saved.layoutId) { layoutIdRef.current = saved.layoutId; setLayoutIdState(saved.layoutId); }
     if (saved.splitMode) { splitModeRef.current = saved.splitMode; setSplitModeState(saved.splitMode); }
@@ -112,7 +120,7 @@ export function useBoothSession(
     if (saved.motionStyle) setMotionStyle(saved.motionStyle);
     if (Array.isArray(saved.stickers)) stickerState.hydrateStickers(saved.stickers);
     if (Array.isArray(saved.shots)) slotState.hydrateShots(saved.shots, restoredCount);
-  }, [frameConfig, slotState, stickerState]));
+  }, [frameConfig, slotState, stickerState]), handleStorageError);
 
   const filledCount = useMemo(() => slotState.shots.filter(Boolean).length, [slotState.shots]);
   const targetPlan = useMemo(() => resolveCaptureTargets(slotState.shots, splitMode, captureSide), [slotState.shots, splitMode, captureSide]);
@@ -259,8 +267,8 @@ export function useBoothSession(
   }, [filledCount, isExporting, slotState.shots, stripRenderOpts]);
 
   const downloadMotion = useCallback(async (format: 'gif' | 'video') => {
-    if (filledCount === 0 || isExportingMotion) return;
-    setIsExportingMotion(true);
+    if (filledCount === 0 || exportingMotionFormat !== null) return;
+    setExportingMotionFormat(format);
     setStatusNotice(`Encoding ${format.toUpperCase()}...`);
     try {
       const { blob, filename } = await exportStripMotion(slotState.shots, stripRenderOpts, motionStyle, format);
@@ -268,8 +276,8 @@ export function useBoothSession(
       setStatusNotice(`Saved ${filename}`);
     } catch (err) {
       setStatusNotice(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`);
-    } finally { if (mountedRef.current) setIsExportingMotion(false); }
-  }, [filledCount, isExportingMotion, motionStyle, slotState.shots, stripRenderOpts]);
+    } finally { if (mountedRef.current) setExportingMotionFormat(null); }
+  }, [exportingMotionFormat, filledCount, motionStyle, slotState.shots, stripRenderOpts]);
 
   return {
     hydrated, layoutId, setLayoutId, layout, splitMode, setSplitMode, captureSide, setCaptureSide,
@@ -282,7 +290,7 @@ export function useBoothSession(
     shots: slotState.shots, canUndo: slotState.canUndo, swapCut: slotState.swapCut,
     clearSlot: slotState.clearSlot, replaceSlotShot, undoLastChange: slotState.undoLastChange,
     ...stickerState, activeCountdown, activeSlotIndex, isCapturing, isRecordingMotion, flashActive,
-    isExporting, isExportingMotion, statusNotice,
+    isExporting, exportingMotionFormat, isExportingMotion: exportingMotionFormat !== null, statusNotice,
     startAutoSession, cancelCapture, retakeSlot, uploadFiles, resetSession, downloadStrip, downloadMotion,
   };
 }
