@@ -4,6 +4,12 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.20.0] - 2026-12-13
+
+### Added
+- **103 Built-In HD Pose References (+14 New Solo Poses)**: Added 14 new expressive Solo cat, mouse, and monkey poses (`cat-round-glasses-point.jpg`, `cat-white-tilt-blep.jpg`, `cat-cream-big-yawn.jpg`, `cat-flash-squint-blep.jpg`, `kitten-scheming-smirk.jpg`, `cat-white-chaotic-scream.jpg`, `mouse-black-hoodie-smile.jpg`, `cat-orange-grey-hoodie.jpg`, `monkey-toothbrush-bedhead.jpg`, `monkey-gym-mirror-selfie.jpg`, `monkey-grey-hoodie-chill.jpg`, `monkey-suit-tie-peace.jpg`, `monkey-sleepy-selfie.jpg`, `monkey-sideeye-pink-shirt.jpg`), bringing the library to `51 Solo | 33 Duo | 12 Trio | 7 Group`.
+- **960px Upscale, Edge-Aware Unsharp Mask & Watermark Cleanup**: Upscaled all 14 new poses cleanly to `960px` long edge with edge-aware 3x3 unsharp sharpening and optimized JPEG compression (`46.5 – 105.3 KB`, total library `8.42 MB`), cropped the Xiaohongshu pill watermark from `cat-white-tilt-blep.jpg`, and skipped an incoming duplicate of existing HD `monkey-close-blep.jpg`.
+
 ## [1.19.0] - 2026-12-13
 
 ### Added
