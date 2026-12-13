@@ -4,6 +4,11 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.20.1] - 2026-12-13
+
+### Fixed
+- **`SampleGalleryPicker` Header Wrapping in 360px Sidebar**: Moved the `Shuffle | Edit | Upload Pose` action buttons onto a balanced full-width row below the `Pose Gallery` heading + shown count badge, eliminating 3-line vertical wrapping and keeping `Shuffle` consistently visible without layout shifts during search filtering.
+
 ## [1.20.0] - 2026-12-13
 
 ### Added
