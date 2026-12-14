@@ -1,4 +1,5 @@
-import { Calendar } from 'lucide-react';
+import { Calendar, Sparkles } from 'lucide-react';
+import { getFrameGalleryTemplate } from '../config/frameGallery';
 import { FRAME_PRESETS, MAX_CAPTION_LENGTH, getFramePreset } from '../config/presets';
 import type { FrameId, PaperBackgroundConfig } from '../types/booth';
 import { PaperControls } from './PaperControls';
@@ -11,6 +12,7 @@ interface SampleFramedFinishControlsProps {
   onChangePaperBackground?: React.Dispatch<React.SetStateAction<PaperBackgroundConfig>>;
   onUploadPaperImage?: (file: File) => void;
   onClearPaperImage?: () => void;
+  onOpenFrameGallery?: () => void;
   caption: string;
   onChangeCaption: (value: string) => void;
   showDateStamp: boolean;
@@ -25,12 +27,15 @@ export function SampleFramedFinishControls({
   onChangePaperBackground,
   onUploadPaperImage,
   onClearPaperImage,
+  onOpenFrameGallery,
   caption,
   onChangeCaption,
   showDateStamp,
   onToggleDateStamp,
 }: SampleFramedFinishControlsProps) {
   const activePreset = getFramePreset(frameId);
+  const activeGalleryTpl = getFrameGalleryTemplate(paperBackground?.frameTemplateId);
+  const hasCustomOverlay = Boolean(paperBackground?.customFrameOverlayUrl);
   const handlePreset = onSelectPresetFrame ?? onSelectFrame;
 
   return (
@@ -38,6 +43,53 @@ export function SampleFramedFinishControls({
       className="space-y-3 rounded-xl border p-3"
       style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
     >
+      {(activeGalleryTpl || hasCustomOverlay) ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-2.5 py-2"
+          style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
+        >
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
+              Illustrated Frame
+            </span>
+            <span className="block truncate text-xs font-semibold" style={{ color: 'var(--hb-ink)' }}>
+              {activeGalleryTpl ? activeGalleryTpl.title : 'Custom PNG Frame'}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {onOpenFrameGallery && (
+              <button
+                type="button"
+                onClick={onOpenFrameGallery}
+                className="h-7 shrink-0 whitespace-nowrap rounded-lg border px-2 text-[11px] font-semibold"
+                style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+              >
+                Gallery
+              </button>
+            )}
+            {onChangePaperBackground && (
+              <button
+                type="button"
+                onClick={() => onChangePaperBackground((prev) => ({ ...prev, frameTemplateId: null, customFrameOverlayUrl: null }))}
+                className="h-7 shrink-0 whitespace-nowrap rounded-lg px-2 text-[11px] font-semibold"
+                style={{ backgroundColor: 'var(--hb-ink)', color: 'var(--hb-surface)' }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
+      ) : onOpenFrameGallery ? (
+        <button
+          type="button"
+          onClick={onOpenFrameGallery}
+          className="flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border text-xs font-semibold transition-opacity hover:opacity-85"
+          style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+        >
+          <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--hb-accent)' }} />
+          Browse 24 Illustrated Frames
+        </button>
+      ) : null}
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold" style={{ color: 'var(--hb-ink)' }}>
           Finish · <span className="font-bold">{paperBackground?.mode === 'pattern' ? 'Pattern' : activePreset.label}</span>

@@ -14,6 +14,9 @@ interface BoothHeaderProps {
   onChangeSplitMode: (mode: SplitMode) => void;
   isSampleMatch?: boolean;
   onSelectSampleMatch?: () => void;
+  isFrameGallery?: boolean;
+  onSelectFrameGallery?: () => void;
+  onSelectStudio?: () => void;
   onReturnToCover?: () => void;
   showClassicModes?: boolean;
 }
@@ -29,9 +32,20 @@ export function BoothHeader({
   onChangeSplitMode,
   isSampleMatch = false,
   onSelectSampleMatch,
+  isFrameGallery = false,
+  onSelectFrameGallery,
+  onSelectStudio,
   onReturnToCover,
   showClassicModes = FEATURE_FLAGS.showClassicStripModes,
 }: BoothHeaderProps) {
+  const handleSelectStudio = () => {
+    if (onSelectStudio) {
+      onSelectStudio();
+      return;
+    }
+    if (isSampleMatch) onSelectSampleMatch?.();
+    else onChangeSplitMode(splitMode);
+  };
   return (
     <header
       className="border-b px-4 py-2.5 sm:px-6"
@@ -58,48 +72,36 @@ export function BoothHeader({
         {showClassicModes ? (
           <div
             role="group"
-            aria-label="Booth mode selector"
+            aria-label="Workspace selector"
             className="order-3 inline-flex w-full justify-center rounded-xl border p-1 sm:order-2 sm:w-auto"
             style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
           >
-            {onSelectSampleMatch && (
+            <button
+              type="button"
+              aria-pressed={!isFrameGallery}
+              onClick={handleSelectStudio}
+              className="h-10 flex-1 shrink-0 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-colors sm:h-8 sm:flex-none sm:px-4"
+              style={{
+                backgroundColor: !isFrameGallery ? 'var(--hb-accent)' : 'transparent',
+                color: !isFrameGallery ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+              }}
+            >
+              Studio
+            </button>
+            {onSelectFrameGallery && (
               <button
                 type="button"
-                aria-pressed={isSampleMatch}
-                onClick={onSelectSampleMatch}
-                className="h-10 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:h-8 sm:flex-none sm:px-3"
+                aria-pressed={isFrameGallery}
+                onClick={onSelectFrameGallery}
+                className="h-10 flex-1 shrink-0 whitespace-nowrap rounded-lg px-4 text-xs font-semibold transition-colors sm:h-8 sm:flex-none sm:px-4"
                 style={{
-                  backgroundColor: isSampleMatch ? 'var(--hb-accent)' : 'transparent',
-                  color: isSampleMatch ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+                  backgroundColor: isFrameGallery ? 'var(--hb-accent)' : 'transparent',
+                  color: isFrameGallery ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
                 }}
               >
-                Pose Match
+                Frames
               </button>
             )}
-            <button
-              type="button"
-              aria-pressed={!isSampleMatch && splitMode === 'full'}
-              onClick={() => onChangeSplitMode('full')}
-              className="h-10 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:h-8 sm:flex-none sm:px-3"
-              style={{
-                backgroundColor: !isSampleMatch && splitMode === 'full' ? 'var(--hb-accent)' : 'transparent',
-                color: !isSampleMatch && splitMode === 'full' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
-              }}
-            >
-              Free Strip
-            </button>
-            <button
-              type="button"
-              aria-pressed={!isSampleMatch && splitMode === 'half'}
-              onClick={() => onChangeSplitMode('half')}
-              className="h-10 flex-1 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors sm:h-8 sm:flex-none sm:px-3"
-              style={{
-                backgroundColor: !isSampleMatch && splitMode === 'half' ? 'var(--hb-accent)' : 'transparent',
-                color: !isSampleMatch && splitMode === 'half' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
-              }}
-            >
-              Split L | R
-            </button>
           </div>
         ) : (
           <div className="order-3 flex w-full justify-center sm:order-2 sm:w-auto">

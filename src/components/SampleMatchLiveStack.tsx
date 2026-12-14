@@ -167,6 +167,14 @@ export function SampleMatchLiveStack({
             referenceWidth={isSideBySide ? 960 : 720}
           />
         )}
+        {framed && paperBackground?.customFrameOverlayUrl && (
+          <img
+            src={paperBackground.customFrameOverlayUrl}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[2] h-full w-full object-fill"
+          />
+        )}
         <div className={`relative z-[1] ${isSideBySide ? `grid grid-cols-2 ${framed ? 'gap-1.5' : 'gap-0'}` : `flex flex-col ${framed ? 'gap-1.5' : 'gap-0'}`}`}>
           {orderedPanels}
         </div>

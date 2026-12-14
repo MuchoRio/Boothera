@@ -9,7 +9,6 @@ import {
 import { loadImageFileAsShot } from '../engine/captureFrame';
 import { captureShotWithBurst } from '../engine/motionCapture';
 import { createRunGuard } from '../engine/runGuard';
-import { exportSampleMatchMotion, exportSampleMatchPng } from '../engine/sampleMatchRenderer';
 import { playCountdownTick, playShutterClick } from '../engine/shutterAudio';
 import { createEmptySlots, resizeSlots, resolveUploadTargetIndices, triggerBlobDownload } from '../engine/slotOperations';
 import { STUDIO_MEDIA_KEYS, STUDIO_STORAGE_KEYS, mediaGet, storageGet } from '../engine/studioStorage';
@@ -265,16 +264,22 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   const downloadPng = useCallback(async () => {
     if (filledCount === 0 || isExporting) return;
     setIsExporting(true); setStatusNotice(null);
-    try { const { blob, filename } = await exportSampleMatchPng(baseRenderOpts); triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`); }
-    catch (err) { setStatusNotice(err instanceof Error ? err.message : 'Failed to export Pose Match PNG.'); }
+    try {
+      const { exportSampleMatchPng } = await import('../engine/sampleMatchExporter');
+      const { blob, filename } = await exportSampleMatchPng(baseRenderOpts);
+      triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`);
+    } catch (err) { setStatusNotice(err instanceof Error ? err.message : 'Failed to export Pose Match PNG.'); }
     finally { if (mountedRef.current) setIsExporting(false); }
   }, [baseRenderOpts, filledCount, isExporting]);
 
   const downloadMotion = useCallback(async (format: 'gif' | 'video') => {
     if (filledCount === 0 || exportingMotionFormat !== null) return;
     setExportingMotionFormat(format); setStatusNotice(`Encoding ${format.toUpperCase()}...`);
-    try { const { blob, filename } = await exportSampleMatchMotion(baseRenderOpts, settings.motionStyle, format); triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`); }
-    catch (err) { setStatusNotice(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`); }
+    try {
+      const { exportSampleMatchMotion } = await import('../engine/sampleMatchExporter');
+      const { blob, filename } = await exportSampleMatchMotion(baseRenderOpts, settings.motionStyle, format);
+      triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`);
+    } catch (err) { setStatusNotice(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`); }
     finally { if (mountedRef.current) setExportingMotionFormat(null); }
   }, [baseRenderOpts, exportingMotionFormat, filledCount, settings.motionStyle]);
 

@@ -2,7 +2,6 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { stepCameraZoom } from './config/cameraOptics';
 import { FEATURE_FLAGS } from './config/featureFlags';
 import { BoothHeader } from './components/BoothHeader';
-import { SampleMatchWorkspace } from './components/SampleMatchWorkspace';
 import { WelcomeCover } from './components/WelcomeCover';
 import { STUDIO_STORAGE_KEYS, storageGet } from './engine/studioStorage';
 import { useCameraStream } from './hooks/useCameraStream';
@@ -10,9 +9,11 @@ import { useDebouncedStorage } from './hooks/useDebouncedStorage';
 import { useSampleMatch } from './hooks/useSampleMatch';
 import { useStudioSettings } from './hooks/useStudioSettings';
 import { useTheme } from './hooks/useTheme';
-import type { CapturedShot, SplitMode } from './types/booth';
+import type { CapturedShot, GalleryFrameSelection, SplitMode, StudioShootMode } from './types/booth';
 
 const ClassicStripWorkspace = lazy(() => import('./components/ClassicStripWorkspace'));
+const FrameGalleryView = lazy(() => import('./components/FrameGalleryView'));
+const SampleMatchWorkspace = lazy(() => import('./components/SampleMatchWorkspace').then((m) => ({ default: m.SampleMatchWorkspace })));
 
 interface PersistedAppMode {
   hasEnteredBooth?: boolean;
@@ -26,28 +27,22 @@ export function App() {
   const camera = useCameraStream();
   const studio = useStudioSettings();
   const sampleMatch = useSampleMatch(camera.videoRef, {
-    filter: studio.filter,
-    effects: studio.sampleEffects,
-    frame: studio.frame,
-    paperBackground: studio.paperBackground,
-    caption: studio.caption,
-    showDateStamp: studio.showDateStamp,
-    mirror: studio.mirror,
-    cameraZoom: studio.cameraZoom,
-    cameraBrightness: studio.cameraBrightness,
-    hasHardwareWide: camera.hasHardwareWide,
-    timerSeconds: studio.timerSeconds,
-    soundEnabled: studio.soundEnabled,
-    motionDuration: studio.motionDuration,
-    motionStyle: studio.motionStyle,
+    filter: studio.filter, effects: studio.sampleEffects, frame: studio.frame,
+    paperBackground: studio.paperBackground, caption: studio.caption, showDateStamp: studio.showDateStamp,
+    mirror: studio.mirror, cameraZoom: studio.cameraZoom, cameraBrightness: studio.cameraBrightness,
+    hasHardwareWide: camera.hasHardwareWide, timerSeconds: studio.timerSeconds, soundEnabled: studio.soundEnabled,
+    motionDuration: studio.motionDuration, motionStyle: studio.motionStyle,
   });
   const [appModeHydrated, setAppModeHydrated] = useState(false);
   const [hasEnteredBooth, setHasEnteredBooth] = useState(false);
+  const [isFrameGallery, setIsFrameGallery] = useState(false);
+  const [classicLayoutNonce, setClassicLayoutNonce] = useState(0);
+  const [pendingGallerySelection, setPendingGallerySelection] = useState<GalleryFrameSelection | null>(null);
   const [classicFilledCount, setClassicFilledCount] = useState(0);
   const [classicHasShotsPersisted, setClassicHasShotsPersisted] = useState(false);
   const [classicCameraOpen, setClassicCameraOpen] = useState(false);
   const classicControlsRef = useRef<{ cancelCapture: () => void; closeCamera: () => void } | null>(null);
-  const isLiveCameraOpen = sampleMatch.enabled ? sampleMatch.isCameraOpen : classicCameraOpen;
+  const isLiveCameraOpen = !isFrameGallery && (sampleMatch.enabled ? sampleMatch.isCameraOpen : classicCameraOpen);
   const prevLiveCameraOpenRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -148,20 +143,53 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [sampleMatch.enabled, sampleMatch.isCameraOpen]);
 
+  const stopAllCameras = useCallback(() => {
+    sampleMatch.cancelCapture();
+    sampleMatch.setIsCameraOpen(false);
+    classicControlsRef.current?.cancelCapture();
+    classicControlsRef.current?.closeCamera();
+    setClassicCameraOpen(false);
+  }, [sampleMatch]);
+
+  const activeStudioMode: StudioShootMode = sampleMatch.enabled ? 'pose-match' : studio.splitMode === 'half' ? 'split-lr' : 'free-strip';
+
+  const handleSelectStudioMode = useCallback((mode: StudioShootMode) => {
+    stopAllCameras();
+    setIsFrameGallery(false);
+    if (mode === 'pose-match') {
+      sampleMatch.setEnabled(true);
+      return;
+    }
+    const nextSplit: SplitMode = mode === 'split-lr' ? 'half' : 'full';
+    if (sampleMatch.enabled) setClassicLayoutNonce(Date.now());
+    sampleMatch.setEnabled(false);
+    studio.setSplitMode(nextSplit);
+  }, [sampleMatch, stopAllCameras, studio]);
+
+  const handleSelectGalleryFrame = useCallback((
+    selection: Omit<GalleryFrameSelection, 'nonce'>,
+    targetMode: StudioShootMode,
+  ) => {
+    setIsFrameGallery(false);
+    if (targetMode === 'pose-match') {
+      studio.applyGalleryFrame(selection);
+      sampleMatch.setFrameStyle('framed');
+      sampleMatch.setEnabled(true);
+      return;
+    }
+    const nextSplit: SplitMode = targetMode === 'split-lr' ? 'half' : 'full';
+    setPendingGallerySelection({ ...selection, targetSplitMode: nextSplit, nonce: Date.now() });
+    sampleMatch.setEnabled(false);
+    studio.setSplitMode(nextSplit);
+  }, [sampleMatch, studio]);
+
   if (!hasEnteredBooth) {
     return (
       <WelcomeCover
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        palette={palette}
-        onSelectPalette={setPalette}
-        soundEnabled={studio.soundEnabled}
-        onToggleSound={() => studio.setSoundEnabled((prev) => !prev)}
+        theme={theme} onToggleTheme={toggleTheme} palette={palette} onSelectPalette={setPalette}
+        soundEnabled={studio.soundEnabled} onToggleSound={() => studio.setSoundEnabled((prev) => !prev)}
         splitMode={studio.splitMode}
-        onChangeSplitMode={(mode) => {
-          sampleMatch.setEnabled(false);
-          studio.setSplitMode(mode);
-        }}
+        onChangeSplitMode={(mode) => { sampleMatch.setEnabled(false); studio.setSplitMode(mode); }}
         isSampleMatch={sampleMatch.enabled}
         onSelectSampleMatch={() => sampleMatch.setEnabled(true)}
         filledCount={sampleMatch.enabled ? sampleMatch.filledCount : classicFilledCount}
@@ -181,86 +209,78 @@ export function App() {
         soundEnabled={studio.soundEnabled}
         onToggleSound={() => studio.setSoundEnabled((prev) => !prev)}
         splitMode={studio.splitMode}
-        onChangeSplitMode={(nextMode) => {
-          sampleMatch.cancelCapture();
-          sampleMatch.setIsCameraOpen(false);
-          sampleMatch.setEnabled(false);
-          studio.setSplitMode(nextMode);
-        }}
+        onChangeSplitMode={(nextMode) => { setIsFrameGallery(false); stopAllCameras(); sampleMatch.setEnabled(false); studio.setSplitMode(nextMode); }}
         isSampleMatch={sampleMatch.enabled}
+        isFrameGallery={isFrameGallery}
         showClassicModes={FEATURE_FLAGS.showClassicStripModes}
-        onSelectSampleMatch={() => {
-          classicControlsRef.current?.cancelCapture();
-          classicControlsRef.current?.closeCamera();
-          setClassicCameraOpen(false);
-          sampleMatch.setEnabled(true);
-        }}
-        onReturnToCover={() => {
-          sampleMatch.cancelCapture();
-          classicControlsRef.current?.cancelCapture();
-          sampleMatch.setIsCameraOpen(false);
-          classicControlsRef.current?.closeCamera();
-          setClassicCameraOpen(false);
-          camera.stopCamera();
-          setHasEnteredBooth(false);
-        }}
+        onSelectStudio={() => setIsFrameGallery(false)}
+        onSelectSampleMatch={() => { setIsFrameGallery(false); stopAllCameras(); sampleMatch.setEnabled(true); }}
+        onSelectFrameGallery={() => { stopAllCameras(); setIsFrameGallery(true); }}
+        onReturnToCover={() => { setIsFrameGallery(false); stopAllCameras(); camera.stopCamera(); setHasEnteredBooth(false); }}
       />
 
-      {sampleMatch.enabled ? (
-        <SampleMatchWorkspace
-          sampleMatch={sampleMatch}
-          camera={camera}
-          filterId={studio.filterId}
-          filter={studio.filter}
-          effects={studio.sampleEffects}
-          frameId={studio.frameId}
-          frame={studio.frame}
-          paperBackground={studio.paperBackground}
-          caption={studio.caption}
-          showDateStamp={studio.showDateStamp}
-          soundEnabled={studio.soundEnabled}
-          mirror={studio.mirror}
-          cameraZoom={studio.cameraZoom}
-          cameraBrightness={studio.cameraBrightness}
-          showCompositionGrid={studio.showCompositionGrid}
-          timerSeconds={studio.timerSeconds}
-          motionDuration={studio.motionDuration}
-          motionStyle={studio.motionStyle}
-          onSelectFilter={studio.setFilterId}
-          onSelectFrame={studio.selectPresetFrame}
-          onChangePaperBackground={studio.setPaperBackground}
-          onUploadPaperImage={studio.uploadPaperImage}
-          onClearPaperImage={studio.clearPaperImage}
-          onChangeCaption={studio.setCaption}
-          onToggleDateStamp={() => studio.setShowDateStamp((prev) => !prev)}
-          onToggleMirror={() => studio.setMirror((p) => !p)}
-          onChangeZoom={studio.setCameraZoom}
-          onToggleGrid={() => studio.setShowCompositionGrid((p) => !p)}
-          onChangeTimer={studio.setTimerSeconds}
-          onChangeMotionDuration={studio.setMotionDuration}
-          onToggleMotionStyle={() => studio.setMotionStyle((p) => (p === 'boomerang' ? 'loop' : 'boomerang'))}
-          onOpenCamera={() => { sampleMatch.setIsCameraOpen(true); ensureCameraStream(); }}
-        />
+      {isFrameGallery ? (
+        <Suspense fallback={<div className="flex flex-1 items-center justify-center p-8 text-xs" style={{ color: 'var(--hb-muted)' }}>Loading frame gallery...</div>}>
+          <FrameGalleryView
+            activeStudioMode={activeStudioMode}
+            onSelectFrame={handleSelectGalleryFrame}
+            onBack={() => setIsFrameGallery(false)}
+          />
+        </Suspense>
+      ) : sampleMatch.enabled ? (
+        <Suspense fallback={<div className="flex flex-1 items-center justify-center p-8 text-xs" style={{ color: 'var(--hb-muted)' }}>Loading pose match...</div>}>
+          <SampleMatchWorkspace
+            sampleMatch={sampleMatch}
+            camera={camera}
+            filterId={studio.filterId}
+            filter={studio.filter}
+            effects={studio.sampleEffects}
+            frameId={studio.frameId}
+            frame={studio.frame}
+            paperBackground={studio.paperBackground}
+            caption={studio.caption}
+            showDateStamp={studio.showDateStamp}
+            soundEnabled={studio.soundEnabled}
+            mirror={studio.mirror}
+            cameraZoom={studio.cameraZoom}
+            cameraBrightness={studio.cameraBrightness}
+            showCompositionGrid={studio.showCompositionGrid}
+            timerSeconds={studio.timerSeconds}
+            motionDuration={studio.motionDuration}
+            motionStyle={studio.motionStyle}
+            onSelectFilter={studio.setFilterId}
+            onSelectFrame={studio.selectPresetFrame}
+            onChangePaperBackground={studio.setPaperBackground}
+            onUploadPaperImage={studio.uploadPaperImage}
+            onClearPaperImage={studio.clearPaperImage}
+            onChangeCaption={studio.setCaption}
+            onToggleDateStamp={() => studio.setShowDateStamp((prev) => !prev)}
+            onToggleMirror={() => studio.setMirror((p) => !p)}
+            onChangeZoom={studio.setCameraZoom}
+            onToggleGrid={() => studio.setShowCompositionGrid((p) => !p)}
+            onChangeTimer={studio.setTimerSeconds}
+            onChangeMotionDuration={studio.setMotionDuration}
+            onToggleMotionStyle={() => studio.setMotionStyle((p) => (p === 'boomerang' ? 'loop' : 'boomerang'))}
+            onOpenCamera={() => { sampleMatch.setIsCameraOpen(true); ensureCameraStream(); }}
+            onOpenFrameGallery={() => { stopAllCameras(); setIsFrameGallery(true); }}
+            onSelectStudioMode={handleSelectStudioMode}
+          />
+        </Suspense>
       ) : (
-        <Suspense
-          fallback={(
-            <div className="flex flex-1 items-center justify-center p-8 text-xs" style={{ color: 'var(--hb-muted)' }}>
-              Loading studio...
-            </div>
-          )}
-        >
+        <Suspense fallback={<div className="flex flex-1 items-center justify-center p-8 text-xs" style={{ color: 'var(--hb-muted)' }}>Loading studio...</div>}>
           <ClassicStripWorkspace
             camera={camera}
             splitMode={studio.splitMode}
             soundEnabled={studio.soundEnabled}
             onSplitModeChange={studio.setSplitMode}
             onEnsureCameraStream={ensureCameraStream}
-            onFilledCountChange={(count) => {
-              setClassicFilledCount(count);
-              setClassicHasShotsPersisted(count > 0);
-            }}
+            onFilledCountChange={(count) => { setClassicFilledCount(count); setClassicHasShotsPersisted(count > 0); }}
             onCameraOpenChange={setClassicCameraOpen}
             registerControls={(controls) => { classicControlsRef.current = controls; }}
+            pendingGallerySelection={pendingGallerySelection}
+            onOpenFrameGallery={() => { stopAllCameras(); setIsFrameGallery(true); }}
+            onSelectStudioMode={handleSelectStudioMode}
+            openLayoutNonce={classicLayoutNonce}
           />
         </Suspense>
       )}

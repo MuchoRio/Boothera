@@ -5,7 +5,7 @@ import type { useCameraStream } from '../hooks/useCameraStream';
 import type { useSampleMatch } from '../hooks/useSampleMatch';
 import type {
   EffectOptions, FilterId, FilterPreset, FrameId, FramePreset,
-  MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig, TimerSeconds,
+  MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig, StudioShootMode, TimerSeconds,
 } from '../types/booth';
 import type { SampleCategory } from '../types/sampleMatch';
 import { PhotoCropModal } from './PhotoCropModal';
@@ -50,6 +50,8 @@ interface SampleMatchWorkspaceProps {
   onChangeMotionDuration: (sec: MotionClipDuration) => void;
   onToggleMotionStyle: () => void;
   onOpenCamera: () => void;
+  onOpenFrameGallery?: () => void;
+  onSelectStudioMode?: (mode: StudioShootMode) => void;
 }
 
 export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
@@ -223,6 +225,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onChangePaperBackground={props.onChangePaperBackground}
             onUploadPaperImage={props.onUploadPaperImage}
             onClearPaperImage={props.onClearPaperImage}
+            onOpenFrameGallery={props.onOpenFrameGallery}
+            onSelectStudioMode={props.onSelectStudioMode}
             onChangeCaption={props.onChangeCaption}
             onToggleDateStamp={props.onToggleDateStamp}
           />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import {
   MAX_STICKER_SIZE,
@@ -7,7 +7,41 @@ import {
   STICKER_CATEGORIES,
   type StickerCategoryId,
 } from '../config/stickers';
+import {
+  drawVectorSticker,
+  getVectorStickerId,
+  getVectorStickerLabel,
+  isVectorSticker,
+} from '../engine/vectorStickers';
 import type { StripSticker } from '../types/booth';
+
+function VectorStickerButton({ content, onAdd }: { content: string; onAdd: () => void }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  const label = getVectorStickerLabel(content);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.save();
+    ctx.translate(c.width / 2, c.height / 2);
+    drawVectorSticker(ctx, getVectorStickerId(content), c.width * 0.78, true);
+    ctx.restore();
+  }, [content]);
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={`Add sticker ${label}`}
+      onClick={onAdd}
+      className="inline-flex h-12 items-center justify-center rounded-xl border p-1 transition-transform active:scale-95"
+      style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+    >
+      <canvas ref={ref} width={40} height={40} className="h-9 w-9" />
+    </button>
+  );
+}
 
 interface StickerControlsProps {
   stickers: ReadonlyArray<StripSticker>;
@@ -26,7 +60,7 @@ export function StickerControls({
   onRemoveSticker,
   onClearStickers,
 }: StickerControlsProps) {
-  const [categoryId, setCategoryId] = useState<StickerCategoryId>('love');
+  const [categoryId, setCategoryId] = useState<StickerCategoryId>('deco');
   const [customText, setCustomText] = useState<string>('');
 
   const activeCategory =
@@ -66,7 +100,13 @@ export function StickerControls({
         })}
       </div>
 
-      {activeCategory.isTag ? (
+      {activeCategory.isVector ? (
+        <div className="grid max-h-[168px] grid-cols-4 gap-1.5 overflow-y-auto pr-0.5">
+          {activeCategory.items.map((item) => (
+            <VectorStickerButton key={item} content={item} onAdd={() => onAddSticker(item, true)} />
+          ))}
+        </div>
+      ) : activeCategory.isTag ? (
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {activeCategory.items.map((item) => (
             <button
@@ -145,7 +185,10 @@ export function StickerControls({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold">
-              Selected: <span className="text-sm">{selectedSticker.content}</span>
+              Selected:{' '}
+              <span className="text-sm">
+                {isVectorSticker(selectedSticker.content) ? getVectorStickerLabel(selectedSticker.content) : selectedSticker.content}
+              </span>
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               <button

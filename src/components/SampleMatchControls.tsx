@@ -1,7 +1,7 @@
 import { Layers } from 'lucide-react';
 import { BORDERLESS_FRAME_STYLE } from '../config/effectTargets';
 import type {
-  FilterId, FrameId, FrameOverlayId, FramePreset, PaperBackgroundConfig, StripSticker, TimerSeconds,
+  FilterId, FrameId, FrameOverlayId, FramePreset, PaperBackgroundConfig, StripSticker, StudioShootMode, TimerSeconds,
 } from '../types/booth';
 import type {
   SampleAssetItem, SampleCaptureMode, SampleCategory, SampleFrameStyle,
@@ -13,6 +13,7 @@ import { PoseStyleTabPanel } from './PoseStyleTabPanel';
 import { SampleFramedFinishControls } from './SampleFramedFinishControls';
 import { SampleGalleryPicker } from './SampleGalleryPicker';
 import { StickerControls } from './StickerControls';
+import { StudioModeSwitcher } from './StudioModeSwitcher';
 
 export type PoseSetupTabId = 'layout' | 'poses' | 'style' | 'stickers';
 
@@ -42,6 +43,7 @@ interface SampleMatchControlsProps {
   onChangeCutStyle: (style: FrameOverlayId) => void; onChangeCutStyleOnlyUser: (onlyUser: boolean) => void;
   onSelectFrame: (id: FrameId) => void; onChangePaperBackground: React.Dispatch<React.SetStateAction<PaperBackgroundConfig>>;
   onUploadPaperImage: (file: File) => void; onClearPaperImage: () => void;
+  onOpenFrameGallery?: () => void; onSelectStudioMode?: (mode: StudioShootMode) => void;
   onChangeCaption: (value: string) => void; onToggleDateStamp: () => void;
 }
 
@@ -60,6 +62,7 @@ export function SampleMatchControls({
   onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangeCaptureMode,
   onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onChangeCutStyle, onChangeCutStyleOnlyUser, onSelectFrame,
   onChangePaperBackground, onUploadPaperImage, onClearPaperImage,
+  onOpenFrameGallery, onSelectStudioMode,
   onChangeCaption, onToggleDateStamp,
 }: SampleMatchControlsProps) {
   const isSide = config.outputLayout === 'side';
@@ -77,6 +80,7 @@ export function SampleMatchControls({
     <SampleFramedFinishControls
       frameId={frameId} onSelectFrame={onSelectFrame} paperBackground={paperBackground}
       onChangePaperBackground={onChangePaperBackground} onUploadPaperImage={onUploadPaperImage} onClearPaperImage={onClearPaperImage}
+      onOpenFrameGallery={onOpenFrameGallery}
       caption={caption} onChangeCaption={onChangeCaption} showDateStamp={showDateStamp} onToggleDateStamp={onToggleDateStamp}
     />
   ) : null;
@@ -129,6 +133,7 @@ export function SampleMatchControls({
 
       {activeTab === 'layout' && (
         <div className="space-y-4">
+          <StudioModeSwitcher activeMode="pose-match" onSelectMode={onSelectStudioMode} />
           <div className="space-y-2">
             <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
               Arrangement

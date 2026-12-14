@@ -5,7 +5,7 @@ import { hasCustomFilterOverrides, hasCustomOverlayOverrides } from '../config/s
 import { computeStripGeometry, getSlotAspect } from '../engine/layoutMath';
 import { useBoothSession } from '../hooks/useBoothSession';
 import type { useCameraStream } from '../hooks/useCameraStream';
-import type { SplitMode } from '../types/booth';
+import type { GalleryFrameSelection, SplitMode, StudioShootMode } from '../types/booth';
 import { FloatingStudioDock, StudioOptionPanel, type DockSheetId } from './FloatingStudioDock';
 import { PhotoCropModal } from './PhotoCropModal';
 import { StripEditSheet } from './StripEditSheet';
@@ -20,6 +20,10 @@ interface ClassicStripWorkspaceProps {
   onFilledCountChange: (count: number) => void;
   onCameraOpenChange?: (open: boolean) => void;
   registerControls?: (controls: { cancelCapture: () => void; closeCamera: () => void }) => void;
+  pendingGallerySelection?: GalleryFrameSelection | null;
+  onOpenFrameGallery?: () => void;
+  onSelectStudioMode?: (mode: StudioShootMode) => void;
+  openLayoutNonce?: number;
 }
 
 export default function ClassicStripWorkspace({
@@ -31,32 +35,46 @@ export default function ClassicStripWorkspace({
   onFilledCountChange,
   onCameraOpenChange,
   registerControls,
+  pendingGallerySelection,
+  onOpenFrameGallery,
+  onSelectStudioMode,
+  openLayoutNonce = 0,
 }: ClassicStripWorkspaceProps) {
   const session = useBoothSession(camera.videoRef, splitMode, camera.hasHardwareWide);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [cameraViewMode, setCameraViewMode] = useState<'hybrid' | 'slot'>('hybrid');
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(null);
-  const [activeSheet, setActiveSheet] = useState<DockSheetId | 'strip-edit' | null>(null);
+  const [activeSheet, setActiveSheet] = useState<DockSheetId | 'strip-edit' | null>(openLayoutNonce > 0 ? 'layout' : null);
   const [cropSlotIndex, setCropSlotIndex] = useState<number | null>(null);
   const [replaySignal, setReplaySignal] = useState(0);
   const prevCapturingRef = useRef<boolean>(session.isCapturing);
+  const lastGalleryNonceRef = useRef<number>(0);
+  const lastLayoutNonceRef = useRef<number>(openLayoutNonce);
 
   useEffect(() => {
-    if (session.hydrated && session.splitMode !== splitMode) {
-      session.setSplitMode(splitMode);
+    if (openLayoutNonce > 0 && openLayoutNonce !== lastLayoutNonceRef.current) {
+      lastLayoutNonceRef.current = openLayoutNonce;
+      setActiveSheet('layout');
     }
+  }, [openLayoutNonce]);
+
+  useEffect(() => {
+    if (!session.hydrated || !pendingGallerySelection) return;
+    if (pendingGallerySelection.nonce === lastGalleryNonceRef.current) return;
+    lastGalleryNonceRef.current = pendingGallerySelection.nonce;
+    session.applyGallerySelection(pendingGallerySelection);
+  }, [pendingGallerySelection, session]);
+
+  useEffect(() => {
+    if (session.hydrated && session.splitMode !== splitMode) session.setSplitMode(splitMode);
   }, [session.hydrated, session.setSplitMode, session.splitMode, splitMode]);
 
   useEffect(() => {
-    if (session.soundEnabled !== soundEnabled) {
-      session.setSoundEnabled(soundEnabled);
-    }
+    if (session.soundEnabled !== soundEnabled) session.setSoundEnabled(soundEnabled);
   }, [session.setSoundEnabled, session.soundEnabled, soundEnabled]);
 
   useEffect(() => {
-    if (session.hydrated) {
-      onFilledCountChange(session.filledCount);
-    }
+    if (session.hydrated) onFilledCountChange(session.filledCount);
   }, [onFilledCountChange, session.filledCount, session.hydrated]);
 
   useEffect(() => {
@@ -64,18 +82,13 @@ export default function ClassicStripWorkspace({
   }, [isCameraOpen, onCameraOpenChange]);
 
   useEffect(() => {
-    if (isCameraOpen && camera.status === 'ready') {
-      camera.applyZoomMode(session.cameraZoom).catch(() => undefined);
-    }
+    if (isCameraOpen && camera.status === 'ready') camera.applyZoomMode(session.cameraZoom).catch(() => undefined);
   }, [camera.applyZoomMode, camera.status, isCameraOpen, session.cameraZoom]);
 
   useEffect(() => {
     registerControls?.({
       cancelCapture: session.cancelCapture,
-      closeCamera: () => {
-        setIsCameraOpen(false);
-        setActiveSheet(null);
-      },
+      closeCamera: () => { setIsCameraOpen(false); setActiveSheet(null); },
     });
   }, [registerControls, session.cancelCapture]);
 
@@ -126,12 +139,8 @@ export default function ClassicStripWorkspace({
     setCameraZoom: session.setCameraZoom,
   });
   classicKeyStateRef.current = {
-    cameraStatus: camera.status,
-    isCapturing: session.isCapturing,
-    cancelCapture: session.cancelCapture,
-    handleStartCapture,
-    cameraZoom: session.cameraZoom,
-    setCameraZoom: session.setCameraZoom,
+    cameraStatus: camera.status, isCapturing: session.isCapturing, cancelCapture: session.cancelCapture,
+    handleStartCapture, cameraZoom: session.cameraZoom, setCameraZoom: session.setCameraZoom,
   };
 
   useEffect(() => {
@@ -139,13 +148,8 @@ export default function ClassicStripWorkspace({
     const onKeyDown = (e: KeyboardEvent) => {
       const activeEl = document.activeElement as HTMLElement | null;
       const tag = activeEl?.tagName;
-      if (
-        tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' ||
-        activeEl?.isContentEditable || activeEl?.getAttribute('role') === 'button' ||
-        activeEl?.closest('button, a, [role="button"]')
-      ) {
-        return;
-      }
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' ||
+        activeEl?.isContentEditable || activeEl?.getAttribute('role') === 'button' || activeEl?.closest('button, a, [role="button"]')) return;
       const cur = classicKeyStateRef.current;
       if (e.code === 'Space') {
         e.preventDefault();
@@ -220,12 +224,10 @@ export default function ClassicStripWorkspace({
                 onCloseSheet={() => setActiveSheet(null)}
                 layoutId={session.layoutId} onSelectLayout={session.setLayoutId}
                 slotCount={session.layout.slotCount} splitMode={session.splitMode}
-                onChangeSplitMode={(mode) => {
-                  session.setSplitMode(mode);
-                  onSplitModeChange?.(mode);
-                }}
+                onChangeSplitMode={(mode) => { session.setSplitMode(mode); onSplitModeChange?.(mode); }}
                 filterId={session.filterId} onSelectFilter={session.setFilterId}
                 effects={session.effects} onChangeEffects={session.setEffects} frameConfig={session.frameConfig}
+                onOpenFrameGallery={onOpenFrameGallery} onSelectStudioMode={onSelectStudioMode}
               />
               <StripEditSheet
                 open={activeSheet === 'strip-edit'}
@@ -239,20 +241,12 @@ export default function ClassicStripWorkspace({
                 cuts={cutGeometry.cuts} slots={cutGeometry.slots} shots={session.shots}
                 isCameraReady={camera.status === 'ready'} isCapturing={session.isCapturing}
                 activeSlotIndex={session.activeSlotIndex}
-                onRetakeSlot={(idx) => {
-                  setActiveSheet(null);
-                  openCameraView(idx);
-                  session.retakeSlot(idx);
-                }}
+                onRetakeSlot={(idx) => { setActiveSheet(null); openCameraView(idx); session.retakeSlot(idx); }}
                 onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
                 onCropSlot={(idx) => setCropSlotIndex(idx)}
                 onClearSlot={session.clearSlot} onSwapCut={session.swapCut}
                 filledCount={session.filledCount}
-                onReplayDelivery={() => {
-                  setActiveSheet(null);
-                  setIsCameraOpen(false);
-                  setReplaySignal((n) => n + 1);
-                }}
+                onReplayDelivery={() => { setActiveSheet(null); setIsCameraOpen(false); setReplaySignal((n) => n + 1); }}
               />
             </div>
           )}

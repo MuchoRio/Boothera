@@ -1,15 +1,20 @@
 import { useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { BORDERLESS_FRAME_STYLE, isStripSeamless } from '../config/effectTargets';
+import { getFrameGalleryTemplate } from '../config/frameGallery';
 import { LAYOUT_PRESETS } from '../config/presets';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
-import type { LayoutId, SplitMode, StripFrameStyle } from '../types/booth';
+import type { LayoutId, SplitMode, StripFrameStyle, StudioShootMode } from '../types/booth';
 import { PaperControls } from './PaperControls';
+import { StudioModeSwitcher } from './StudioModeSwitcher';
 
 interface LayoutFrameControlsProps {
   layoutId: LayoutId;
   onSelectLayout: (id: LayoutId) => void;
   splitMode: SplitMode;
   frameConfig: FrameCustomizationState;
+  onOpenFrameGallery?: () => void;
+  onSelectStudioMode?: (mode: StudioShootMode) => void;
 }
 
 export function LayoutFrameControls({
@@ -17,11 +22,23 @@ export function LayoutFrameControls({
   onSelectLayout,
   splitMode,
   frameConfig,
+  onOpenFrameGallery,
+  onSelectStudioMode,
 }: LayoutFrameControlsProps) {
   const [subTab, setSubTab] = useState<'grid' | 'frame'>('grid');
   const hasCustomPaper = frameConfig.paperBackground.mode !== 'preset';
+  const activeGalleryTpl = getFrameGalleryTemplate(frameConfig.paperBackground.frameTemplateId);
+  const hasCustomOverlay = Boolean(frameConfig.paperBackground.customFrameOverlayUrl);
   const isBorderless = isStripSeamless(layoutId, frameConfig.paperBackground, frameConfig.frameId);
   const currentStyle: StripFrameStyle = isBorderless ? BORDERLESS_FRAME_STYLE : 'framed';
+
+  const clearGalleryFrame = () => {
+    frameConfig.setPaperBackground((prev) => ({
+      ...prev,
+      frameTemplateId: null,
+      customFrameOverlayUrl: null,
+    }));
+  };
 
   const setFrameStyle = (style: StripFrameStyle) => {
     frameConfig.setPaperBackground((prev) => ({
@@ -33,6 +50,57 @@ export function LayoutFrameControls({
 
   return (
     <div className="space-y-3">
+      <StudioModeSwitcher
+        activeMode={splitMode === 'half' ? 'split-lr' : 'free-strip'}
+        onSelectMode={onSelectStudioMode}
+      />
+
+      {(activeGalleryTpl || hasCustomOverlay) ? (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+        >
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
+              Active Illustrated Frame
+            </span>
+            <span className="block truncate text-xs font-semibold" style={{ color: 'var(--hb-ink)' }}>
+              {activeGalleryTpl ? activeGalleryTpl.title : 'Custom PNG Frame'}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {onOpenFrameGallery && (
+              <button
+                type="button"
+                onClick={onOpenFrameGallery}
+                className="h-7 shrink-0 whitespace-nowrap rounded-lg border px-2 text-[11px] font-semibold transition-opacity hover:opacity-80"
+                style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+              >
+                Gallery
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={clearGalleryFrame}
+              className="h-7 shrink-0 whitespace-nowrap rounded-lg px-2 text-[11px] font-semibold transition-opacity hover:opacity-85"
+              style={{ backgroundColor: 'var(--hb-ink)', color: 'var(--hb-surface)' }}
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      ) : onOpenFrameGallery ? (
+        <button
+          type="button"
+          onClick={onOpenFrameGallery}
+          className="flex h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border text-xs font-semibold transition-opacity hover:opacity-85"
+          style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+        >
+          <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--hb-accent)' }} />
+          Browse 24 Illustrated Frames
+        </button>
+      ) : null}
+
       <div className="space-y-1.5">
         <span className="block text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
           Frame Style

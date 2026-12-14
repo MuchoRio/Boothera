@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { LayoutGrid, SlidersHorizontal, SmilePlus, UserRound, X } from 'lucide-react';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
-import type { EffectOptions, FilterId, LayoutId, SplitMode } from '../types/booth';
+import type { EffectOptions, FilterId, LayoutId, SplitMode, StudioShootMode } from '../types/booth';
 import { EffectsControls } from './EffectsControls';
 import { LayoutFrameControls } from './LayoutFrameControls';
 import { PoseControls } from './PoseControls';
@@ -33,6 +33,8 @@ interface StudioOptionPanelProps {
   effects: EffectOptions;
   onChangeEffects: (next: EffectOptions) => void;
   frameConfig: FrameCustomizationState;
+  onOpenFrameGallery?: () => void;
+  onSelectStudioMode?: (mode: StudioShootMode) => void;
 }
 
 const SHEET_META: Record<DockSheetId, { label: string; title: string; icon: typeof LayoutGrid }> = {
@@ -47,7 +49,7 @@ export function StudioOptionPanel(props: StudioOptionPanelProps) {
   const {
     activeSheet, onCloseSheet,
     layoutId, onSelectLayout, slotCount, splitMode, onChangeSplitMode,
-    filterId, onSelectFilter, effects, onChangeEffects, frameConfig,
+    filterId, onSelectFilter, effects, onChangeEffects, frameConfig, onOpenFrameGallery, onSelectStudioMode,
   } = props;
 
   useEffect(() => {
@@ -94,7 +96,14 @@ export function StudioOptionPanel(props: StudioOptionPanelProps) {
 
       <div className="flex-1 overflow-y-auto p-3.5">
         {activeSheet === 'layout' && (
-          <LayoutFrameControls layoutId={layoutId} onSelectLayout={onSelectLayout} splitMode={splitMode} frameConfig={frameConfig} />
+          <LayoutFrameControls
+            layoutId={layoutId}
+            onSelectLayout={onSelectLayout}
+            splitMode={splitMode}
+            frameConfig={frameConfig}
+            onOpenFrameGallery={onOpenFrameGallery}
+            onSelectStudioMode={onSelectStudioMode}
+          />
         )}
 
         {activeSheet === 'filter' && (

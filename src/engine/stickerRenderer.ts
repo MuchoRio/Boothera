@@ -1,4 +1,5 @@
 import { isPlainTagText } from '../config/stickers';
+import { drawVectorSticker, getVectorStickerId, isVectorSticker } from './vectorStickers';
 import type { StripSticker } from '../types/booth';
 
 const EMOJI_FONT_STACK =
@@ -27,7 +28,11 @@ export function drawStickers(
     let boxW = fontSize;
     let boxH = fontSize;
 
-    if (isTag) {
+    if (isVectorSticker(stk.content)) {
+      drawVectorSticker(ctx, getVectorStickerId(stk.content), fontSize, stk.outlined);
+      boxW = fontSize * 1.1;
+      boxH = fontSize * 1.1;
+    } else if (isTag) {
       const tagFontSize = Math.max(12, Math.round(fontSize * 0.48));
       ctx.font = `700 ${tagFontSize}px "Plus Jakarta Sans", -apple-system, sans-serif`;
       const textW = ctx.measureText(stk.content).width;

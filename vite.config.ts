@@ -11,4 +11,13 @@ export default defineConfig({
   preview: {
     port: 4190,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'lucide-react'],
+        },
+      },
+    },
+  },
 });

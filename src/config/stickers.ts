@@ -1,15 +1,23 @@
+import { VECTOR_STICKER_PREFIX, VECTOR_STICKERS } from '../engine/vectorStickers';
 import type { StripSticker } from '../types/booth';
 
-export type StickerCategoryId = 'love' | 'faces' | 'poses' | 'cute' | 'sparkle' | 'vibe' | 'tags';
+export type StickerCategoryId = 'deco' | 'love' | 'faces' | 'poses' | 'cute' | 'critters' | 'cafe' | 'y2k' | 'sparkle' | 'vibe' | 'tags';
 
 export interface StickerCategory {
   id: StickerCategoryId;
   label: string;
   isTag?: boolean;
+  isVector?: boolean;
   items: readonly string[];
 }
 
 export const STICKER_CATEGORIES: readonly StickerCategory[] = [
+  {
+    id: 'deco',
+    label: 'Deco',
+    isVector: true,
+    items: VECTOR_STICKERS.map((s) => s.content),
+  },
   {
     id: 'love',
     label: 'Love',
@@ -31,6 +39,21 @@ export const STICKER_CATEGORIES: readonly StickerCategory[] = [
     items: ['🎀', '🌸', '🌷', '🌼', '🦋', '🧸', '🐰', '🐱', '🐶', '🐻', '🐼', '🐥', '🍓', '🍒', '🍑', '🍰', '🧁', '🧋'],
   },
   {
+    id: 'critters',
+    label: 'Critters',
+    items: ['🐸', '🦊', '🐧', '🐹', '🐨', '🐯', '🦁', '🐮', '🐷', '🐙', '🐳', '🦄', '🐝', '🐞', '🐾', '🐣', '🦆', '🦭'],
+  },
+  {
+    id: 'cafe',
+    label: 'Cafe',
+    items: ['🥐', '🥞', '🧇', '🍩', '🍪', '🍮', '🍨', '🍧', '🍡', '🍵', '☕', '🥤', '🍫', '🍬', '🍭', '🥧', '🍇', '🍉'],
+  },
+  {
+    id: 'y2k',
+    label: 'Y2K',
+    items: ['👾', '🕹️', '📼', '📻', '📟', '🦋', '💿', '⚡', '🎧', '🩵', '🪩', '🛸', '🪐', '🔮', '🧷', '🛼', '⭐', '💎'],
+  },
+  {
     id: 'sparkle',
     label: 'Sky',
     items: ['✨', '⭐', '🌟', '💫', '⚡', '🔥', '🌈', '☀️', '🌙', '☁️', '🫧', '❄️', '🪩', '🎈', '🎆', '🌊', '💥', '🎇'],
@@ -44,7 +67,10 @@ export const STICKER_CATEGORIES: readonly StickerCategory[] = [
     id: 'tags',
     label: 'Tags',
     isTag: true,
-    items: ['LOVE', 'BESTIE', 'XOXO', 'SEOUL', 'CUTE', '2026', 'BFFS', 'MINE'],
+    items: [
+      'LOVE', 'BESTIE', 'XOXO', 'SEOUL', 'CUTE', '2026', 'BFFS', 'MINE',
+      'SO CUTE', 'Y2K', 'MAIN CHAR', 'DATE NIGHT', 'BDAY', 'SLAY', 'MEMORY', 'LUCKY',
+    ],
   },
 ];
 
@@ -88,6 +114,7 @@ export function clampStickerRotation(deg: number): number {
 }
 
 export function isPlainTagText(content: string): boolean {
+  if (content.startsWith(VECTOR_STICKER_PREFIX)) return false;
   return /^[A-Za-z0-9\s!?.&+-]+$/.test(content);
 }
 
@@ -96,7 +123,8 @@ export function createSticker(
   existingCount: number,
   outlined?: boolean,
 ): StripSticker | null {
-  const cleaned = rawContent.trim().slice(0, MAX_STICKER_TEXT_LENGTH);
+  const isVec = rawContent.startsWith(VECTOR_STICKER_PREFIX);
+  const cleaned = isVec ? rawContent.trim() : rawContent.trim().slice(0, MAX_STICKER_TEXT_LENGTH);
   if (!cleaned) {
     return null;
   }
@@ -116,6 +144,6 @@ export function createSticker(
     yPct: clampStickerPosition(0.24 + rowOffset),
     size: DEFAULT_STICKER_SIZE,
     rotation: 0,
-    outlined: outlined ?? isPlainTagText(cleaned),
+    outlined: outlined ?? (isVec || isPlainTagText(cleaned)),
   };
 }
