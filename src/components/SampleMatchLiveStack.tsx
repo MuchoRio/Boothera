@@ -1,16 +1,18 @@
 import { composeVideoFilter, composeVideoTransform, isWideZoom } from '../config/cameraOptics';
+import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { DEFAULT_PAPER_BACKGROUND, computeRelativeLuminance, needsFooterReadabilityPill } from '../config/paperPatterns';
 import {
   SAMPLE_PANEL_ASPECT,
   computeLiveStageMaxWidthCss,
   type SampleLiveLayoutMode,
 } from '../config/sampleLibrary';
-import { formatDateStamp } from '../engine/layoutMath';
+import { clampCaption, formatDateStamp } from '../engine/layoutMath';
 import type { CameraStatus, CapturedShot, FilterPreset, FramePreset, PaperBackgroundConfig } from '../types/booth';
 import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../types/sampleMatch';
 import { CameraEmptyState } from './CameraEmptyState';
 import { CameraZoomPill, CompositionGridLines } from './CameraZoomPill';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
+import { LiveFrameTemplateOverlay } from './LiveFrameTemplateOverlay';
 import { LivePaperBackdrop } from './LivePaperBackdrop';
 
 interface SampleMatchLiveStackProps {
@@ -59,12 +61,18 @@ export function SampleMatchLiveStack({
   const wideActive = isWideZoom(cameraZoom);
   const liveStageMaxWidth = computeLiveStageMaxWidthCss(liveLayout, activeAspect, framed, userSlotCount > 1);
   const cutStyle = config.cutStyle ?? 'none';
-  const applyToSample = cutStyle !== 'none' && !config.cutStyleOnlyUser;
-  const applyToUser = cutStyle !== 'none';
+  const resolvedPaperBg = paperBackground ?? DEFAULT_PAPER_BACKGROUND;
+  const activeTemplate = framed ? getFrameGalleryTemplate(resolvedPaperBg.frameTemplateId) : null;
   const samplePanelIdx = config.samplePosition === 'top' ? focusUserSlot * 2 : focusUserSlot * 2 + 1;
   const userPanelIdx = config.samplePosition === 'top' ? focusUserSlot * 2 + 1 : focusUserSlot * 2;
+  const sampleTemplateShape = getTemplateCutShape(activeTemplate, samplePanelIdx);
+  const userTemplateShape = getTemplateCutShape(activeTemplate, userPanelIdx);
+  const applyToSample = (cutStyle !== 'none' && !config.cutStyleOnlyUser) || Boolean(sampleTemplateShape && sampleTemplateShape !== 'rect');
+  const applyToUser = cutStyle !== 'none' || Boolean(userTemplateShape && userTemplateShape !== 'rect');
   const liveCutH = Math.round(480 / Math.max(0.5, activeAspect));
-  const resolvedPaperBg = paperBackground ?? DEFAULT_PAPER_BACKGROUND;
+  const normalizedCap = clampCaption(caption);
+  const skipDefaultFooter = Boolean(activeTemplate) && (normalizedCap === activeTemplate!.defaultCaption || normalizedCap === 'BOOTHERA');
+  const liveRefWidth = isSideBySide ? 960 : 720;
 
   const samplePanel = (
     <div
@@ -88,6 +96,7 @@ export function SampleMatchLiveStack({
           cut={{ cutIndex: samplePanelIdx, x: 0, y: 0, width: 480, height: liveCutH, radius: framed ? 4 : 0, slotIndices: [] }}
           frameOverlay={cutStyle} splitMode="full" frame={frame}
           paperBackground={resolvedPaperBg} cutPoseIds={[]} drawPoses={false} maskColor={framed ? undefined : '#161514'}
+          forcedCutShape={sampleTemplateShape} forcedBorderColor={activeTemplate?.slotBorderColor}
         />
       )}
     </div>
@@ -123,6 +132,7 @@ export function SampleMatchLiveStack({
           cut={{ cutIndex: userPanelIdx, x: 0, y: 0, width: 480, height: liveCutH, radius: framed ? 4 : 0, slotIndices: [] }}
           frameOverlay={cutStyle} splitMode="full" frame={frame}
           paperBackground={resolvedPaperBg} cutPoseIds={[]} drawPoses={false} maskColor={framed ? undefined : '#161514'}
+          forcedCutShape={userTemplateShape} forcedBorderColor={activeTemplate?.slotBorderColor}
         />
       )}
       {isCameraReady && (
@@ -164,7 +174,14 @@ export function SampleMatchLiveStack({
           <LivePaperBackdrop
             frame={frame}
             paperBackground={paperBackground}
-            referenceWidth={isSideBySide ? 960 : 720}
+            referenceWidth={liveRefWidth}
+          />
+        )}
+        {activeTemplate && (
+          <LiveFrameTemplateOverlay
+            template={activeTemplate}
+            layer="backdrop"
+            referenceWidth={liveRefWidth}
           />
         )}
         {framed && paperBackground?.customFrameOverlayUrl && (
@@ -178,7 +195,18 @@ export function SampleMatchLiveStack({
         <div className={`relative z-[1] ${isSideBySide ? `grid grid-cols-2 ${framed ? 'gap-1.5' : 'gap-0'}` : `flex flex-col ${framed ? 'gap-1.5' : 'gap-0'}`}`}>
           {orderedPanels}
         </div>
-        {framed && (() => {
+        {activeTemplate && (
+          <LiveFrameTemplateOverlay
+            template={activeTemplate}
+            layer="foreground"
+            referenceWidth={liveRefWidth}
+            omitFooterLabel={!skipDefaultFooter}
+            zIndexClass="z-[3]"
+          />
+        )}
+        {framed && (skipDefaultFooter ? (
+          <div aria-hidden="true" className="h-9" />
+        ) : (() => {
           const showPill = needsFooterReadabilityPill(paperBackground);
           const isDarkInk = computeRelativeLuminance(frame.inkColor) < 0.35;
           return (
@@ -201,7 +229,7 @@ export function SampleMatchLiveStack({
               </div>
             </div>
           );
-        })()}
+        })())}
       </div>
 
       {userSlotCount > 1 && (

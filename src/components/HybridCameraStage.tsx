@@ -1,5 +1,6 @@
 import { composeVideoFilter, composeVideoTransform, isWideZoom } from '../config/cameraOptics';
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
+import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { getFilterPreset } from '../config/presets';
 import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
 import type {
@@ -91,6 +92,8 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
     ? getFilterPreset(resolveFilterIdForSlot(partnerIndex, filter.id, styleOverrides?.slotFilters))
     : activeFilter;
   const activeCutOverlay = resolveOverlayForCut(cutIndex, frameOverlay, styleOverrides?.cutOverlays, splitMode);
+  const activeTemplate = getFrameGalleryTemplate(paperBackground.frameTemplateId);
+  const templateCutShape = getTemplateCutShape(activeTemplate, cutIndex);
 
   const targetSide = splitMode === 'half' ? activeHalfSide : 'full';
   const showActiveMood = shouldApplyEffectToSlot(effects.moodLight.targetSide, effects.moodLight.targetCuts, targetSide, cutIndex);
@@ -194,12 +197,13 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
                 {showActivePrint && <ViewfinderPrintWindow printWindow={effects.printWindow} />}
               </>
             )}
-            {activeCutOverlay !== 'none' && activeCutOverlay !== 'poses' && activeCutOverlay !== 'solo-guides' && (
+            {((activeCutOverlay !== 'none' && activeCutOverlay !== 'poses' && activeCutOverlay !== 'solo-guides') || (templateCutShape && templateCutShape !== 'rect')) && (
               <CutStyleLiveCanvas
                 width={480} height={Math.round(480 / Math.max(0.5, layoutAspect))}
                 cut={{ cutIndex, x: 0, y: 0, width: 480, height: Math.round(480 / Math.max(0.5, layoutAspect)), radius: 0, slotIndices: [] }}
                 frameOverlay={activeCutOverlay} splitMode={splitMode} frame={frame}
                 paperBackground={paperBackground} cutPoseIds={customPoseIds} drawPoses={false} maskColor="#161514"
+                forcedCutShape={templateCutShape} forcedBorderColor={activeTemplate?.slotBorderColor}
               />
             )}
             <ViewfinderGuides

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SAMPLE_PANEL_ASPECT, buildSampleMatchPanels, resolveLiveSampleLayout, type SampleLiveLayoutPreference } from '../config/sampleLibrary';
+import { buildSampleMatchPanels, type SampleLiveLayoutMode, type SampleLiveLayoutPreference } from '../config/sampleLibrary';
 import { computeSampleMatchGeometry, renderSampleMatchCanvas } from '../engine/sampleMatchRenderer';
 import { playPrintDeliver } from '../engine/shutterAudio';
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
@@ -83,9 +83,12 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const { handlePointerDown, handlePointerMove, handlePointerUp } = useStickerDrag({
     width: geometry.width, height: geometry.height, stickers, onSelectSticker, onMoveSticker,
   });
-  const activePairAspect = pairAspects[focusUserSlot] ?? SAMPLE_PANEL_ASPECT;
-  const liveLayout = resolveLiveSampleLayout(activePairAspect, liveLayoutPref);
+  const liveLayout: SampleLiveLayoutMode = liveLayoutPref === 'auto' ? config.outputLayout : liveLayoutPref;
   const motion = useMotionPlayback(userShots, motionStyle, isCameraOpen);
+
+  useEffect(() => {
+    setLiveLayoutPref('auto');
+  }, [config.outputLayout]);
 
   const triggerDelivery = useCallback(() => {
     if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);

@@ -7,6 +7,7 @@ import { DEFAULT_MOOD_LIGHT } from '../engine/moodLightRenderer';
 import { drawPaperBackground } from '../engine/paperRenderer';
 import { DEFAULT_PRINT_WINDOW } from '../engine/printWindowRenderer';
 import type {
+  CutShapeId,
   FrameOverlayId,
   FramePreset,
   PaperBackgroundConfig,
@@ -26,6 +27,8 @@ interface CutStyleLiveCanvasProps {
   cutPoseIds: ReadonlyArray<string>;
   drawPoses?: boolean;
   maskColor?: string;
+  forcedCutShape?: CutShapeId | null;
+  forcedBorderColor?: string | null;
 }
 
 export function CutStyleLiveCanvas({
@@ -39,6 +42,8 @@ export function CutStyleLiveCanvas({
   cutPoseIds,
   drawPoses = true,
   maskColor,
+  forcedCutShape,
+  forcedBorderColor,
 }: CutStyleLiveCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [loadedBgImg, setLoadedBgImg] = useState<HTMLImageElement | null>(null);
@@ -64,9 +69,10 @@ export function CutStyleLiveCanvas({
     if (!ctx) return;
 
     ctx.clearRect(0, 0, width, height);
-    if (frameOverlay === 'none') return;
+    const hasForcedShape = Boolean(forcedCutShape && forcedCutShape !== 'rect');
+    if (frameOverlay === 'none' && !hasForcedShape) return;
 
-    const cutShape = getCutShapeForIndex(cut.cutIndex, frameOverlay);
+    const cutShape = forcedCutShape ?? getCutShapeForIndex(cut.cutIndex, frameOverlay);
     if (cutShape !== 'rect') {
       ctx.save();
       ctx.beginPath();
@@ -88,7 +94,7 @@ export function CutStyleLiveCanvas({
     }
 
     const isPoseMode = frameOverlay === 'poses' || frameOverlay === 'solo-guides';
-    if (drawPoses || !isPoseMode) {
+    if (frameOverlay !== 'none' && (drawPoses || !isPoseMode)) {
       const renderOptions: StripRenderOptions = {
         layout: LAYOUT_PRESETS[0]!,
         splitMode,
@@ -120,14 +126,14 @@ export function CutStyleLiveCanvas({
     if (cutShape !== 'rect') {
       ctx.save();
       traceCutShapePath(ctx, cut.x, cut.y, cut.width, cut.height, cut.radius, cutShape);
-      ctx.strokeStyle = frame.borderColor;
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = forcedBorderColor ?? frame.borderColor;
+      ctx.lineWidth = forcedBorderColor ? 1.8 : 1;
       ctx.stroke();
       ctx.restore();
     }
   }, [
-    cut, cutPoseIds, drawPoses, frame, frameOverlay, height,
-    loadedBgImg, maskColor, paperBackground, splitMode, width,
+    cut, cutPoseIds, drawPoses, forcedBorderColor, forcedCutShape, frame, frameOverlay,
+    height, loadedBgImg, maskColor, paperBackground, splitMode, width,
   ]);
 
   return (
