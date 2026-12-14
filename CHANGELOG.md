@@ -4,6 +4,21 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.21.0] - 2026-12-14
+
+### Added
+- **9 3D Tactile Paper Patterns & Universal `Relief: Flat | Raised | Deboss` Finish (`paperTactilePatterns.ts` + `paperRenderer.ts`)**: Added 9 embossed/glossy Canvas 2D paper styles (`Quilted`, `Puff Hearts`, `Pearls`, `Ribbed`, `Waffle`, `Fluted`, `Puff Stars`, `Linen`, `Foil Shine`) bringing the library to **27** built-in paper patterns, plus a 3-mode `Relief` toggle (`Flat`, `Raised`, `Deboss`) in `PaperPatternGrid` & `PaperPatternSwatch` that renders raised bevel/drop-shadow or debossed letterpress relief across all 27 patterns.
+- **Full Cut Styles in `Pose Match` + 6 New Cut Styles Across All Modes (`cutDecorationsExtra.ts` + `frameOverlays.ts`)**: Added 6 new frame overlays (`Mat Bevel`, `Photo Corners`, `Contact Sheet`, `Craft Stitch`, `Y2K Digicam`, `Photocard Lace`) across `Pose Match` (14 Cut Styles with `My Photo Only | Both` targeting in `PoseCutStyleControls`), `Free Strip` (15 styles), and `Split L | R` (15 styles), rendered live in `SampleMatchLiveStack` and baked into 2x PNG/GIF/Video exports.
+- **6 Curated Pose Packs & `Shuffle All` in `Pose Match` (`samplePosePacks.ts` + `SamplePosePackBar.tsx`)**: Added 1-click themed pose packs (`Chaotic Cats`, `Cool Hoodie`, `Sweet Duo`, `Goofy Duo`, `Bestie Trio`, `Squad Chaos`) and `Shuffle All` multi-pair randomization inside `SampleGalleryPicker`.
+- **Compact `Paper | Filter | Cut Style` Sub-Tabs & Sticky Camera Stage (`PoseStyleTabPanel.tsx`)**: Consolidated the `Pose Match` `Style` inspector into 3 single-screen segmented sub-tabs with active customization indicator dots and pinned the left preview/camera column (`lg:sticky lg:top-4`) in both `SampleMatchWorkspace` and `ClassicStripWorkspace`.
+
+### Changed
+- **Sweet Spot (`+25–45%`) Responsive Camera & Desktop Workspace Scaling (`sampleLibrary.ts` + workspaces)**: Upgraded live viewfinders (`computeLiveStageMaxWidthCss`, `HybridCameraStage`, `StripPreviewPanel`, `DispenserChute`) to scale cleanly with `100dvh` on large desktop monitors (`1120px` / `2xl: 1200px` workspace, `Side` `640–700px`, `Stack` `256–520px`, `Hybrid` `540–600px`) while keeping shutter controls visible in one viewport.
+
+### Fixed
+- **Live Paper Background Preview Before Capture (`LivePaperBackdrop.tsx` + `InlineMiniStrip.tsx`)**: Fixed `Patterns`, `Import` background images, `Solid Only`, and `Date` stamp readability pills not appearing live on the `Pose Match` camera stage before taking a photo, and upgraded Classic `InlineMiniStrip` to render all 27 patterns accurately via `LivePaperBackdrop`.
+- **`CameraZoomPill` Narrow-Panel Clipping**: Added `px-1.5` and `max-w-full` wrappers around `CameraZoomPill` across `SampleMatchLiveStack`, `HybridCameraStage`, and `StripPreviewPanel` so `-` / `+` buttons never clip on narrow viewports.
+
 ## [1.20.1] - 2026-12-13
 
 ### Fixed
