@@ -4,6 +4,18 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.22.0] - 2026-12-14
+
+### Added
+- **Illustrated Frame Gallery (24 Templates, 10 Cutout Shapes & IG Story 9:16)**: Added `FrameGalleryView`, `FrameGalleryCards`, and `FrameGalleryPreviewModal` featuring 24 illustrated Canvas 2D frame templates across `Couple`, `Cute`, `Series`, `Music`, and `Birthday` categories (`frameGallery.ts`, `frameGalleryExtra.ts`, `frameGalleryArt.ts`, `frameGalleryArtExtra.ts`), a new `story` layout (`540x960` / `1080x1920` 2x PNG), and 6 new sculpted cutout shapes (`heart`, `scallop`, `star`, `oval`, `clover`, `diamond`) in `cutShapePaths.ts`.
+- **Custom Transparent PNG Frame Upload**: Added alpha-preserving `Upload PNG Frame` workflow persisted in IndexedDB (`customFrameStorage.ts`) with per-frame layout mapping (`4-Cut`, `2-Cut`, `3-Cut`, `6-Cut`, `IG Story`).
+- **Full Frame Gallery Support Inside `Pose Match`**: Integrated all 24 illustrated templates, 10 cutout shapes, and custom PNG overlays into `sampleMatchRenderer.ts` and `SampleFramedFinishControls.tsx`, including target mode selection (`Pose Match`, `Free Strip`, `Split L | R`) in `FrameGalleryView`.
+- **16 Vector Kiss-Cut Deco Stickers & 3 New Emoji Categories (`vectorStickers.ts` + `stickers.ts`)**: Added 16 Canvas 2D vector stickers (`Deco` category, with toggleable kiss-cut white outline), expanded categories with `Critters`, `Cafe`, and `Y2K`, and expanded photobooth pill tags to 16 labels.
+
+### Changed
+- **Unified Studio Navigation & In-Layout `Shoot Mode` Switcher**: Simplified `BoothHeader.tsx` to `Studio | Frames` and added `StudioModeSwitcher.tsx` inside both `Pose Match` and `Classic` `Layout` panels so switching between `Pose Match`, `Free Strip`, and `Split L | R` happens seamlessly in one place.
+- **Route & Vendor Code-Splitting**: Lazy-loaded `SampleMatchWorkspace`, dynamically imported `sampleMatchExporter` in `useSampleMatch.ts`, and separated `react-vendor` in `vite.config.ts` so every bundle chunk stays cleanly under the Vite chunk threshold.
+
 ## [1.21.0] - 2026-12-14
 
 ### Added
