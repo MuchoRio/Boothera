@@ -28,6 +28,12 @@ export const FRAME_OVERLAY_PRESETS: readonly FrameOverlayPreset[] = [
   { id: 'stamp', label: 'Stamp Perf', description: 'Postage stamp serrated notches with vintage postmark indices.', supportedModes: ['full', 'half'] },
   { id: 'washi', label: 'Washi Tape', description: 'Diagonal translucent pastel craft tape across frame corners.', supportedModes: ['full', 'half'] },
   { id: 'vhs', label: 'Retro VHS', description: '90s camcorder corner brackets with live REC timecode stamps.', supportedModes: ['full', 'half'] },
+  { id: 'bevel', label: 'Mat Bevel', description: 'Recessed 3D gallery mat border with subtle inner shadow and bevel highlight.', supportedModes: ['full', 'half'] },
+  { id: 'corners', label: 'Photo Corners', description: 'Vintage album mounting corners tucked over all four photo edges.', supportedModes: ['full', 'half'] },
+  { id: 'contact', label: 'Contact Sheet', description: 'Dark 35mm contact-sheet edge bands with amber frame numbers.', supportedModes: ['full', 'half'] },
+  { id: 'stitch', label: 'Craft Stitch', description: 'Scrapbook dashed thread border stitched neatly inside each frame.', supportedModes: ['full', 'half'] },
+  { id: 'digicam', label: 'Y2K Digicam', description: '2000s compact digicam LCD overlay with AF brackets, battery, and mode stamp.', supportedModes: ['full', 'half'] },
+  { id: 'lace', label: 'Photocard Lace', description: 'Delicate scalloped lace edge with micro eyelet dots like K-Pop photocards.', supportedModes: ['full', 'half'] },
 ];
 
 export const CUT_POSES = COUPLE_POSE_LIBRARY;
@@ -46,6 +52,10 @@ export function getSoloGuideForCut(cutIndex: number, customIds?: ReadonlyArray<s
 
 export function getFrameOverlaysForMode(splitMode: SplitMode): FrameOverlayPreset[] {
   return FRAME_OVERLAY_PRESETS.filter((preset) => preset.supportedModes.includes(splitMode));
+}
+
+export function getPoseMatchCutStyles(): FrameOverlayPreset[] {
+  return FRAME_OVERLAY_PRESETS.filter((preset) => preset.id !== 'poses' && preset.id !== 'solo-guides');
 }
 
 export function sanitizeFrameOverlayForMode(overlay: FrameOverlayId, splitMode: SplitMode): FrameOverlayId {

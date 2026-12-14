@@ -11,6 +11,7 @@ import type {
   SampleCategoryFilter,
   SamplePairCount,
 } from '../types/sampleMatch';
+import { SamplePosePackBar } from './SamplePosePackBar';
 
 interface SampleGalleryPickerProps {
   samples: readonly SampleAssetItem[];
@@ -19,6 +20,8 @@ interface SampleGalleryPickerProps {
   selectedSampleId: string;
   onSelectPairIndex: (idx: number) => void;
   onSelectSample: (id: string) => void;
+  onApplyPosePack?: (packId: string) => void;
+  onShuffleAllPairs?: (pool: readonly SampleAssetItem[]) => void;
   onUploadCustomSample: (file: File, category: SampleCategory) => void;
   onUploadPoseFile?: (file: File, category: SampleCategory) => void;
   onEditActivePose?: () => void;
@@ -33,6 +36,8 @@ export function SampleGalleryPicker({
   selectedSampleId,
   onSelectPairIndex,
   onSelectSample,
+  onApplyPosePack,
+  onShuffleAllPairs,
   onUploadCustomSample,
   onUploadPoseFile,
   onEditActivePose,
@@ -152,6 +157,14 @@ export function SampleGalleryPicker({
             );
           })}
         </div>
+      )}
+
+      {onApplyPosePack && (
+        <SamplePosePackBar
+          pairCount={pairCount}
+          onApplyPosePack={onApplyPosePack}
+          onShuffleAllPairs={onShuffleAllPairs ? () => onShuffleAllPairs(visibleSamples.length > 0 ? visibleSamples : samples) : undefined}
+        />
       )}
 
       <div

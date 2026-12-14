@@ -98,11 +98,14 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
   const showPartnerMood = shouldApplyEffectToSlot(effects.moodLight.targetSide, effects.moodLight.targetCuts, partnerSide, cutIndex);
   const showPartnerPrint = shouldApplyEffectToSlot(effects.printWindow.targetSide, effects.printWindow.targetCuts, partnerSide, cutIndex);
 
+  const safeAspect = Math.max(0.5, layoutAspect);
+  const stageMaxWidth = `min(100%, var(--hb-hybrid-max, 540px), calc(clamp(260px, 100dvh - 410px, 460px) * ${safeAspect.toFixed(4)}))`;
+
   return (
     <div className="w-full space-y-2">
       <div
-        className="relative mx-auto w-full max-w-[402px] overflow-hidden rounded-lg border"
-        style={{ aspectRatio: String(layoutAspect), backgroundColor: '#161514', borderColor: 'var(--hb-border)' }}
+        className="relative mx-auto w-full overflow-hidden rounded-lg border [--hb-hybrid-max:540px] 2xl:[--hb-hybrid-max:600px]"
+        style={{ maxWidth: stageMaxWidth, aspectRatio: String(layoutAspect), backgroundColor: '#161514', borderColor: 'var(--hb-border)' }}
       >
         <div
           className={`absolute inset-y-0 overflow-hidden ${
@@ -218,8 +221,8 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
               onToggleCard={onToggleIdeaCard}
               onClearCustomRef={onClearPoseRefImage}
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
-              <div className="pointer-events-auto">
+            <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center px-1.5">
+              <div className="pointer-events-auto max-w-full">
                 <CameraZoomPill zoom={cameraZoom} onChangeZoom={onChangeCameraZoom} disabled={isCapturing} />
               </div>
             </div>

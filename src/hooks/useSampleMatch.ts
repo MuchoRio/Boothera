@@ -3,6 +3,9 @@ import {
   DEFAULT_SAMPLE_MATCH_CONFIG, SAMPLE_PANEL_ASPECT,
   getUserSlotCountForSampleMatch, selectSampleCaptureTargets,
 } from '../config/sampleLibrary';
+import {
+  SAMPLE_POSE_PACKS, applyPosePackToPairIds, shuffleAllPairSampleIds,
+} from '../config/samplePosePacks';
 import { loadImageFileAsShot } from '../engine/captureFrame';
 import { captureShotWithBurst } from '../engine/motionCapture';
 import { createRunGuard } from '../engine/runGuard';
@@ -14,7 +17,7 @@ import { useDebouncedStorage } from './useDebouncedStorage';
 import { useSampleAssets } from './useSampleAssets';
 import { useStickerState } from './useStickerState';
 import type {
-  CapturedShot, EffectOptions, FilterPreset, FramePreset,
+  CapturedShot, EffectOptions, FilterPreset, FrameOverlayId, FramePreset,
   MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig, StripSticker, TimerSeconds,
 } from '../types/booth';
 import type {
@@ -73,10 +76,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      storageGet<PersistedPoseMeta>(STUDIO_STORAGE_KEYS.poseSession),
-      mediaGet<PersistedPoseMedia>(STUDIO_MEDIA_KEYS.poseMedia),
-    ]).then(([savedMeta, savedMedia]) => {
+    Promise.all([storageGet<PersistedPoseMeta>(STUDIO_STORAGE_KEYS.poseSession), mediaGet<PersistedPoseMedia>(STUDIO_MEDIA_KEYS.poseMedia)]).then(([savedMeta, savedMedia]) => {
       if (!active) return;
       if (savedMeta?.config) setConfig((prev) => ({ ...prev, ...savedMeta.config }));
       const restoredSamples = savedMedia?.customSamples ?? savedMeta?.customSamples;
@@ -91,16 +91,11 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const persistedPoseMeta = useMemo<PersistedPoseMeta>(() => ({
-    config, stickers: [...stickerState.stickers],
-  }), [config, stickerState.stickers]);
-  const persistedPoseMedia = useMemo<PersistedPoseMedia>(() => ({
-    customSamples: assets.customSamples, userShots,
-  }), [assets.customSamples, userShots]);
+  const persistedPoseMeta = useMemo<PersistedPoseMeta>(() => ({ config, stickers: [...stickerState.stickers] }), [config, stickerState.stickers]);
+  const persistedPoseMedia = useMemo<PersistedPoseMedia>(() => ({ customSamples: assets.customSamples, userShots }), [assets.customSamples, userShots]);
 
   const handleStorageError = useCallback((err: { quotaExceeded?: boolean; message: string }) => {
-    if (!mountedRef.current) return;
-    setStatusNotice(err.quotaExceeded ? 'Browser storage is full. Export your strip or clear old shots to keep saving.' : err.message);
+    if (mountedRef.current) setStatusNotice(err.quotaExceeded ? 'Browser storage is full. Export your strip or clear old shots to keep saving.' : err.message);
   }, []);
 
   useDebouncedStorage(STUDIO_STORAGE_KEYS.poseSession, persistedPoseMeta, hydrated, 150);
@@ -114,19 +109,33 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   const setSampleId = useCallback((sampleId: string, pairIdx?: number) => {
     const targetPair = pairIdx ?? safePairIndex;
     setConfig((prev) => {
-      const nextPairIds = [...prev.pairSampleIds];
-      nextPairIds[targetPair] = sampleId;
-      return { ...prev, sampleId: targetPair === 0 ? sampleId : prev.sampleId, pairSampleIds: nextPairIds };
+      const nextIds = [...prev.pairSampleIds]; nextIds[targetPair] = sampleId;
+      return { ...prev, sampleId: targetPair === 0 ? sampleId : prev.sampleId, pairSampleIds: nextIds };
     });
   }, [safePairIndex]);
 
-  const setSamplePosition = useCallback((samplePosition: SamplePosition) => setConfig((prev) => ({ ...prev, samplePosition })), []);
+  const patchConfig = useCallback((patch: Partial<SampleMatchConfig>) => setConfig((p) => ({ ...p, ...patch })), []);
+  const setSamplePosition = useCallback((samplePosition: SamplePosition) => patchConfig({ samplePosition }), [patchConfig]);
   const swapPosition = useCallback(() => setConfig((p) => ({ ...p, samplePosition: p.samplePosition === 'top' ? 'bottom' : 'top' })), []);
-  const setOutputLayout = useCallback((outputLayout: SampleOutputLayout) => setConfig((prev) => ({ ...prev, outputLayout })), []);
-  const toggleOutputLayout = useCallback(() => setConfig((prev) => ({ ...prev, outputLayout: prev.outputLayout === 'side' ? 'stack' : 'side' })), []);
-  const setFrameStyle = useCallback((frameStyle: SampleFrameStyle) => setConfig((prev) => ({ ...prev, frameStyle })), []);
-  const setCaptureMode = useCallback((captureMode: SampleCaptureMode) => setConfig((prev) => ({ ...prev, captureMode })), []);
-  const setFilterOnlyUser = useCallback((filterOnlyUser: boolean) => setConfig((prev) => ({ ...prev, filterOnlyUser })), []);
+  const setOutputLayout = useCallback((outputLayout: SampleOutputLayout) => patchConfig({ outputLayout }), [patchConfig]);
+  const toggleOutputLayout = useCallback(() => setConfig((p) => ({ ...p, outputLayout: p.outputLayout === 'side' ? 'stack' : 'side' })), []);
+  const setFrameStyle = useCallback((frameStyle: SampleFrameStyle) => patchConfig({ frameStyle }), [patchConfig]);
+  const setCaptureMode = useCallback((captureMode: SampleCaptureMode) => patchConfig({ captureMode }), [patchConfig]);
+  const setFilterOnlyUser = useCallback((filterOnlyUser: boolean) => patchConfig({ filterOnlyUser }), [patchConfig]);
+  const setCutStyle = useCallback((cutStyle: FrameOverlayId) => patchConfig({ cutStyle }), [patchConfig]);
+  const setCutStyleOnlyUser = useCallback((cutStyleOnlyUser: boolean) => patchConfig({ cutStyleOnlyUser }), [patchConfig]);
+
+  const applySamplePosePack = useCallback((packId: string) => {
+    const pack = SAMPLE_POSE_PACKS.find((p) => p.id === packId);
+    if (!pack) return;
+    setConfig((prev) => { const nextIds = applyPosePackToPairIds(pack, assets.allSamples, prev.pairSampleIds, prev.pairCount); return { ...prev, sampleId: nextIds[0] ?? prev.sampleId, pairSampleIds: nextIds }; });
+    setStatusNotice(`Applied ${pack.label} pack`);
+  }, [assets.allSamples]);
+
+  const shuffleAllPairs = useCallback((pool: readonly SampleAssetItem[] = assets.allSamples) => {
+    const source = pool.length > 0 ? pool : assets.allSamples;
+    setConfig((prev) => { const nextIds = shuffleAllPairSampleIds(source, 3, prev.pairSampleIds); return { ...prev, sampleId: nextIds[0] ?? prev.sampleId, pairSampleIds: nextIds }; });
+  }, [assets.allSamples]);
 
   const setPairCount = useCallback((pairCount: SamplePairCount) => {
     setConfig((prev) => ({ ...prev, pairCount }));
@@ -173,13 +182,11 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   const startCapture = useCallback(async () => {
     if (isCapturing) return;
     const runId = runGuardRef.current.begin();
-    setStatusNotice(null);
-    setIsCapturing(true);
+    setStatusNotice(null); setIsCapturing(true);
     const { targets, resetBeforeCapture } = selectSampleCaptureTargets(userShots, selectedUserSlot, userSlotCount, config.captureMode);
     const workingSlots: Array<CapturedShot | null> = resetBeforeCapture ? createEmptySlots(userSlotCount) : [...userShots];
     if (selectedUserSlot !== null && selectedUserSlot >= 0 && selectedUserSlot < userSlotCount) setSelectedUserSlot(null);
     else if (resetBeforeCapture) setUserShots(createEmptySlots(userSlotCount));
-
     let completed = true;
     for (let i = 0; i < targets.length; i += 1) {
       const idx = targets[i]!;
@@ -192,7 +199,6 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
         if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) { completed = false; break; }
       }
     }
-
     if (mountedRef.current && runGuardRef.current.isCurrent(runId)) {
       setIsCapturing(false); setIsRecordingMotion(false); setActiveCountdown(null); setActiveCaptureSlot(null);
       const allFilled = workingSlots.every(Boolean);
@@ -212,17 +218,14 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     if (destinations.length === 0) return;
     setStatusNotice(null);
     try {
-      const decodedPairs: Array<{ destIdx: number; shot: CapturedShot }> = [];
+      const decoded: Array<{ destIdx: number; shot: CapturedShot }> = [];
       for (let i = 0; i < destinations.length; i += 1) {
-        const destIdx = destinations[i]!;
-        const file = list[i];
-        if (file) decodedPairs.push({ destIdx, shot: await loadImageFileAsShot(file, assets.pairAspects[destIdx] ?? SAMPLE_PANEL_ASPECT) });
+        const destIdx = destinations[i]!; const file = list[i];
+        if (file) decoded.push({ destIdx, shot: await loadImageFileAsShot(file, assets.pairAspects[destIdx] ?? SAMPLE_PANEL_ASPECT) });
       }
       if (!mountedRef.current) return;
       setUserShots((prev) => {
-        const next = [...prev];
-        for (const { destIdx, shot } of decodedPairs) if (destIdx >= 0 && destIdx < next.length) next[destIdx] = shot;
-        return next;
+        const next = [...prev]; for (const { destIdx, shot } of decoded) if (destIdx >= 0 && destIdx < next.length) next[destIdx] = shot; return next;
       });
     } catch (err) { if (mountedRef.current) setStatusNotice(err instanceof Error ? err.message : 'Could not import selected photo.'); }
   }, [assets.pairAspects, userShots]);
@@ -234,8 +237,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   const retakeSlot = useCallback((slotIdx: number) => {
     cancelCapture();
     const safeIdx = Math.min(Math.max(0, slotIdx), userSlotCount - 1);
-    setSelectedUserSlot(safeIdx);
-    setIsCameraOpen(true);
+    setSelectedUserSlot(safeIdx); setIsCameraOpen(true);
     setStatusNotice(userSlotCount > 1 ? `Retaking Pair 0${safeIdx + 1} · Press Shoot or Space` : 'Ready to retake photo · Press Shoot or Space');
   }, [cancelCapture, userSlotCount]);
 
@@ -243,9 +245,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     setUserShots((prev) => {
       const existing = prev[slotIdx];
       if (!existing) return prev;
-      const next = [...prev];
-      next[slotIdx] = { ...existing, dataUrl, originalUrl: existing.originalUrl ?? existing.dataUrl, motionFrames: undefined };
-      return next;
+      const next = [...prev]; next[slotIdx] = { ...existing, dataUrl, originalUrl: existing.originalUrl ?? existing.dataUrl, motionFrames: undefined }; return next;
     });
     setStatusNotice(userSlotCount > 1 ? `Cropped Pair 0${slotIdx + 1}` : 'Cropped photo');
   }, [userSlotCount]);
@@ -265,20 +265,16 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   const downloadPng = useCallback(async () => {
     if (filledCount === 0 || isExporting) return;
     setIsExporting(true); setStatusNotice(null);
-    try {
-      const { blob, filename } = await exportSampleMatchPng(baseRenderOpts);
-      triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`);
-    } catch (err) { setStatusNotice(err instanceof Error ? err.message : 'Failed to export Pose Match PNG.'); }
+    try { const { blob, filename } = await exportSampleMatchPng(baseRenderOpts); triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`); }
+    catch (err) { setStatusNotice(err instanceof Error ? err.message : 'Failed to export Pose Match PNG.'); }
     finally { if (mountedRef.current) setIsExporting(false); }
   }, [baseRenderOpts, filledCount, isExporting]);
 
   const downloadMotion = useCallback(async (format: 'gif' | 'video') => {
     if (filledCount === 0 || exportingMotionFormat !== null) return;
     setExportingMotionFormat(format); setStatusNotice(`Encoding ${format.toUpperCase()}...`);
-    try {
-      const { blob, filename } = await exportSampleMatchMotion(baseRenderOpts, settings.motionStyle, format);
-      triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`);
-    } catch (err) { setStatusNotice(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`); }
+    try { const { blob, filename } = await exportSampleMatchMotion(baseRenderOpts, settings.motionStyle, format); triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`); }
+    catch (err) { setStatusNotice(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`); }
     finally { if (mountedRef.current) setExportingMotionFormat(null); }
   }, [baseRenderOpts, exportingMotionFormat, filledCount, settings.motionStyle]);
 
@@ -288,8 +284,8 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     isCameraOpen, setIsCameraOpen, isCapturing, isRecordingMotion, activeCountdown, flashActive, isExporting,
     exportingMotionFormat, isExportingMotion: exportingMotionFormat !== null,
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition, swapPosition, setOutputLayout,
-    toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser,
-    uploadCustomSample: assets.uploadCustomSample, addEditedCustomSample: assets.addEditedCustomSample,
+    toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, setCutStyle, setCutStyleOnlyUser,
+    applySamplePosePack, shuffleAllPairs, uploadCustomSample: assets.uploadCustomSample, addEditedCustomSample: assets.addEditedCustomSample,
     startCapture, cancelCapture, uploadUserPhotos, replaceUserShot, clearUserShots, retakeSlot, retakeAll, downloadPng, downloadMotion, ...stickerState,
   };
 }

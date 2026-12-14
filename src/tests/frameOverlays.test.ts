@@ -5,6 +5,7 @@ import {
   getFrameOverlaysForMode,
   getLightLeakCornerForCut,
   getPoseForCut,
+  getPoseMatchCutStyles,
   getSoloGuideForCut,
   sanitizeFrameOverlayForMode,
 } from '../config/frameOverlays';
@@ -14,33 +15,86 @@ import {
   shufflePoseIds,
 } from '../config/poseLibrary';
 import { COUPLE_POSE_VECTORS } from '../config/poseVectors';
+import { drawExtraCutOverlayDecorations } from '../engine/cutDecorationsExtra';
+import type { FrameOverlayId } from '../types/booth';
+
+function createMockCutCtx(): CanvasRenderingContext2D {
+  const noop = () => undefined;
+  return {
+    fillStyle: '',
+    strokeStyle: '',
+    shadowColor: '',
+    shadowBlur: 0,
+    lineWidth: 1,
+    lineCap: 'butt',
+    font: '',
+    textBaseline: 'alphabetic',
+    textAlign: 'start',
+    save: noop,
+    restore: noop,
+    beginPath: noop,
+    closePath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    arc: noop,
+    rect: noop,
+    roundRect: noop,
+    fill: noop,
+    stroke: noop,
+    fillRect: noop,
+    strokeRect: noop,
+    fillText: noop,
+    setLineDash: noop,
+  } as unknown as CanvasRenderingContext2D;
+}
 
 describe('frameOverlays', () => {
-  it('defines 10 unique overlay presets and filters cleanly per Solo Frame vs Split L|R mode', () => {
-    expect(FRAME_OVERLAY_PRESETS).toHaveLength(10);
+  it('defines 16 unique overlay presets across Classic modes and 14 Pose Match cut styles', () => {
+    expect(FRAME_OVERLAY_PRESETS).toHaveLength(16);
     expect(FRAME_OVERLAY_PRESETS[0]?.id).toBe('none');
-    expect(new Set(FRAME_OVERLAY_PRESETS.map((p) => p.id)).size).toBe(10);
+    expect(new Set(FRAME_OVERLAY_PRESETS.map((p) => p.id)).size).toBe(16);
 
+    const extraIds: FrameOverlayId[] = ['bevel', 'corners', 'contact', 'stitch', 'digicam', 'lace'];
     const soloIds = getFrameOverlaysForMode('full').map((p) => p.id);
-    expect(soloIds).toHaveLength(9);
+    expect(soloIds).toHaveLength(15);
     expect(soloIds).not.toContain('poses');
     expect(soloIds).toContain('solo-guides');
     expect(soloIds).toContain('stamp');
     expect(soloIds).toContain('washi');
     expect(soloIds).toContain('vhs');
+    for (const id of extraIds) expect(soloIds).toContain(id);
 
     const halfIds = getFrameOverlaysForMode('half').map((p) => p.id);
-    expect(halfIds).toHaveLength(9);
+    expect(halfIds).toHaveLength(15);
     expect(halfIds).toContain('poses');
     expect(halfIds).not.toContain('solo-guides');
     expect(halfIds).toContain('stamp');
     expect(halfIds).toContain('washi');
     expect(halfIds).toContain('vhs');
+    for (const id of extraIds) expect(halfIds).toContain(id);
+
+    const poseMatchStyles = getPoseMatchCutStyles().map((p) => p.id);
+    expect(poseMatchStyles).toHaveLength(14);
+    expect(poseMatchStyles).not.toContain('poses');
+    expect(poseMatchStyles).not.toContain('solo-guides');
+    for (const id of extraIds) expect(poseMatchStyles).toContain(id);
 
     expect(sanitizeFrameOverlayForMode('poses', 'full')).toBe('none');
     expect(sanitizeFrameOverlayForMode('solo-guides', 'half')).toBe('none');
     expect(sanitizeFrameOverlayForMode('stamp', 'full')).toBe('stamp');
     expect(sanitizeFrameOverlayForMode('vhs', 'half')).toBe('vhs');
+    expect(sanitizeFrameOverlayForMode('digicam', 'full')).toBe('digicam');
+    expect(sanitizeFrameOverlayForMode('lace', 'half')).toBe('lace');
+  });
+
+  it('draws all 6 extra Cut Style decorations cleanly without runtime errors', () => {
+    const ctx = createMockCutCtx();
+    const cut = { cutIndex: 0, x: 10, y: 10, width: 320, height: 240, radius: 6, slotIndices: [0] };
+    const extraIds: FrameOverlayId[] = ['bevel', 'corners', 'contact', 'stitch', 'digicam', 'lace'];
+    for (const id of extraIds) {
+      expect(drawExtraCutOverlayDecorations(ctx, cut, id, 0, 1)).toBe(true);
+    }
+    expect(drawExtraCutOverlayDecorations(ctx, cut, 'none', 0, 1)).toBe(false);
   });
 
   it('provides 12 couple poses, 10 solo guides, custom per-cut overrides, and shuffling', () => {

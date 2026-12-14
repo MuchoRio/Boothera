@@ -161,11 +161,11 @@ export default function ClassicStripWorkspace({
 
   return (
     <>
-      <main className={`mx-auto w-full max-w-xl flex-1 px-4 pt-3 sm:px-6 sm:pt-4 ${
-        activeSheet !== null ? 'pb-[42dvh] lg:max-w-[960px] lg:pb-24' : 'pb-24'
+      <main className={`mx-auto w-full max-w-[680px] 2xl:max-w-[740px] flex-1 px-4 pt-3 sm:px-6 sm:pt-4 ${
+        activeSheet !== null ? 'pb-[42dvh] lg:max-w-[1120px] 2xl:max-w-[1200px] lg:pb-24' : 'pb-24'
       }`}>
-        <div className={activeSheet !== null ? 'lg:grid lg:grid-cols-[minmax(0,560px)_360px] lg:items-start lg:justify-center lg:gap-5' : ''}>
-          <div>
+        <div className={activeSheet !== null ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6' : ''}>
+          <div className={activeSheet !== null ? 'lg:sticky lg:top-4' : ''}>
             <StripPreviewPanel
               shots={session.shots} layout={session.layout} splitMode={session.splitMode} filter={session.filter}
               styleOverrides={session.frameConfig.styleOverrides} frame={session.frameConfig.resolvedFrame}

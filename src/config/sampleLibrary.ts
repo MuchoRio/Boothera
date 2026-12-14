@@ -39,8 +39,24 @@ export function resolveLiveSampleLayout(
 
 export function computeLiveStackMaxWidthPx(aspect: number, framed: boolean): number {
   const safeAspect = clampSamplePanelAspect(aspect);
-  const targetPanelHeight = framed ? 168 : 184;
-  return Math.min(380, Math.max(150, Math.round(targetPanelHeight * safeAspect)));
+  const targetPanelHeight = framed ? 220 : 240;
+  return Math.min(520, Math.max(256, Math.round(targetPanelHeight * safeAspect)));
+}
+
+export function computeLiveStageMaxWidthCss(
+  liveLayout: SampleLiveLayoutMode,
+  aspect: number,
+  framed: boolean,
+  hasMultiPair = false,
+): string {
+  const safeAspect = clampSamplePanelAspect(aspect);
+  if (liveLayout === 'side') {
+    const chromePx = (hasMultiPair ? 400 : 350) + (framed ? 36 : 0);
+    const combinedAspect = (safeAspect * 2).toFixed(4);
+    return `min(100%, var(--hb-live-side-max, 640px), calc(clamp(260px, 100dvh - ${chromePx}px, 480px) * ${combinedAspect}))`;
+  }
+  const chromePx = (hasMultiPair ? 410 : 360) + (framed ? 52 : 0);
+  return `min(100%, 520px, max(256px, calc(clamp(215px, (100dvh - ${chromePx}px) / 2, 310px) * ${safeAspect.toFixed(4)})))`;
 }
 
 export const SAMPLE_CATEGORY_LABELS: Record<SampleCategoryFilter, string> = {
@@ -158,6 +174,8 @@ export const DEFAULT_SAMPLE_MATCH_CONFIG: SampleMatchConfig = {
   pairCount: 1,
   captureMode: 'auto',
   filterOnlyUser: true,
+  cutStyle: 'none',
+  cutStyleOnlyUser: false,
 };
 
 export function getUserSlotCountForSampleMatch(pairCount: SamplePairCount): number {

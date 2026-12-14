@@ -31,7 +31,7 @@ export function CameraZoomPill({ zoom, disabled = false, onChangeZoom }: CameraZ
     <div
       role="group"
       aria-label="Camera zoom controls"
-      className="inline-flex max-w-[calc(100%-8px)] items-center gap-0.5 overflow-x-auto rounded-full border border-white/15 bg-[#161514]/82 px-1 py-0.5 text-[#FAF8F3] shadow-lg backdrop-blur-sm"
+      className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-white/15 bg-[#161514]/82 px-1 py-0.5 text-[#FAF8F3] shadow-lg backdrop-blur-sm"
     >
       <button
         type="button"

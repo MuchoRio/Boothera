@@ -10,6 +10,7 @@ import {
   buildSampleMatchPanels,
   clampSamplePanelAspect,
   computeLiveStackMaxWidthPx,
+  computeLiveStageMaxWidthCss,
   extractSampleCategoryFromPath,
   filterAndSearchSamples,
   filterSamplesByCategory,
@@ -20,6 +21,12 @@ import {
   resolveSampleForPair,
   selectSampleCaptureTargets,
 } from '../config/sampleLibrary';
+import {
+  SAMPLE_POSE_PACKS,
+  applyPosePackToPairIds,
+  resolveSamplePosePackIds,
+  shuffleAllPairSampleIds,
+} from '../config/samplePosePacks';
 import { computeSampleMatchGeometry } from '../engine/sampleMatchRenderer';
 
 describe('sampleMatch', () => {
@@ -79,19 +86,9 @@ describe('sampleMatch', () => {
     expect(buildSampleMatchPanels(1, 'bottom').map((p) => `${p.role}:${p.userShotIndex}`)).toEqual(['user:0', 'sample:-1']);
 
     const twoPairPanels = buildSampleMatchPanels(2, 'top');
-    expect(twoPairPanels.map((p) => `${p.role}:${p.pairIndex}:${p.userShotIndex}`)).toEqual([
-      'sample:0:-1',
-      'user:0:0',
-      'sample:1:-1',
-      'user:1:1',
-    ]);
+    expect(twoPairPanels.map((p) => `${p.role}:${p.pairIndex}:${p.userShotIndex}`)).toEqual(['sample:0:-1', 'user:0:0', 'sample:1:-1', 'user:1:1']);
     expect(twoPairPanels.map((p) => p.label)).toEqual(['POSE 01', 'YOU 01', 'POSE 02', 'YOU 02']);
-    expect(buildSampleMatchPanels(2, 'bottom').map((p) => `${p.role}:${p.pairIndex}:${p.userShotIndex}`)).toEqual([
-      'user:0:0',
-      'sample:0:-1',
-      'user:1:1',
-      'sample:1:-1',
-    ]);
+    expect(buildSampleMatchPanels(2, 'bottom').map((p) => `${p.role}:${p.pairIndex}:${p.userShotIndex}`)).toEqual(['user:0:0', 'sample:0:-1', 'user:1:1', 'sample:1:-1']);
 
     expect(buildSampleMatchPanels(3, 'top')).toHaveLength(6);
     expect(getUserSlotCountForSampleMatch(3)).toBe(3);
@@ -106,21 +103,13 @@ describe('sampleMatch', () => {
   });
 
   it('computes edge-to-edge seamless vs grouped framed geometry for 2 pairs', () => {
-    const seamless = computeSampleMatchGeometry({
-      ...DEFAULT_SAMPLE_MATCH_CONFIG,
-      frameStyle: 'seamless',
-      pairCount: 2,
-    });
+    const seamless = computeSampleMatchGeometry({ ...DEFAULT_SAMPLE_MATCH_CONFIG, frameStyle: 'seamless', pairCount: 2 });
     expect(seamless.paddingX).toBe(0);
     expect(seamless.footerHeight).toBe(0);
     expect(seamless.panels).toHaveLength(4);
     expect(seamless.height).toBe(seamless.panels[0]!.height * 4);
 
-    const framed = computeSampleMatchGeometry({
-      ...DEFAULT_SAMPLE_MATCH_CONFIG,
-      frameStyle: 'framed',
-      pairCount: 2,
-    });
+    const framed = computeSampleMatchGeometry({ ...DEFAULT_SAMPLE_MATCH_CONFIG, frameStyle: 'framed', pairCount: 2 });
     expect(framed.paddingX).toBeGreaterThan(0);
     expect(framed.footerHeight).toBeGreaterThan(0);
     const intraGap = framed.panels[1]!.y - (framed.panels[0]!.y + framed.panels[0]!.height);
@@ -157,9 +146,26 @@ describe('sampleMatch', () => {
 
     const portraitW = computeLiveStackMaxWidthPx(0.7, false);
     const wideW = computeLiveStackMaxWidthPx(1.8, false);
-    expect(portraitW).toBeGreaterThanOrEqual(150);
+    expect(portraitW).toBeGreaterThanOrEqual(256);
     expect(portraitW).toBeLessThan(wideW);
-    expect(wideW).toBeLessThanOrEqual(380);
+    expect(wideW).toBeLessThanOrEqual(520);
+
+    const sideCss = computeLiveStageMaxWidthCss('side', 1.0, false);
+    expect(sideCss).toContain('min(100%, var(--hb-live-side-max, 640px),');
+    expect(sideCss).toContain('100dvh - 350px');
+    expect(sideCss).toContain('* 2.0000');
+
+    const sideMultiFramedCss = computeLiveStageMaxWidthCss('side', 1.0, true, true);
+    expect(sideMultiFramedCss).toContain('100dvh - 436px');
+
+    const stackCss = computeLiveStageMaxWidthCss('stack', 1.5, false);
+    expect(stackCss).toContain('min(100%, 520px, max(256px,');
+    expect(stackCss).toContain('100dvh - 360px');
+    expect(stackCss).toContain('* 1.5000');
+
+    const clampedStackCss = computeLiveStageMaxWidthCss('stack', 5.0, true, true);
+    expect(clampedStackCss).toContain('100dvh - 462px');
+    expect(clampedStackCss).toContain(`* ${MAX_SAMPLE_ASPECT.toFixed(4)}`);
   });
 
   it('enables Free Strip and Split L | R classic modes alongside Pose Match via feature flag', () => {
@@ -257,5 +263,27 @@ describe('sampleMatch', () => {
     });
     expect(seamless3.panels).toHaveLength(6);
     expect(seamless3.panels[4]!.y).toBe(seamless3.panels[5]!.y);
+  });
+
+  it('resolves all 6 curated Pose Packs cleanly and shuffles distinct pairs', () => {
+    expect(SAMPLE_POSE_PACKS).toHaveLength(6);
+    for (const pack of SAMPLE_POSE_PACKS) {
+      const ids = resolveSamplePosePackIds(pack, BUILTIN_SAMPLE_ASSETS);
+      expect(ids).toHaveLength(3);
+      expect(new Set(ids).size).toBe(3);
+    }
+
+    const catsPack = SAMPLE_POSE_PACKS.find((p) => p.id === 'chaotic-cats')!;
+    const firstApply = applyPosePackToPairIds(catsPack, BUILTIN_SAMPLE_ASSETS, ['', '', ''], 1);
+    const secondApply = applyPosePackToPairIds(catsPack, BUILTIN_SAMPLE_ASSETS, firstApply, 1);
+    expect(secondApply[0]).not.toBe(firstApply[0]);
+
+    const threePairApply = applyPosePackToPairIds(catsPack, BUILTIN_SAMPLE_ASSETS, ['', '', ''], 3);
+    expect(threePairApply).toHaveLength(3);
+    expect(new Set(threePairApply).size).toBe(3);
+
+    const shuffled = shuffleAllPairSampleIds(BUILTIN_SAMPLE_ASSETS, 3, threePairApply, () => 0.25);
+    expect(shuffled).toHaveLength(3);
+    expect(new Set(shuffled).size).toBe(3);
   });
 });

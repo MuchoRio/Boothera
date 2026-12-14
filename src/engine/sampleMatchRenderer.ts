@@ -1,3 +1,4 @@
+import { getCutShapeForIndex } from '../config/frameOverlays';
 import { buildSampleMatchPanels, clampSamplePanelAspect } from '../config/sampleLibrary';
 import type {
   CapturedShot,
@@ -9,7 +10,9 @@ import type {
   StripSticker,
 } from '../types/booth';
 import type { SampleMatchConfig, SampleMatchPanelSpec } from '../types/sampleMatch';
+import { drawSinglePanelCutOverlay } from './cutDecorations';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
+import { traceCutShapePath } from './frameShapes';
 import { drawVignette, loadCachedImage } from './imageCache';
 import { clampCaption, computeCoverCropRect, formatDateStamp, formatLedDateStamp } from './layoutMath';
 import { getMaxMotionFrameCount, getShotsAtMotionStep } from './motionCapture';
@@ -177,14 +180,17 @@ export async function renderSampleMatchCanvas(
     ctx.fillRect(0, 0, geometry.width, geometry.height);
   }
 
+  const cutStyle = options.config.cutStyle ?? 'none';
+
   for (const panel of geometry.panels) {
     const isSample = panel.role === 'sample';
     const img = isSample ? (sampleImgs[panel.pairIndex] ?? null) : (userImgs[panel.userShotIndex] ?? null);
     const applyFilter = !isSample || !options.config.filterOnlyUser;
+    const applyCutStyle = cutStyle !== 'none' && (!isSample || !options.config.cutStyleOnlyUser);
+    const cutShape = applyCutStyle ? getCutShapeForIndex(panel.panelIndex, cutStyle) : 'rect';
 
     ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(panel.x, panel.y, panel.width, panel.height, geometry.panelRadius);
+    traceCutShapePath(ctx, panel.x, panel.y, panel.width, panel.height, geometry.panelRadius, cutShape);
     ctx.clip();
 
     if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -222,7 +228,16 @@ export async function renderSampleMatchCanvas(
       ctx.textBaseline = 'middle';
       ctx.fillText(panel.label, panel.x + panel.width / 2, panel.y + panel.height / 2);
     }
+    if (applyCutStyle) {
+      drawSinglePanelCutOverlay(ctx, panel.x, panel.y, panel.width, panel.height, geometry.panelRadius, panel.panelIndex, cutStyle, options.frame, options.paperBackground, scale, Boolean(img));
+    }
     ctx.restore();
+    if (cutShape !== 'rect') {
+      ctx.save();
+      traceCutShapePath(ctx, panel.x, panel.y, panel.width, panel.height, geometry.panelRadius, cutShape);
+      ctx.strokeStyle = options.frame.borderColor; ctx.lineWidth = Math.max(1, scale); ctx.stroke();
+      ctx.restore();
+    }
   }
 
   if (options.config.frameStyle === 'framed' && geometry.footerHeight > 0) {

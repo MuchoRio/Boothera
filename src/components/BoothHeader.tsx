@@ -37,7 +37,7 @@ export function BoothHeader({
       className="border-b px-4 py-2.5 sm:px-6"
       style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
     >
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2.5">
+      <div className="mx-auto flex max-w-[1120px] 2xl:max-w-[1200px] flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5">
           <button
             type="button"

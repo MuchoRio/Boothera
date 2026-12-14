@@ -91,9 +91,10 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-[960px] flex-1 px-4 pt-3 pb-12 sm:px-6 sm:pt-4">
-      <div className="lg:grid lg:grid-cols-[minmax(0,560px)_360px] lg:items-start lg:justify-center lg:gap-5 space-y-4 lg:space-y-0">
-        <SampleMatchStage
+    <main className="mx-auto w-full max-w-[1120px] 2xl:max-w-[1200px] flex-1 px-4 pt-3 pb-12 sm:px-6 sm:pt-4">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 space-y-4 lg:space-y-0">
+        <div className="lg:sticky lg:top-4">
+          <SampleMatchStage
           config={sampleMatch.config}
           pairSamples={sampleMatch.pairSamples}
           pairAspects={sampleMatch.pairAspects}
@@ -175,6 +176,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onDownloadPng={sampleMatch.downloadPng}
           onDownloadMotion={sampleMatch.downloadMotion}
         />
+        </div>
 
         <div ref={controlsRef} className="lg:sticky lg:top-4">
           <SampleMatchControls
@@ -202,6 +204,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             timerSeconds={props.timerSeconds}
             onSelectPairIndex={sampleMatch.setActivePairIndex}
             onSelectSample={sampleMatch.setSampleId}
+            onApplyPosePack={sampleMatch.applySamplePosePack}
+            onShuffleAllPairs={sampleMatch.shuffleAllPairs}
             onUploadCustomSample={sampleMatch.uploadCustomSample}
             onUploadPoseFile={handleOpenPoseUpload}
             onEditActivePose={handleEditActivePose}
@@ -213,6 +217,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onChangeTimer={props.onChangeTimer}
             onChangeFilterOnlyUser={sampleMatch.setFilterOnlyUser}
             onSelectFilter={props.onSelectFilter}
+            onChangeCutStyle={sampleMatch.setCutStyle}
+            onChangeCutStyleOnlyUser={sampleMatch.setCutStyleOnlyUser}
             onSelectFrame={props.onSelectFrame}
             onChangePaperBackground={props.onChangePaperBackground}
             onUploadPaperImage={props.onUploadPaperImage}

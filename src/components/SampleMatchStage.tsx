@@ -74,10 +74,11 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const geometry = useMemo(() => computeSampleMatchGeometry(config, 1, pairAspects), [config, pairAspects]);
   const isSide = config.outputLayout === 'side';
   const isTallStack = (!isSide && config.pairCount > 1) || geometry.height / Math.max(1, geometry.width) > 1.45;
-  const maxAllowedWidth = isSide ? 480 : 380;
-  const fitWidthPx = Math.max(140, Math.min(maxAllowedWidth, Math.round((430 * geometry.width) / Math.max(1, geometry.height))));
-  const zoomWidthPx = isSide ? 480 : (geometry.height / Math.max(1, geometry.width) > 1.55 ? 320 : 380);
-  const stageMaxWidthPx = trayView === 'fit' ? fitWidthPx : zoomWidthPx;
+  const stripAspect = geometry.width / Math.max(1, geometry.height);
+  const maxAllowedWidth = isSide ? 580 : 440;
+  const fitWidthCss = `min(100%, ${maxAllowedWidth}px, calc(clamp(430px, 100dvh - 340px, 540px) * ${stripAspect.toFixed(4)}))`;
+  const zoomWidthCss = `min(100%, ${isSide ? 580 : (geometry.height / Math.max(1, geometry.width) > 1.55 ? 380 : 440)}px)`;
+  const stageMaxWidthCss = trayView === 'fit' ? fitWidthCss : zoomWidthCss;
   const framed = config.frameStyle === 'framed';
   const { handlePointerDown, handlePointerMove, handlePointerUp } = useStickerDrag({
     width: geometry.width, height: geometry.height, stickers, onSelectSticker, onMoveSticker,
@@ -213,7 +214,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
           <SampleMatchLiveStack
             config={config} liveLayout={liveLayout} pairSamples={pairSamples} pairAspects={pairAspects} userShots={userShots}
             userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} frame={frame}
-            caption={caption} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
+            paperBackground={paperBackground} caption={caption} showDateStamp={showDateStamp} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
             mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness} hasHardwareWide={hasHardwareWide}
             showCompositionGrid={showCompositionGrid} isCapturing={isCapturing}
             activeCountdown={activeCountdown} flashActive={flashActive} onStartCamera={onStartCamera}
@@ -221,7 +222,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
             onSelectUserSlot={onSelectUserSlot} onChangeCaptureMode={onChangeCaptureMode}
           />
         ) : (
-          <div className="relative inline-block w-full" style={{ maxWidth: `${stageMaxWidthPx}px` }}>
+          <div className="relative inline-block w-full" style={{ maxWidth: stageMaxWidthCss }}>
             <canvas
               ref={canvasRef}
               onPointerDown={handlePointerDown} onPointerMove={handlePointerMove}

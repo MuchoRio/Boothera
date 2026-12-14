@@ -1,3 +1,5 @@
+import type { FrameOverlayId } from './booth';
+
 export type SamplePosition = 'top' | 'bottom';
 
 export type SampleOutputLayout = 'stack' | 'side';
@@ -30,6 +32,8 @@ export interface SampleMatchConfig {
   pairCount: SamplePairCount;
   captureMode: SampleCaptureMode;
   filterOnlyUser: boolean;
+  cutStyle?: FrameOverlayId;
+  cutStyleOnlyUser?: boolean;
 }
 
 export interface SampleMatchPanelSpec {

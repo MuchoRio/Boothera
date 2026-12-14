@@ -59,7 +59,7 @@ export function DispenserChute({
         <div
           ref={viewportRef}
           className={`flex min-h-[220px] items-start justify-center pt-2 pb-3 ${
-            scrollableViewport ? 'max-h-[370px] sm:max-h-[400px] overflow-y-auto px-1.5 sm:px-3 scroll-smooth' : 'overflow-hidden px-3'
+            scrollableViewport ? 'max-h-[min(60dvh,560px)] sm:max-h-[min(62dvh,600px)] overflow-y-auto px-1.5 sm:px-3 scroll-smooth' : 'overflow-hidden px-3'
           }`}
         >
           <div

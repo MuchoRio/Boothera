@@ -67,9 +67,9 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   const geometry = useMemo(() => computeStripGeometry(effectiveLayout, 1, splitMode), [effectiveLayout, splitMode]);
   const isSlotView = inlineCamera.isOpen && inlineCamera.viewMode === 'slot';
   const motion = useMotionPlayback(shots, motionStyle, inlineCamera.isOpen);
-  const maxPreviewHeight = layout.id === '6cut' ? 340 : 420;
-  const maxPreviewWidth = Math.max(120, Math.round((maxPreviewHeight * geometry.width) / Math.max(1, geometry.height)));
-  const displayMaxWidth = isSlotView ? (layout.id === '1cut' ? 420 : 350) : maxPreviewWidth;
+  const previewAspect = geometry.width / Math.max(1, geometry.height);
+  const previewMaxWidthCss = `min(100%, 560px, calc(clamp(${layout.id === '6cut' ? 350 : 430}px, 100dvh - 340px, ${layout.id === '6cut' ? 460 : 540}px) * ${previewAspect.toFixed(4)}))`;
+  const displayMaxWidthCss = isSlotView ? `min(100%, ${layout.id === '1cut' ? 540 : 440}px)` : previewMaxWidthCss;
 
   const triggerDelivery = () => {
     if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
@@ -209,8 +209,8 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
             />
           </div>
         ) : (
-          <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
-            <div className="pointer-events-auto">
+          <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center px-1.5">
+            <div className="pointer-events-auto max-w-full">
               <CameraZoomPill zoom={inlineCamera.cameraZoom} onChangeZoom={inlineCamera.onChangeCameraZoom} disabled={isCapturing} />
             </div>
           </div>
@@ -234,7 +234,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
             onSelectSlot={inlineCamera.onSelectSlot} onTriggerUpload={() => fileInputRef.current?.click()}
           />
         ) : (
-          <div className="relative inline-block" style={{ width: '100%', maxWidth: `min(100%, ${displayMaxWidth}px)` }}>
+          <div className="relative inline-block" style={{ width: '100%', maxWidth: displayMaxWidthCss }}>
             <canvas
               ref={canvasRef} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}

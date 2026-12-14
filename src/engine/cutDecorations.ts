@@ -1,4 +1,7 @@
-import type { StripCutGroup, StripRenderOptions } from '../types/booth';
+import { DEFAULT_PAPER_BACKGROUND } from '../config/paperPatterns';
+import { DEFAULT_CAPTION, FILTER_PRESETS, LAYOUT_PRESETS } from '../config/presets';
+import type { FrameOverlayId, FramePreset, PaperBackgroundConfig, StripCutGroup, StripRenderOptions } from '../types/booth';
+import { drawExtraCutOverlayDecorations } from './cutDecorationsExtra';
 import {
   drawEditorialFrameDecorations,
   drawFilmRollDecorations,
@@ -6,6 +9,8 @@ import {
   drawPoseOverlayOnCanvas,
   drawSoloGuideOnCanvas,
 } from './frameShapes';
+import { DEFAULT_MOOD_LIGHT } from './moodLightRenderer';
+import { DEFAULT_PRINT_WINDOW } from './printWindowRenderer';
 
 export function drawStampPerfDecorations(
   ctx: CanvasRenderingContext2D,
@@ -135,5 +140,46 @@ export function drawCutOverlayDecorations(
     drawPoseOverlayOnCanvas(ctx, cut, cut.cutIndex, scale, options.cutPoseIds);
   } else if (overlay === 'solo-guides' && options.splitMode === 'full' && options.bakePoseOverlay) {
     drawSoloGuideOnCanvas(ctx, cut, cut.cutIndex, scale, options.cutPoseIds);
+  } else {
+    drawExtraCutOverlayDecorations(ctx, cut, overlay, cut.cutIndex, scale);
   }
+}
+
+export function drawSinglePanelCutOverlay(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+  panelIndex: number,
+  overlay: FrameOverlayId,
+  frame: FramePreset,
+  paperBackground: PaperBackgroundConfig | undefined,
+  scale: number,
+  allFilled: boolean,
+): void {
+  const cut: StripCutGroup = { cutIndex: panelIndex, x, y, width, height, radius, slotIndices: [] };
+  const opts: StripRenderOptions = {
+    layout: LAYOUT_PRESETS[0]!,
+    splitMode: 'full',
+    filter: FILTER_PRESETS[0]!,
+    frame,
+    paperBackground: paperBackground ?? DEFAULT_PAPER_BACKGROUND,
+    frameOverlay: overlay,
+    cutPoseIds: [],
+    bakePoseOverlay: false,
+    effects: {
+      vignette: false,
+      grainLevel: 'off',
+      ledDateStamp: false,
+      printWindow: DEFAULT_PRINT_WINDOW,
+      moodLight: DEFAULT_MOOD_LIGHT,
+    },
+    stickers: [],
+    caption: DEFAULT_CAPTION,
+    showDateStamp: false,
+    scale,
+  };
+  drawCutOverlayDecorations(ctx, cut, opts, scale, allFilled);
 }

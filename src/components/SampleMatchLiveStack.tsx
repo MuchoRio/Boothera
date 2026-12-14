@@ -1,13 +1,17 @@
 import { composeVideoFilter, composeVideoTransform, isWideZoom } from '../config/cameraOptics';
+import { DEFAULT_PAPER_BACKGROUND, computeRelativeLuminance, needsFooterReadabilityPill } from '../config/paperPatterns';
 import {
   SAMPLE_PANEL_ASPECT,
-  computeLiveStackMaxWidthPx,
+  computeLiveStageMaxWidthCss,
   type SampleLiveLayoutMode,
 } from '../config/sampleLibrary';
-import type { CameraStatus, CapturedShot, FilterPreset, FramePreset } from '../types/booth';
+import { formatDateStamp } from '../engine/layoutMath';
+import type { CameraStatus, CapturedShot, FilterPreset, FramePreset, PaperBackgroundConfig } from '../types/booth';
 import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../types/sampleMatch';
 import { CameraEmptyState } from './CameraEmptyState';
 import { CameraZoomPill, CompositionGridLines } from './CameraZoomPill';
+import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
+import { LivePaperBackdrop } from './LivePaperBackdrop';
 
 interface SampleMatchLiveStackProps {
   config: SampleMatchConfig;
@@ -19,7 +23,9 @@ interface SampleMatchLiveStackProps {
   focusUserSlot: number;
   filter: FilterPreset;
   frame: FramePreset;
+  paperBackground?: PaperBackgroundConfig;
   caption: string;
+  showDateStamp?: boolean;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   cameraStatus: CameraStatus;
   cameraError: string | null;
@@ -40,7 +46,7 @@ interface SampleMatchLiveStackProps {
 
 export function SampleMatchLiveStack({
   config, liveLayout, pairSamples, pairAspects, userShots, userSlotCount, focusUserSlot,
-  filter, frame, caption, videoRef, cameraStatus, cameraError, mirror,
+  filter, frame, paperBackground, caption, showDateStamp = true, videoRef, cameraStatus, cameraError, mirror,
   cameraZoom, cameraBrightness, showCompositionGrid, hasHardwareWide, isCapturing,
   activeCountdown, flashActive, onStartCamera, onTriggerUpload,
   onChangeZoom, onSelectUserSlot, onChangeCaptureMode,
@@ -51,7 +57,14 @@ export function SampleMatchLiveStack({
   const activeAspect = pairAspects[focusUserSlot] ?? SAMPLE_PANEL_ASPECT;
   const isSideBySide = liveLayout === 'side';
   const wideActive = isWideZoom(cameraZoom);
-  const stackMaxWidth = computeLiveStackMaxWidthPx(activeAspect, framed);
+  const liveStageMaxWidth = computeLiveStageMaxWidthCss(liveLayout, activeAspect, framed, userSlotCount > 1);
+  const cutStyle = config.cutStyle ?? 'none';
+  const applyToSample = cutStyle !== 'none' && !config.cutStyleOnlyUser;
+  const applyToUser = cutStyle !== 'none';
+  const samplePanelIdx = config.samplePosition === 'top' ? focusUserSlot * 2 : focusUserSlot * 2 + 1;
+  const userPanelIdx = config.samplePosition === 'top' ? focusUserSlot * 2 + 1 : focusUserSlot * 2;
+  const liveCutH = Math.round(480 / Math.max(0.5, activeAspect));
+  const resolvedPaperBg = paperBackground ?? DEFAULT_PAPER_BACKGROUND;
 
   const samplePanel = (
     <div
@@ -68,6 +81,14 @@ export function SampleMatchLiveStack({
         />
       ) : (
         <div className="flex h-full items-center justify-center text-xs text-white/70">No pose selected</div>
+      )}
+      {applyToSample && (
+        <CutStyleLiveCanvas
+          width={480} height={liveCutH}
+          cut={{ cutIndex: samplePanelIdx, x: 0, y: 0, width: 480, height: liveCutH, radius: framed ? 4 : 0, slotIndices: [] }}
+          frameOverlay={cutStyle} splitMode="full" frame={frame}
+          paperBackground={resolvedPaperBg} cutPoseIds={[]} drawPoses={false} maskColor={framed ? undefined : '#161514'}
+        />
       )}
     </div>
   );
@@ -88,7 +109,7 @@ export function SampleMatchLiveStack({
         }}
       />
       {isCameraReady && wideActive && (
-        <span className="font-mono-tabular pointer-events-none absolute top-2 left-2 z-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
+        <span className="font-mono-tabular pointer-events-none absolute top-2 left-2 z-20 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
           0.5x WIDE
         </span>
       )}
@@ -96,15 +117,23 @@ export function SampleMatchLiveStack({
       {isCameraReady && filter.overlayRgba && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: filter.overlayRgba }} />
       )}
+      {isCameraReady && applyToUser && (
+        <CutStyleLiveCanvas
+          width={480} height={liveCutH}
+          cut={{ cutIndex: userPanelIdx, x: 0, y: 0, width: 480, height: liveCutH, radius: framed ? 4 : 0, slotIndices: [] }}
+          frameOverlay={cutStyle} splitMode="full" frame={frame}
+          paperBackground={resolvedPaperBg} cutPoseIds={[]} drawPoses={false} maskColor={framed ? undefined : '#161514'}
+        />
+      )}
       {isCameraReady && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center">
-          <div className="pointer-events-auto">
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center px-1.5">
+          <div className="pointer-events-auto max-w-full">
             <CameraZoomPill zoom={cameraZoom} onChangeZoom={onChangeZoom} disabled={isCapturing} />
           </div>
         </div>
       )}
       {activeCountdown !== null && (
-        <div aria-live="assertive" className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
+        <div aria-live="assertive" className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/30">
           <span className="font-mono-tabular text-5xl font-bold text-white drop-shadow">{activeCountdown}</span>
         </div>
       )}
@@ -125,20 +154,46 @@ export function SampleMatchLiveStack({
   return (
     <div className="w-full space-y-2.5">
       <div
-        className={`relative mx-auto w-full overflow-hidden shadow-md ${framed ? 'rounded-sm p-2.5' : 'rounded-sm bg-[#161514] p-0'}`}
+        className={`relative mx-auto w-full overflow-hidden shadow-md [--hb-live-side-max:640px] 2xl:[--hb-live-side-max:700px] ${framed ? 'rounded-sm p-2.5' : 'rounded-sm bg-[#161514] p-0'}`}
         style={{
-          maxWidth: isSideBySide ? '460px' : `${stackMaxWidth}px`,
+          maxWidth: liveStageMaxWidth,
           ...(framed ? { backgroundColor: frame.bgColor } : {}),
         }}
       >
-        <div className={isSideBySide ? `grid grid-cols-2 ${framed ? 'gap-1.5' : 'gap-0'}` : `flex flex-col ${framed ? 'gap-1.5' : 'gap-0'}`}>
+        {framed && (
+          <LivePaperBackdrop
+            frame={frame}
+            paperBackground={paperBackground}
+            referenceWidth={isSideBySide ? 960 : 720}
+          />
+        )}
+        <div className={`relative z-[1] ${isSideBySide ? `grid grid-cols-2 ${framed ? 'gap-1.5' : 'gap-0'}` : `flex flex-col ${framed ? 'gap-1.5' : 'gap-0'}`}`}>
           {orderedPanels}
         </div>
-        {framed && (
-          <p className="font-mono-tabular pt-1.5 text-center text-[10px] font-bold" style={{ color: frame.inkColor }}>
-            {caption}
-          </p>
-        )}
+        {framed && (() => {
+          const showPill = needsFooterReadabilityPill(paperBackground);
+          const isDarkInk = computeRelativeLuminance(frame.inkColor) < 0.35;
+          return (
+            <div className="relative z-[1] pt-1.5 text-center">
+              <div
+                className={showPill ? 'mx-auto inline-block rounded-full border px-4 py-1' : undefined}
+                style={showPill ? {
+                  backgroundColor: isDarkInk ? 'rgba(255, 255, 255, 0.88)' : 'rgba(22, 20, 19, 0.84)',
+                  borderColor: isDarkInk ? 'rgba(23, 22, 21, 0.14)' : 'rgba(255, 255, 255, 0.18)',
+                } : undefined}
+              >
+                <p className="font-mono-tabular text-[10px] font-bold leading-tight" style={{ color: frame.inkColor }}>
+                  {caption}
+                </p>
+                {showDateStamp && (
+                  <p className="font-mono-tabular text-[9px] font-medium leading-tight" style={{ color: frame.mutedInkColor }}>
+                    {formatDateStamp()}
+                  </p>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {userSlotCount > 1 && (

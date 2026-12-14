@@ -1,15 +1,15 @@
 import { Layers } from 'lucide-react';
 import { BORDERLESS_FRAME_STYLE } from '../config/effectTargets';
 import type {
-  FilterId, FrameId, FramePreset, PaperBackgroundConfig, StripSticker, TimerSeconds,
+  FilterId, FrameId, FrameOverlayId, FramePreset, PaperBackgroundConfig, StripSticker, TimerSeconds,
 } from '../types/booth';
 import type {
   SampleAssetItem, SampleCaptureMode, SampleCategory, SampleFrameStyle,
   SampleMatchConfig, SampleOutputLayout, SamplePairCount, SamplePosition,
 } from '../types/sampleMatch';
 import { PoseCaptureControls } from './PoseCaptureControls';
-import { PoseFilterControls } from './PoseFilterControls';
 import { PosePairExamples } from './PosePairExamples';
+import { PoseStyleTabPanel } from './PoseStyleTabPanel';
 import { SampleFramedFinishControls } from './SampleFramedFinishControls';
 import { SampleGalleryPicker } from './SampleGalleryPicker';
 import { StickerControls } from './StickerControls';
@@ -33,11 +33,13 @@ interface SampleMatchControlsProps {
   filterId: FilterId; frameId: FrameId; frame: FramePreset; paperBackground: PaperBackgroundConfig;
   caption: string; showDateStamp: boolean; timerSeconds: TimerSeconds;
   onSelectPairIndex: (idx: number) => void; onSelectSample: (id: string) => void;
+  onApplyPosePack?: (packId: string) => void; onShuffleAllPairs?: (pool: readonly SampleAssetItem[]) => void;
   onUploadCustomSample: (file: File, category: SampleCategory) => void; onUploadPoseFile?: (file: File, category: SampleCategory) => void; onEditActivePose?: () => void;
   onChangePosition: (pos: SamplePosition) => void; onChangeOutputLayout: (layout: SampleOutputLayout) => void;
   onChangeFrameStyle: (style: SampleFrameStyle) => void; onChangePairCount: (count: SamplePairCount) => void;
   onChangeCaptureMode: (mode: SampleCaptureMode) => void; onChangeTimer: (sec: TimerSeconds) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void; onSelectFilter: (id: FilterId) => void;
+  onChangeCutStyle: (style: FrameOverlayId) => void; onChangeCutStyleOnlyUser: (onlyUser: boolean) => void;
   onSelectFrame: (id: FrameId) => void; onChangePaperBackground: React.Dispatch<React.SetStateAction<PaperBackgroundConfig>>;
   onUploadPaperImage: (file: File) => void; onClearPaperImage: () => void;
   onChangeCaption: (value: string) => void; onToggleDateStamp: () => void;
@@ -54,9 +56,9 @@ export function SampleMatchControls({
   config, samples, activeTab, onChangeTab, filledCount, stickerEditor,
   activePairIndex, activePairSampleId, filterId, frameId, frame, paperBackground,
   caption, showDateStamp, timerSeconds,
-  onSelectPairIndex, onSelectSample, onUploadCustomSample, onUploadPoseFile, onEditActivePose, onChangePosition,
+  onSelectPairIndex, onSelectSample, onApplyPosePack, onShuffleAllPairs, onUploadCustomSample, onUploadPoseFile, onEditActivePose, onChangePosition,
   onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangeCaptureMode,
-  onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onSelectFrame,
+  onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onChangeCutStyle, onChangeCutStyleOnlyUser, onSelectFrame,
   onChangePaperBackground, onUploadPaperImage, onClearPaperImage,
   onChangeCaption, onToggleDateStamp,
 }: SampleMatchControlsProps) {
@@ -73,16 +75,9 @@ export function SampleMatchControls({
 
   const framedControls = config.frameStyle === 'framed' ? (
     <SampleFramedFinishControls
-      frameId={frameId}
-      onSelectFrame={onSelectFrame}
-      paperBackground={paperBackground}
-      onChangePaperBackground={onChangePaperBackground}
-      onUploadPaperImage={onUploadPaperImage}
-      onClearPaperImage={onClearPaperImage}
-      caption={caption}
-      onChangeCaption={onChangeCaption}
-      showDateStamp={showDateStamp}
-      onToggleDateStamp={onToggleDateStamp}
+      frameId={frameId} onSelectFrame={onSelectFrame} paperBackground={paperBackground}
+      onChangePaperBackground={onChangePaperBackground} onUploadPaperImage={onUploadPaperImage} onClearPaperImage={onClearPaperImage}
+      caption={caption} onChangeCaption={onChangeCaption} showDateStamp={showDateStamp} onToggleDateStamp={onToggleDateStamp}
     />
   ) : null;
 
@@ -239,39 +234,26 @@ export function SampleMatchControls({
         <SampleGalleryPicker
           samples={samples} pairCount={config.pairCount} activePairIndex={activePairIndex}
           selectedSampleId={activePairSampleId} onSelectPairIndex={onSelectPairIndex}
-          onSelectSample={onSelectSample} onUploadCustomSample={onUploadCustomSample}
-          onUploadPoseFile={onUploadPoseFile} onEditActivePose={onEditActivePose}
+          onSelectSample={onSelectSample} onApplyPosePack={onApplyPosePack} onShuffleAllPairs={onShuffleAllPairs}
+          onUploadCustomSample={onUploadCustomSample} onUploadPoseFile={onUploadPoseFile} onEditActivePose={onEditActivePose}
         />
       )}
 
       {activeTab === 'style' && (
-        <div className="space-y-4">
-          {framedControls ?? (
-            <div
-              className="flex items-center justify-between gap-2 rounded-xl border p-3"
-              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
-            >
-              <span className="text-xs" style={{ color: 'var(--hb-muted)' }}>
-                Switch to Framed Strip for Paper &amp; Caption.
-              </span>
-              <button
-                type="button"
-                onClick={() => onChangeFrameStyle('framed')}
-                className="h-8 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold"
-                style={{ backgroundColor: 'var(--hb-accent)', color: 'var(--hb-accent-ink)' }}
-              >
-                Enable Framed Strip
-              </button>
-            </div>
-          )}
-
-          <PoseFilterControls
-            filterId={filterId}
-            filterOnlyUser={config.filterOnlyUser}
-            onSelectFilter={onSelectFilter}
-            onChangeFilterOnlyUser={onChangeFilterOnlyUser}
-          />
-        </div>
+        <PoseStyleTabPanel
+          frameStyle={config.frameStyle}
+          framedControls={framedControls}
+          paperActive={paperBackground.mode !== 'preset' || frameId !== 'white'}
+          filterId={filterId}
+          filterOnlyUser={config.filterOnlyUser}
+          cutStyle={config.cutStyle ?? 'none'}
+          cutStyleOnlyUser={Boolean(config.cutStyleOnlyUser)}
+          onEnableFramedStrip={() => onChangeFrameStyle('framed')}
+          onSelectFilter={onSelectFilter}
+          onChangeFilterOnlyUser={onChangeFilterOnlyUser}
+          onChangeCutStyle={onChangeCutStyle}
+          onChangeCutStyleOnlyUser={onChangeCutStyleOnlyUser}
+        />
       )}
 
       {activeTab === 'stickers' && (
