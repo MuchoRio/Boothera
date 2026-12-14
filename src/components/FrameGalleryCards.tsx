@@ -157,6 +157,16 @@ export function TemplateFramesGrid({ templates, previewMode, onPreview, onApply 
                 {tpl.sizeBadge}
               </span>
               <span
+                className="font-mono-tabular absolute top-2 right-2 rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                style={{
+                  backgroundColor: tpl.decorStyle === 'photo-hug' ? 'var(--hb-accent)' : 'var(--hb-surface)',
+                  borderColor: tpl.decorStyle === 'photo-hug' ? 'var(--hb-accent)' : 'var(--hb-border)',
+                  color: tpl.decorStyle === 'photo-hug' ? 'var(--hb-accent-ink)' : 'var(--hb-muted)',
+                }}
+              >
+                {tpl.decorStyle === 'photo-hug' ? 'Photo Hug' : 'Clean Edge'}
+              </span>
+              <span
                 aria-hidden="true"
                 className="absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-full border opacity-85 transition-opacity group-hover:opacity-100"
                 style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}

@@ -77,6 +77,7 @@ export function SampleMatchLiveStack({
   const samplePanel = (
     <div
       key="active-sample"
+      data-live-slot="true"
       className={`relative w-full overflow-hidden bg-[#161514] ${framed ? 'rounded-[4px]' : ''}`}
       style={{ aspectRatio: String(activeAspect) }}
     >
@@ -105,6 +106,7 @@ export function SampleMatchLiveStack({
   const cameraPanel = (
     <div
       key="active-camera"
+      data-live-slot="true"
       className={`relative w-full overflow-hidden bg-[#201E1C] ${framed ? 'rounded-[4px]' : ''}`}
       style={{ aspectRatio: String(activeAspect) }}
     >
@@ -171,24 +173,14 @@ export function SampleMatchLiveStack({
         }}
       >
         {framed && (
-          <LivePaperBackdrop
-            frame={frame}
-            paperBackground={paperBackground}
-            referenceWidth={liveRefWidth}
-          />
+          <LivePaperBackdrop frame={frame} paperBackground={paperBackground} referenceWidth={liveRefWidth} />
         )}
         {activeTemplate && (
-          <LiveFrameTemplateOverlay
-            template={activeTemplate}
-            layer="backdrop"
-            referenceWidth={liveRefWidth}
-          />
+          <LiveFrameTemplateOverlay template={activeTemplate} layer="backdrop" referenceWidth={liveRefWidth} />
         )}
         {framed && paperBackground?.customFrameOverlayUrl && (
           <img
-            src={paperBackground.customFrameOverlayUrl}
-            alt=""
-            aria-hidden="true"
+            src={paperBackground.customFrameOverlayUrl} alt="" aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-[2] h-full w-full object-fill"
           />
         )}
@@ -197,11 +189,8 @@ export function SampleMatchLiveStack({
         </div>
         {activeTemplate && (
           <LiveFrameTemplateOverlay
-            template={activeTemplate}
-            layer="foreground"
-            referenceWidth={liveRefWidth}
-            omitFooterLabel={!skipDefaultFooter}
-            zIndexClass="z-[3]"
+            template={activeTemplate} layer="foreground" referenceWidth={liveRefWidth}
+            omitFooterLabel={!skipDefaultFooter} zIndexClass="z-[3]"
           />
         )}
         {framed && (skipDefaultFooter ? (

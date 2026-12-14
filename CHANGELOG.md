@@ -4,6 +4,18 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.23.0] - 2026-12-14
+
+### Added
+- **`Photo Hug` vs `Clean Edge` Frame Decoration Modes (`frameGallery.ts`, `frameGalleryExtra.ts`, `FrameGalleryView.tsx`, `FrameGalleryCards.tsx`)**: Added `decorStyle: 'photo-hug' | 'clean-edge'` metadata across all 24 Frame Gallery templates along with an `All Edges | Photo Hug | Clean Edge` filter strip in the gallery header.
+- **Real `slotRects` Anchor Tracking Across Renderers (`canvasRenderer.ts`, `sampleMatchRenderer.ts`, `LiveFrameTemplateOverlay.tsx`, `SampleMatchLiveStack.tsx`)**: Propagated exact cutout slot bounds (`slotRects`) across export renderers and live viewfinder overlays (`data-live-slot="true"`) so inter-slot gaps and slot rim ornaments align accurately in `4-Cut`, `2-Cut`, `3-Cut`, `6-Cut`, `IG Story`, and `Pose Match`.
+
+### Changed
+- **Cartoon-Outlined Artwork & Layout Overhaul (`frameArtCharacters.ts`, `frameArtCritters.ts`, `frameArtMotifs.ts`, `frameArtStickerMotifs.ts`, `frameGalleryArtBase.ts`, `frameGalleryArtExtra.ts`, `frameGalleryArt.ts`)**: Replaced undersized unlined icons with bold `#3D271E`-outlined mascots (including full-body footer heroes and slot-rim peeking critters with paws), scalloped heart garlands, puffy coquette bows, balloon clusters, 2-tier cake, illustrated crowns/strawberries, patterned washi tapes, responsive layout scaling (`resolveFrameAnchors`), handwritten gap scripts (`drawGapScript`), and consolidated single-scene renderers with zero duplicate mascots; removed redundant `frameGalleryPrimitivesExtra.ts`.
+
+### Fixed
+- **Canvas 2D Multi-Arc Connector Artifacts (`frameGalleryPrimitives.ts`, `vectorStickers.ts`)**: Introduced standalone `fillDot()` helper so consecutive circles (`ctx.arc()`) never chain into stray chord/triangle fills across mascot eyes, blushes, and sticker details.
+
 ## [1.22.1] - 2026-12-14
 
 ### Fixed

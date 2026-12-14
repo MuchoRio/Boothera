@@ -258,7 +258,9 @@ export async function renderSampleMatchCanvas(
     ctx.restore();
   }
 
-  if (activeTemplate) drawFrameTemplateForeground(ctx, activeTemplate, geometry, !skipDefaultFooter);
+  if (activeTemplate) {
+    drawFrameTemplateForeground(ctx, activeTemplate, { ...geometry, slotRects: geometry.panels }, !skipDefaultFooter);
+  }
   if (isFramed && loadedCustomFrameOverlay && loadedCustomFrameOverlay.naturalWidth > 0) {
     ctx.drawImage(loadedCustomFrameOverlay, 0, 0, geometry.width, geometry.height);
   }

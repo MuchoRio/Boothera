@@ -1,5 +1,5 @@
 import { traceCutShapePath } from './cutShapePaths';
-import { drawHeartIcon, drawRibbonBow } from './frameGalleryPrimitives';
+import { drawHeartIcon, drawRibbonBow, fillDot } from './frameGalleryPrimitives';
 
 export interface VectorStickerSpec {
   id: string;
@@ -82,21 +82,21 @@ function paintStickerGlyph(ctx: CanvasRenderingContext2D, id: string, r: number)
     ctx.beginPath(); ctx.ellipse(r * 0.3, -r * 0.55, r * 0.2, r * 0.46, 0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(0, r * 0.12, r * 0.72, r * 0.58, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#F472B6';
-    ctx.beginPath(); ctx.arc(-r * 0.36, r * 0.22, r * 0.12, 0, Math.PI * 2); ctx.arc(r * 0.36, r * 0.22, r * 0.12, 0, Math.PI * 2); ctx.fill();
+    fillDot(ctx, -r * 0.36, r * 0.22, r * 0.12); fillDot(ctx, r * 0.36, r * 0.22, r * 0.12);
     ctx.fillStyle = '#1E293B';
-    ctx.beginPath(); ctx.arc(-r * 0.24, r * 0.04, r * 0.09, 0, Math.PI * 2); ctx.arc(r * 0.24, r * 0.04, r * 0.09, 0, Math.PI * 2); ctx.fill();
+    fillDot(ctx, -r * 0.24, r * 0.04, r * 0.09); fillDot(ctx, r * 0.24, r * 0.04, r * 0.09);
     return;
   }
   if (id === 'frog') {
     ctx.fillStyle = '#86EFAC';
-    ctx.beginPath(); ctx.arc(-r * 0.4, -r * 0.36, r * 0.26, 0, Math.PI * 2); ctx.arc(r * 0.4, -r * 0.36, r * 0.26, 0, Math.PI * 2); ctx.fill();
+    fillDot(ctx, -r * 0.4, -r * 0.36, r * 0.26); fillDot(ctx, r * 0.4, -r * 0.36, r * 0.26);
     ctx.beginPath(); ctx.ellipse(0, r * 0.14, r * 0.78, r * 0.56, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath(); ctx.arc(-r * 0.4, -r * 0.36, r * 0.15, 0, Math.PI * 2); ctx.arc(r * 0.4, -r * 0.36, r * 0.15, 0, Math.PI * 2); ctx.fill();
+    fillDot(ctx, -r * 0.4, -r * 0.36, r * 0.15); fillDot(ctx, r * 0.4, -r * 0.36, r * 0.15);
     ctx.fillStyle = '#14532D';
-    ctx.beginPath(); ctx.arc(-r * 0.4, -r * 0.36, r * 0.08, 0, Math.PI * 2); ctx.arc(r * 0.4, -r * 0.36, r * 0.08, 0, Math.PI * 2); ctx.fill();
+    fillDot(ctx, -r * 0.4, -r * 0.36, r * 0.08); fillDot(ctx, r * 0.4, -r * 0.36, r * 0.08);
     ctx.fillStyle = '#FB7185';
-    ctx.beginPath(); ctx.arc(-r * 0.44, r * 0.22, r * 0.12, 0, Math.PI * 2); ctx.arc(r * 0.44, r * 0.22, r * 0.12, 0, Math.PI * 2); ctx.fill();
+    fillDot(ctx, -r * 0.44, r * 0.22, r * 0.12); fillDot(ctx, r * 0.44, r * 0.22, r * 0.12);
     return;
   }
   if (id === 'shiba') {
@@ -107,7 +107,7 @@ function paintStickerGlyph(ctx: CanvasRenderingContext2D, id: string, r: number)
     ctx.fillStyle = '#FFFDF7';
     ctx.beginPath(); ctx.ellipse(0, r * 0.24, r * 0.56, r * 0.36, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#292524';
-    ctx.beginPath(); ctx.arc(-r * 0.26, 0, r * 0.09, 0, Math.PI * 2); ctx.arc(r * 0.26, 0, r * 0.09, 0, Math.PI * 2); ctx.arc(0, r * 0.18, r * 0.09, 0, Math.PI * 2); ctx.fill();
+    fillDot(ctx, -r * 0.26, 0, r * 0.09); fillDot(ctx, r * 0.26, 0, r * 0.09); fillDot(ctx, 0, r * 0.18, r * 0.09);
     return;
   }
   if (id === 'cat-paw') {
@@ -123,11 +123,11 @@ function paintStickerGlyph(ctx: CanvasRenderingContext2D, id: string, r: number)
   }
   if (id === 'duck') {
     ctx.fillStyle = '#FDE047';
-    ctx.beginPath(); ctx.arc(0, r * 0.05, r * 0.68, 0, Math.PI * 2); ctx.fill();
+    fillDot(ctx, 0, r * 0.05, r * 0.68);
     ctx.fillStyle = '#F97316';
     ctx.beginPath(); ctx.ellipse(0, r * 0.22, r * 0.26, r * 0.13, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#1E293B';
-    ctx.beginPath(); ctx.arc(-r * 0.26, -r * 0.05, r * 0.09, 0, Math.PI * 2); ctx.arc(r * 0.26, -r * 0.05, r * 0.09, 0, Math.PI * 2); ctx.fill();
+    fillDot(ctx, -r * 0.26, -r * 0.05, r * 0.09); fillDot(ctx, r * 0.26, -r * 0.05, r * 0.09);
     return;
   }
   if (id === 'crown') {
@@ -157,7 +157,7 @@ function paintStickerGlyph(ctx: CanvasRenderingContext2D, id: string, r: number)
     ctx.beginPath(); ctx.moveTo(-r * 0.34, r * 0.2); ctx.quadraticCurveTo(-r * 0.08, -r * 0.55, r * 0.18, -r * 0.66);
     ctx.moveTo(r * 0.38, r * 0.28); ctx.quadraticCurveTo(r * 0.25, -r * 0.35, r * 0.18, -r * 0.66); ctx.stroke();
     ctx.fillStyle = '#E11D48';
-    ctx.beginPath(); ctx.arc(-r * 0.34, r * 0.32, r * 0.32, 0, Math.PI * 2); ctx.arc(r * 0.38, r * 0.36, r * 0.32, 0, Math.PI * 2); ctx.fill();
+    fillDot(ctx, -r * 0.34, r * 0.32, r * 0.32); fillDot(ctx, r * 0.38, r * 0.36, r * 0.32);
     return;
   }
   if (id === 'clover') {

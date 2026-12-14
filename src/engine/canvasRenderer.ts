@@ -238,7 +238,9 @@ export async function renderPhotoStrip(
     ctx.restore();
   }
 
-  if (activeTemplate) drawFrameTemplateForeground(ctx, activeTemplate, geometry, !skipDefaultFooter);
+  if (activeTemplate) {
+    drawFrameTemplateForeground(ctx, activeTemplate, { ...geometry, slotRects: geometry.cuts }, !skipDefaultFooter);
+  }
   if (loadedCustomFrameOverlay && loadedCustomFrameOverlay.naturalWidth > 0) {
     ctx.drawImage(loadedCustomFrameOverlay, 0, 0, geometry.width, geometry.height);
   }

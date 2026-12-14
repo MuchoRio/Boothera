@@ -1,24 +1,49 @@
 import type { FrameGalleryTemplate } from '../config/frameGallery';
 import {
-  drawBunny,
-  drawCrescentMoon,
-  drawCrown,
-  drawDuckling,
-  drawFrog,
-  drawPanda,
-  drawShapeBadge,
-  drawShiba,
-  drawSparkleFour,
-  drawStrawberry,
-} from './frameGalleryPrimitivesExtra';
+  drawOutlinedBunny,
+  drawOutlinedDuck,
+  drawOutlinedFrog,
+  drawOutlinedPanda,
+  drawOutlinedShiba,
+} from './frameArtCritters';
+import { drawOutlinedToast } from './frameArtCharacters';
+import {
+  drawBalloonCluster,
+  drawCoquetteBow,
+  drawGlossyHeart,
+  drawHeartGarland,
+  drawOutlinedCrown,
+  drawOutlinedStrawberry,
+  resolveFrameAnchors,
+  type FrameArtMetrics,
+} from './frameArtMotifs';
+import {
+  drawBubbleSet,
+  drawCassetteDeck,
+  drawGapScript,
+  drawSparkleBurst,
+  drawStickerStar,
+} from './frameArtStickerMotifs';
+import { fillDot } from './frameGalleryPrimitives';
 
-export interface FrameArtMetrics {
-  width: number;
-  height: number;
-  footerY: number;
-  footerHeight: number;
+export type { FrameArtMetrics, SlotRectBox } from './frameArtMotifs';
+
+function footerLabel(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  font: string,
+  color: string,
+): void {
+  ctx.fillStyle = color;
+  ctx.font = font;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
 }
 
+/** Draws paper backdrop textures for the 12 extra Frame Gallery templates. */
 export function drawExtraTemplateBackdrop(
   ctx: CanvasRenderingContext2D,
   template: FrameGalleryTemplate,
@@ -30,10 +55,8 @@ export function drawExtraTemplateBackdrop(
 
   if (template.id === 'bunny-milk') {
     ctx.fillStyle = 'rgba(96, 134, 214, 0.16)';
-    for (let y = 26 * s; y < h; y += 44 * s) {
-      for (let x = 22 * s; x < w; x += 44 * s) {
-        ctx.beginPath(); ctx.arc(x, y, 3.2 * s, 0, Math.PI * 2); ctx.fill();
-      }
+    for (let y = 26 * s; y < h; y += 42 * s) {
+      for (let x = 22 * s; x < w; x += 42 * s) fillDot(ctx, x, y, 3.2 * s);
     }
   } else if (template.id === 'froggy-pond' || template.id === 'panda-bamboo') {
     ctx.fillStyle = 'rgba(56, 142, 60, 0.12)';
@@ -53,126 +76,101 @@ export function drawExtraTemplateBackdrop(
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
   } else if (template.id === 'starlight-tarot') {
-    ctx.fillStyle = 'rgba(246, 224, 141, 0.35)';
+    ctx.fillStyle = 'rgba(246, 224, 141, 0.42)';
     for (let i = 0; i < 20; i += 1) {
-      ctx.beginPath();
-      ctx.arc(((i * 97) % (w - 30 * s)) + 15 * s, ((i * 151) % (h - 30 * s)) + 15 * s, 2.2 * s, 0, Math.PI * 2);
-      ctx.fill();
+      fillDot(ctx, ((i * 97) % (w - 30 * s)) + 15 * s, ((i * 151) % (h - 30 * s)) + 15 * s, 2.3 * s);
     }
   } else if (template.id === 'kpop-photocard') {
-    ctx.fillStyle = 'rgba(139, 92, 246, 0.14)';
-    drawSparkleFour(ctx, 42 * s, 44 * s, 14 * s, 'rgba(139, 92, 246, 0.35)');
-    drawSparkleFour(ctx, w - 44 * s, h - 80 * s, 16 * s, 'rgba(139, 92, 246, 0.35)');
+    drawSparkleBurst(ctx, 42 * s, 44 * s, 14 * s, 'rgba(139, 92, 246, 0.4)');
+    drawSparkleBurst(ctx, w - 44 * s, h - 80 * s, 16 * s, 'rgba(139, 92, 246, 0.4)');
   }
   ctx.restore();
 }
 
+/** Draws cohesive single-scene foreground illustrations for the 12 extra Frame Gallery templates. */
 export function drawExtraTemplateForeground(
   ctx: CanvasRenderingContext2D,
   template: FrameGalleryTemplate,
   m: FrameArtMetrics,
   omitFooterLabel: boolean,
 ): void {
-  const { width: w, height: h, footerY, footerHeight } = m;
-  const s = w / 500;
-  const footY = footerHeight > 0 ? footerY + footerHeight * 0.56 : h - 38 * s;
-
+  const { u, w, footY, first, second, last, gap01Y } = resolveFrameAnchors(m);
   ctx.save();
-  ctx.fillStyle = template.inkColor;
 
   if (template.id === 'bunny-milk') {
-    drawBunny(ctx, w - 44 * s, 140 * s, 24 * s);
-    drawBunny(ctx, w - 54 * s, h - 42 * s, 26 * s);
-    if (!omitFooterLabel) {
-      ctx.font = `700 ${Math.round(17 * s)}px "Plus Jakarta Sans", sans-serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('BUNNY MILK', 30 * s, footY);
-    }
+    drawCoquetteBow(ctx, first.x + 20 * u, first.y + 12 * u, 24 * u, '#93C5FD');
+    drawOutlinedBunny(ctx, first.x + first.width - 16 * u, first.y + 22 * u, 22 * u, 'peek');
+    if (gap01Y !== null) drawGapScript(ctx, 'sweet milk', w * 0.5, gap01Y, 17 * u, '#3B66B8');
+    drawGlossyHeart(ctx, last.x + 14 * u, last.y + last.height - 14 * u, 14 * u, '#60A5FA');
+    drawOutlinedBunny(ctx, w - 58 * u, footY - 4 * u, 31 * u, 'full');
+    if (!omitFooterLabel) footerLabel(ctx, 'BUNNY MILK', 30 * u, footY, `800 ${Math.round(17 * u)}px "Plus Jakarta Sans", sans-serif`, template.inkColor);
   } else if (template.id === 'froggy-pond') {
-    drawShapeBadge(ctx, 40 * s, 150 * s, 13 * s, 'clover', '#4ADE80');
-    drawFrog(ctx, w - 58 * s, h - 40 * s, 28 * s);
-    if (!omitFooterLabel) {
-      ctx.font = `700 ${Math.round(17 * s)}px "Plus Jakarta Sans", sans-serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('RIBBIT CLUB', 30 * s, footY);
+    drawOutlinedFrog(ctx, first.x + 18 * u, first.y + 18 * u, 23 * u, 'peek');
+    drawGlossyHeart(ctx, first.x + first.width - 14 * u, first.y + 14 * u, 14 * u, '#4ADE80');
+    if (gap01Y !== null) {
+      drawHeartGarland(ctx, w * 0.24, w * 0.42, gap01Y, 3, 9 * u, '#4ADE80');
+      drawGapScript(ctx, 'ribbit!', w * 0.66, gap01Y, 18 * u, '#2B6E2F');
     }
+    drawOutlinedFrog(ctx, w - 58 * u, footY - 4 * u, 30 * u, 'full');
+    if (!omitFooterLabel) footerLabel(ctx, 'RIBBIT CLUB', 30 * u, footY, `800 ${Math.round(17 * u)}px "Plus Jakarta Sans", sans-serif`, template.inkColor);
   } else if (template.id === 'shiba-bakery') {
-    drawShiba(ctx, w - 56 * s, footY, 27 * s);
-    if (!omitFooterLabel) {
-      ctx.font = `700 ${Math.round(17 * s)}px "Plus Jakarta Sans", sans-serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('SHIBA BAKERY', 32 * s, footY);
-    }
+    drawOutlinedToast(ctx, first.x + first.width - 18 * u, first.y + 12 * u, 22 * u, false);
+    drawOutlinedShiba(ctx, second.x + 16 * u, second.y + second.height * 0.55, 24 * u, 'peek');
+    if (gap01Y !== null) drawGapScript(ctx, 'fresh baked', w * 0.52, gap01Y, 17 * u, '#9A5121');
+    drawOutlinedShiba(ctx, w - 58 * u, footY - 4 * u, 31 * u, 'full');
+    if (!omitFooterLabel) footerLabel(ctx, 'SHIBA BAKERY', 30 * u, footY, `800 ${Math.round(17 * u)}px "Plus Jakarta Sans", sans-serif`, template.inkColor);
   } else if (template.id === 'duckling-splash') {
-    drawDuckling(ctx, w - 56 * s, h - 54 * s, 28 * s);
-    if (!omitFooterLabel) {
-      ctx.font = `700 ${Math.round(17 * s)}px "Plus Jakarta Sans", sans-serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('QUACK CLUB', 32 * s, footY);
-    }
+    drawBubbleSet(ctx, first.x + first.width - 18 * u, first.y + 18 * u, 26 * u);
+    drawOutlinedDuck(ctx, second.x + 16 * u, second.y + second.height * 0.5, 23 * u, 'peek');
+    if (gap01Y !== null) drawGapScript(ctx, 'splash!', w * 0.5, gap01Y, 18 * u, '#0284C7');
+    drawOutlinedDuck(ctx, w - 58 * u, footY - 4 * u, 31 * u, 'full');
+    if (!omitFooterLabel) footerLabel(ctx, 'QUACK CLUB', 30 * u, footY, `800 ${Math.round(17 * u)}px "Plus Jakarta Sans", sans-serif`, template.inkColor);
   } else if (template.id === 'panda-bamboo') {
-    drawPanda(ctx, w - 46 * s, h - 40 * s, 22 * s);
-    if (!omitFooterLabel) {
-      ctx.font = `700 ${Math.round(15 * s)}px "Plus Jakarta Sans", sans-serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('BAMBOO BENTO', 26 * s, footY);
-    }
+    drawOutlinedPanda(ctx, first.x + 18 * u, first.y + 18 * u, 23 * u, 'peek');
+    drawGlossyHeart(ctx, second.x + second.width - 14 * u, second.y + 20 * u, 14 * u, '#65A30D');
+    drawOutlinedPanda(ctx, w - 54 * u, footY - 4 * u, 29 * u, 'full');
+    if (!omitFooterLabel) footerLabel(ctx, 'BAMBOO BENTO', 26 * u, footY, `800 ${Math.round(15 * u)}px "Plus Jakarta Sans", sans-serif`, template.inkColor);
   } else if (template.id === 'strawberry-cream') {
-    drawStrawberry(ctx, 42 * s, 170 * s, 20 * s);
-    drawStrawberry(ctx, w - 54 * s, h - 42 * s, 24 * s);
-    if (!omitFooterLabel) {
-      ctx.font = `italic 700 ${Math.round(19 * s)}px "Caveat", cursive, sans-serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('BERRY SWEET', 32 * s, footY);
-    }
-  } else if (template.id === 'starlight-tarot') {
-    drawCrescentMoon(ctx, w - 52 * s, footY, 22 * s, '#F6E08D', template.bgColor);
-    drawSparkleFour(ctx, 44 * s, 140 * s, 12 * s, '#F6E08D');
-    if (!omitFooterLabel) {
-      ctx.font = `700 ${Math.round(15 * s)}px "JetBrains Mono", monospace`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('STARLIGHT · 01', 32 * s, footY);
-    }
-  } else if (template.id === 'y2k-cyber') {
-    drawShapeBadge(ctx, w - 48 * s, footY, 18 * s, 'star', '#3B5BDB');
-    drawSparkleFour(ctx, 40 * s, 160 * s, 11 * s, '#3B5BDB');
-    if (!omitFooterLabel) {
-      ctx.font = `800 ${Math.round(16 * s)}px "JetBrains Mono", monospace`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('CYBER Y2K', 32 * s, footY);
-    }
-  } else if (template.id === 'postage-stamp') {
-    ctx.strokeStyle = 'rgba(62, 45, 32, 0.35)';
-    ctx.lineWidth = Math.max(1.2, 1.5 * s);
-    ctx.beginPath(); ctx.arc(w - 54 * s, footY, 20 * s, 0, Math.PI * 2); ctx.stroke();
-    if (!omitFooterLabel) {
-      ctx.font = `700 ${Math.round(15 * s)}px "JetBrains Mono", monospace`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('AIRMAIL · 2026', 32 * s, footY);
-    }
+    drawHeartGarland(ctx, first.x + 22 * u, first.x + first.width - 22 * u, Math.max(16 * u, first.y * 0.52), 5, 9.5 * u, '#E11D48');
+    drawCoquetteBow(ctx, first.x + 18 * u, first.y + 14 * u, 24 * u, '#FB7185');
+    drawOutlinedStrawberry(ctx, second.x + second.width - 14 * u, second.y + second.height * 0.52, 21 * u);
+    if (gap01Y !== null) drawGapScript(ctx, 'berry sweet', w * 0.5, gap01Y, 17 * u, '#BE123C');
+    drawOutlinedStrawberry(ctx, w - 56 * u, footY - 2 * u, 27 * u);
+    if (!omitFooterLabel) footerLabel(ctx, 'BERRY SWEET', 30 * u, footY, `italic 800 ${Math.round(20 * u)}px "Caveat", cursive, sans-serif`, template.inkColor);
   } else if (template.id === 'kpop-photocard') {
-    drawSparkleFour(ctx, w - 48 * s, h - 56 * s, 15 * s, '#8B5CF6');
-    if (!omitFooterLabel) {
-      ctx.font = `700 ${Math.round(16 * s)}px "Plus Jakarta Sans", sans-serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('BIAS CARD · 01', 32 * s, footY);
-    }
-  } else if (template.id === 'cassette-tape') {
-    ctx.strokeStyle = 'rgba(248, 212, 119, 0.5)';
-    ctx.lineWidth = Math.max(1.5, 2 * s);
-    ctx.beginPath(); ctx.arc(w - 72 * s, footY, 10 * s, 0, Math.PI * 2); ctx.arc(w - 42 * s, footY, 10 * s, 0, Math.PI * 2); ctx.stroke();
-    if (!omitFooterLabel) {
-      ctx.font = `700 ${Math.round(14 * s)}px "JetBrains Mono", monospace`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('MIXTAPE VOL.2', 32 * s, footY);
-    }
+    drawStickerStar(ctx, first.x + 14 * u, first.y + 12 * u, 20 * u, '#A78BFA');
+    drawSparkleBurst(ctx, first.x + first.width - 14 * u, first.y + 16 * u, 18 * u, '#8B5CF6');
+    drawSparkleBurst(ctx, last.x + 16 * u, last.y + last.height - 14 * u, 18 * u, '#A78BFA');
+    if (gap01Y !== null) drawGapScript(ctx, 'my bias', w * 0.5, gap01Y, 18 * u, '#6D28D9');
+    drawGlossyHeart(ctx, w - 48 * u, footY, 16 * u, '#A78BFA');
+    if (!omitFooterLabel) footerLabel(ctx, 'BIAS CARD · 01', 30 * u, footY, `800 ${Math.round(16 * u)}px "Plus Jakarta Sans", sans-serif`, template.inkColor);
   } else if (template.id === 'confetti-crown') {
-    drawCrown(ctx, w - 58 * s, footY, 22 * s);
-    if (!omitFooterLabel) {
-      ctx.font = `700 ${Math.round(18 * s)}px "Plus Jakarta Sans", sans-serif`;
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('ROYAL BDAY', 32 * s, footY);
-    }
+    drawOutlinedCrown(ctx, first.x + 18 * u, first.y + 8 * u, 24 * u);
+    drawBalloonCluster(ctx, first.x + first.width - 18 * u, first.y + 16 * u, 24 * u);
+    drawStickerStar(ctx, last.x + 14 * u, last.y + last.height - 14 * u, 17 * u, '#FBBF24');
+    drawOutlinedCrown(ctx, w - 60 * u, footY - 2 * u, 25 * u);
+    if (!omitFooterLabel) footerLabel(ctx, 'ROYAL BDAY', 30 * u, footY, `800 ${Math.round(18 * u)}px "Plus Jakarta Sans", sans-serif`, template.inkColor);
+  } else if (template.id === 'starlight-tarot') {
+    const cx = w - 52 * u;
+    ctx.fillStyle = '#F6E08D';
+    ctx.beginPath(); ctx.arc(cx, footY, 24 * u, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = template.bgColor;
+    ctx.beginPath(); ctx.arc(cx + 9 * u, footY - 4 * u, 20 * u, 0, Math.PI * 2); ctx.fill();
+    drawSparkleBurst(ctx, w - 96 * u, footY - 8 * u, 13 * u, '#F6E08D');
+    if (!omitFooterLabel) footerLabel(ctx, 'STARLIGHT · 01', 32 * u, footY, `700 ${Math.round(15 * u)}px "JetBrains Mono", monospace`, template.inkColor);
+  } else if (template.id === 'y2k-cyber') {
+    drawStickerStar(ctx, w - 48 * u, footY, 21 * u, '#3B5BDB', '#1E293B');
+    drawSparkleBurst(ctx, w - 92 * u, footY, 13 * u, '#3B5BDB');
+    if (!omitFooterLabel) footerLabel(ctx, 'CYBER Y2K', 32 * u, footY, `800 ${Math.round(16 * u)}px "JetBrains Mono", monospace`, template.inkColor);
+  } else if (template.id === 'postage-stamp') {
+    ctx.strokeStyle = 'rgba(62, 45, 32, 0.42)';
+    ctx.lineWidth = Math.max(1.4, 1.8 * u);
+    ctx.beginPath(); ctx.arc(w - 58 * u, footY, 22 * u, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(w - 58 * u, footY, 15 * u, 0, Math.PI * 2); ctx.stroke();
+    if (!omitFooterLabel) footerLabel(ctx, 'AIRMAIL · 2026', 32 * u, footY, `700 ${Math.round(15 * u)}px "JetBrains Mono", monospace`, template.inkColor);
+  } else if (template.id === 'cassette-tape') {
+    drawCassetteDeck(ctx, w - 66 * u, footY, 24 * u);
+    if (!omitFooterLabel) footerLabel(ctx, 'MIXTAPE VOL.2', 30 * u, footY, `700 ${Math.round(14 * u)}px "JetBrains Mono", monospace`, template.inkColor);
   }
   ctx.restore();
 }

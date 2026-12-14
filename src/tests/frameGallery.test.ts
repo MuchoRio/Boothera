@@ -8,6 +8,7 @@ import {
 import { getFramePreset, getFilterPreset, getLayoutPreset } from '../config/presets';
 import { DEFAULT_PAPER_BACKGROUND } from '../config/paperPatterns';
 import { drawFrameTemplateBackdrop, drawFrameTemplateForeground, renderFrameTemplatePreview } from '../engine/frameGalleryArt';
+import { resolveFrameAnchors } from '../engine/frameArtMotifs';
 import { traceCutShapePath } from '../engine/frameShapes';
 import { computeStripGeometry } from '../engine/layoutMath';
 import { renderSampleMatchCanvas } from '../engine/sampleMatchRenderer';
@@ -44,6 +45,7 @@ function createMockContext2D(): CanvasRenderingContext2D {
     translate: vi.fn(),
     rotate: vi.fn(),
     fillText: vi.fn(),
+    strokeText: vi.fn(),
     measureText: vi.fn(() => ({ width: 40 })),
     setLineDash: vi.fn(),
     createLinearGradient: vi.fn(() => grad),
@@ -61,8 +63,10 @@ describe('frameGallery', () => {
     expect(getFrameGalleryTemplate('missing-id')).toBeNull();
   });
 
-  it('filters templates cleanly by category, size, and combined filters', () => {
+  it('filters templates cleanly by category, size, decor style, and combined filters', () => {
     expect(filterFrameGalleryTemplates('all', 'all')).toHaveLength(24);
+    expect(filterFrameGalleryTemplates('all', 'all', 'photo-hug')).toHaveLength(15);
+    expect(filterFrameGalleryTemplates('all', 'all', 'clean-edge')).toHaveLength(9);
     expect(filterFrameGalleryTemplates('couple', 'all').map((t) => t.id)).toEqual([
       'sweetheart-mix', 'all-hearts', 'strawberry-cream',
     ]);
@@ -93,7 +97,7 @@ describe('frameGallery', () => {
     for (const tpl of FRAME_GALLERY_TEMPLATES) {
       const geo = compute(getLayoutPreset(tpl.layoutId), 1);
       expect(() => drawFrameTemplateBackdrop(ctx, tpl, geo)).not.toThrow();
-      expect(() => drawFrameTemplateForeground(ctx, tpl, geo, false)).not.toThrow();
+      expect(() => drawFrameTemplateForeground(ctx, tpl, { ...geo, slotRects: geo.cuts }, false)).not.toThrow();
       expect(() => renderFrameTemplatePreview(fakeCanvas, tpl, 'empty', 0.5, compute)).not.toThrow();
       expect(() => renderFrameTemplatePreview(fakeCanvas, tpl, 'sample', 0.5, compute)).not.toThrow();
     }
@@ -113,5 +117,48 @@ describe('frameGallery', () => {
       paperBackground: { ...DEFAULT_PAPER_BACKGROUND, mode: 'custom-color', customColor: '#171A30', frameTemplateId: 'starlight-tarot' },
       grainLevel: 'off', vignette: false, ledDateStamp: false, caption: 'STARLIGHT 01', showDateStamp: true,
     })).resolves.toBeUndefined();
+  });
+
+  it('resolves layout anchors cleanly for 4-cut vertical, Pose Match Side, and empty slots', () => {
+    const compute = (l: ReturnType<typeof getLayoutPreset>, s: number) => computeStripGeometry(l, s, 'full');
+    const stripGeo = compute(getLayoutPreset('4cut'), 1);
+    const stripAnchors = resolveFrameAnchors({ ...stripGeo, slotRects: stripGeo.cuts });
+    expect(stripAnchors.isSideBySide).toBe(false);
+    expect(stripAnchors.gap01Y).not.toBeNull();
+    expect(stripAnchors.midGapX).toBeNull();
+
+    const sideAnchors = resolveFrameAnchors({
+      width: 960,
+      height: 540,
+      footerY: 462,
+      footerHeight: 78,
+      slotRects: [
+        { x: 28, y: 28, width: 442, height: 420 },
+        { x: 490, y: 28, width: 442, height: 420 },
+      ],
+    });
+    expect(sideAnchors.isSideBySide).toBe(true);
+    expect(sideAnchors.gap01Y).toBeNull();
+    expect(sideAnchors.midGapX).toBe(480);
+
+    const emptyAnchors = resolveFrameAnchors({ width: 500, height: 760, footerY: 680, footerHeight: 80 });
+    expect(emptyAnchors.slots).toHaveLength(1);
+    expect(Number.isFinite(emptyAnchors.u)).toBe(true);
+
+    const ctx = createMockContext2D();
+    for (const tpl of FRAME_GALLERY_TEMPLATES) {
+      expect(() =>
+        drawFrameTemplateForeground(ctx, tpl, {
+          width: 960,
+          height: 540,
+          footerY: 462,
+          footerHeight: 78,
+          slotRects: [
+            { x: 28, y: 28, width: 442, height: 420 },
+            { x: 490, y: 28, width: 442, height: 420 },
+          ],
+        }),
+      ).not.toThrow();
+    }
   });
 });

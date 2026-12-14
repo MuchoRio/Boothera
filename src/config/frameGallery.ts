@@ -7,30 +7,14 @@ import type {
 import { EXTRA_FRAME_GALLERY_TEMPLATES } from './frameGalleryExtra';
 
 export type FrameGalleryArtKey =
-  | 'toasty'
-  | 'ribbon-kitty'
-  | 'sweetheart-mix'
-  | 'all-hearts'
-  | 'now-playing'
-  | 'vinyl-track'
-  | 'bday-cake'
-  | 'party-grid'
-  | 'film-series'
-  | 'seoul-diary'
-  | 'cloudy-story'
-  | 'matcha-grid'
-  | 'bunny-milk'
-  | 'froggy-pond'
-  | 'shiba-bakery'
-  | 'duckling-splash'
-  | 'panda-bamboo'
-  | 'strawberry-cream'
-  | 'starlight-tarot'
-  | 'y2k-cyber'
-  | 'postage-stamp'
-  | 'kpop-photocard'
-  | 'cassette-tape'
-  | 'confetti-crown';
+  | 'toasty' | 'ribbon-kitty' | 'sweetheart-mix' | 'all-hearts' | 'now-playing' | 'vinyl-track'
+  | 'bday-cake' | 'party-grid' | 'film-series' | 'seoul-diary' | 'cloudy-story' | 'matcha-grid'
+  | 'bunny-milk' | 'froggy-pond' | 'shiba-bakery' | 'duckling-splash' | 'panda-bamboo'
+  | 'strawberry-cream' | 'starlight-tarot' | 'y2k-cyber' | 'postage-stamp' | 'kpop-photocard'
+  | 'cassette-tape' | 'confetti-crown';
+
+export type FrameDecorStyle = 'photo-hug' | 'clean-edge';
+export type FrameDecorFilter = 'all' | FrameDecorStyle;
 
 export interface FrameGalleryTemplate {
   id: FrameGalleryArtKey;
@@ -38,6 +22,7 @@ export interface FrameGalleryTemplate {
   subtitle: string;
   category: Exclude<FrameTemplateCategory, 'all'>;
   sizeFilter: Exclude<FrameTemplateSizeFilter, 'all'>;
+  decorStyle: FrameDecorStyle;
   sizeBadge: string;
   layoutId: LayoutId;
   bgColor: string;
@@ -47,6 +32,12 @@ export interface FrameGalleryTemplate {
   defaultCaption: string;
   cutShapes: CutShapeId | readonly CutShapeId[];
 }
+
+export const FRAME_GALLERY_DECOR_FILTERS: ReadonlyArray<{ id: FrameDecorFilter; label: string }> = [
+  { id: 'all', label: 'All Edges' },
+  { id: 'photo-hug', label: 'Photo Hug' },
+  { id: 'clean-edge', label: 'Clean Edge' },
+];
 
 export const FRAME_GALLERY_CATEGORIES: ReadonlyArray<{ id: FrameTemplateCategory; label: string }> = [
   { id: 'all', label: 'All Categories' },
@@ -72,6 +63,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'Warm cafe bear & toast mascots peaking around classic 4-cut prints',
     category: 'cute',
     sizeFilter: 'strip',
+    decorStyle: 'photo-hug',
     sizeBadge: 'Strip 4-Cut',
     layoutId: '4cut',
     bgColor: '#F5DFC9',
@@ -87,6 +79,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'Soft pastel polka backdrop with black kitty & coquette pink ribbons',
     category: 'cute',
     sizeFilter: 'strip',
+    decorStyle: 'photo-hug',
     sizeBadge: 'Strip 4-Cut',
     layoutId: '4cut',
     bgColor: '#FBE2E6',
@@ -102,6 +95,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'Hero heart cutout on shot 2 with couple cat & bear mascot duo',
     category: 'couple',
     sizeFilter: 'strip',
+    decorStyle: 'photo-hug',
     sizeBadge: 'Strip 4-Cut',
     layoutId: '4cut',
     bgColor: '#F6D7CC',
@@ -117,6 +111,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'All four photo windows framed in playful sculpted heart cutouts',
     category: 'couple',
     sizeFilter: 'strip',
+    decorStyle: 'photo-hug',
     sizeBadge: 'Strip 4-Cut',
     layoutId: '4cut',
     bgColor: '#FBE2E6',
@@ -132,6 +127,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'Darkroom music player strip with emerald playback progress bar',
     category: 'music',
     sizeFilter: 'strip',
+    decorStyle: 'clean-edge',
     sizeBadge: 'Strip 4-Cut',
     layoutId: '4cut',
     bgColor: '#181A20',
@@ -147,6 +143,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'Analog cream sleeve with vinyl record spin motif for 2-cut keepsakes',
     category: 'music',
     sizeFilter: '2cut-3cut',
+    decorStyle: 'clean-edge',
     sizeBadge: '2-Cut',
     layoutId: '2cut',
     bgColor: '#F3EBDC',
@@ -162,6 +159,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'Festive buttercream card with strawberry cake, candle & confetti specks',
     category: 'birthday',
     sizeFilter: 'strip',
+    decorStyle: 'photo-hug',
     sizeBadge: 'Strip 4-Cut',
     layoutId: '4cut',
     bgColor: '#FFF4D8',
@@ -177,6 +175,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: '6-cut checkerboard celebration mixing rect and arch cutouts',
     category: 'birthday',
     sizeFilter: '6cut',
+    decorStyle: 'photo-hug',
     sizeBadge: '6-Cut Grid',
     layoutId: '6cut',
     bgColor: '#EEF0FF',
@@ -192,6 +191,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'Authentic darkroom sprocket holes & amber Kodak series markings',
     category: 'series',
     sizeFilter: 'strip',
+    decorStyle: 'clean-edge',
     sizeBadge: 'Strip 4-Cut',
     layoutId: '4cut',
     bgColor: '#1B1B1D',
@@ -207,6 +207,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'Editorial 3-cut journal with pastel washi tape & middle arch frame',
     category: 'series',
     sizeFilter: '2cut-3cut',
+    decorStyle: 'photo-hug',
     sizeBadge: '3-Cut',
     layoutId: '3cut',
     bgColor: '#F6EFE6',
@@ -222,6 +223,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'Vertical 9:16 IG Story sheet pairing arch & heart sky cutouts',
     category: 'cute',
     sizeFilter: 'story',
+    decorStyle: 'clean-edge',
     sizeBadge: 'IG Story 9:16',
     layoutId: 'story',
     bgColor: '#E4F0FB',
@@ -237,6 +239,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
     subtitle: 'Green striped cafe cloth framing 6-cut snapshots with mini bear',
     category: 'cute',
     sizeFilter: '6cut',
+    decorStyle: 'clean-edge',
     sizeBadge: '6-Cut Grid',
     layoutId: '6cut',
     bgColor: '#E6EEDB',
@@ -261,11 +264,13 @@ export function getFrameGalleryTemplate(id?: string | null): FrameGalleryTemplat
 export function filterFrameGalleryTemplates(
   category: FrameTemplateCategory,
   size: FrameTemplateSizeFilter,
+  decor: FrameDecorFilter = 'all',
 ): FrameGalleryTemplate[] {
   return FRAME_GALLERY_TEMPLATES.filter((tpl) => {
     const matchCategory = category === 'all' || tpl.category === category;
     const matchSize = size === 'all' || tpl.sizeFilter === size;
-    return matchCategory && matchSize;
+    const matchDecor = decor === 'all' || tpl.decorStyle === decor;
+    return matchCategory && matchSize && matchDecor;
   });
 }
 

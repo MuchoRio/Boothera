@@ -1,22 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ImagePlus } from 'lucide-react';
 import {
-  filterFrameGalleryTemplates,
-  FRAME_GALLERY_CATEGORIES,
-  FRAME_GALLERY_SIZES,
+  filterFrameGalleryTemplates, FRAME_GALLERY_CATEGORIES,
+  FRAME_GALLERY_DECOR_FILTERS, FRAME_GALLERY_SIZES, type FrameDecorFilter,
 } from '../config/frameGallery';
 import {
-  loadCustomPngFrames,
-  readTransparentPngAsDataUrl,
-  saveCustomPngFrames,
-  type CustomPngFrame,
+  loadCustomPngFrames, readTransparentPngAsDataUrl, saveCustomPngFrames, type CustomPngFrame,
 } from '../engine/customFrameStorage';
 import type {
-  FrameTemplateCategory,
-  FrameTemplateSizeFilter,
-  GalleryFrameSelection,
-  LayoutId,
-  StudioShootMode,
+  FrameTemplateCategory, FrameTemplateSizeFilter, GalleryFrameSelection, LayoutId, StudioShootMode,
 } from '../types/booth';
 import { CustomFramesSection, TemplateFramesGrid } from './FrameGalleryCards';
 import { FrameGalleryPreviewModal, type FramePreviewTarget } from './FrameGalleryPreviewModal';
@@ -41,6 +33,7 @@ export default function FrameGalleryView({
   const [targetMode, setTargetMode] = useState<StudioShootMode>(activeStudioMode);
   const [category, setCategory] = useState<FrameTemplateCategory>('all');
   const [sizeFilter, setSizeFilter] = useState<FrameTemplateSizeFilter>('all');
+  const [decorFilter, setDecorFilter] = useState<FrameDecorFilter>('all');
   const [previewMode, setPreviewMode] = useState<'empty' | 'sample'>('empty');
   const [customFrames, setCustomFrames] = useState<CustomPngFrame[]>([]);
   const [modalTarget, setModalTarget] = useState<FramePreviewTarget | null>(null);
@@ -53,7 +46,10 @@ export default function FrameGalleryView({
     return () => { active = false; };
   }, []);
 
-  const templates = useMemo(() => filterFrameGalleryTemplates(category, sizeFilter), [category, sizeFilter]);
+  const templates = useMemo(
+    () => filterFrameGalleryTemplates(category, sizeFilter, decorFilter),
+    [category, decorFilter, sizeFilter],
+  );
 
   const handleUploadPng = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -103,14 +99,11 @@ export default function FrameGalleryView({
       }, targetMode);
       return;
     }
-    onSelectFrame({
-      layoutId: target.layoutId,
-      frameTemplateId: null,
-      customFrameOverlayUrl: target.dataUrl,
-      bgColor: '#FFFFFF',
-      caption: 'BOOTHERA',
-      label: target.title,
-    }, targetMode);
+      onSelectFrame({
+        layoutId: target.layoutId, frameTemplateId: null,
+        customFrameOverlayUrl: target.dataUrl, bgColor: '#FFFFFF',
+        caption: 'BOOTHERA', label: target.title,
+      }, targetMode);
   };
 
   return (
@@ -244,10 +237,30 @@ export default function FrameGalleryView({
               </button>
             );
           })}
+          <span aria-hidden="true" className="mx-1 hidden h-4 w-px sm:inline-block" style={{ backgroundColor: 'var(--hb-border)' }} />
+          {FRAME_GALLERY_DECOR_FILTERS.map((df) => {
+            const active = decorFilter === df.id;
+            return (
+              <button
+                key={df.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setDecorFilter(df.id)}
+                className="h-7 shrink-0 whitespace-nowrap rounded-full border px-3 text-[11px] font-semibold transition-colors"
+                style={{
+                  backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface)',
+                  borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
+                  color: active ? 'var(--hb-surface)' : 'var(--hb-muted)',
+                }}
+              >
+                {df.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {category === 'all' && sizeFilter === 'all' && (
+      {category === 'all' && sizeFilter === 'all' && decorFilter === 'all' && (
         <CustomFramesSection
           frames={customFrames}
           previewMode={previewMode}

@@ -1,10 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { FrameGalleryTemplate } from '../config/frameGallery';
-import {
-  drawFrameTemplateBackdrop,
-  drawFrameTemplateForeground,
-} from '../engine/frameGalleryArt';
-import type { FrameArtMetrics } from '../engine/frameGalleryArtExtra';
+import { drawFrameTemplateBackdrop, drawFrameTemplateForeground } from '../engine/frameGalleryArt';
+import type { FrameArtMetrics, SlotRectBox } from '../engine/frameGalleryArtExtra';
 
 interface LiveFrameTemplateOverlayProps {
   template: FrameGalleryTemplate;
@@ -15,9 +12,30 @@ interface LiveFrameTemplateOverlayProps {
   zIndexClass?: string;
 }
 
+function measureSlotBoxes(canvas: HTMLCanvasElement, dpr: number): SlotRectBox[] {
+  const parent = canvas.parentElement;
+  if (!parent) return [];
+  const hostRect = canvas.getBoundingClientRect();
+  if (hostRect.width <= 0 || hostRect.height <= 0) return [];
+  const nodes = parent.querySelectorAll<HTMLElement>('[data-live-slot="true"]');
+  const boxes: SlotRectBox[] = [];
+  nodes.forEach((node) => {
+    const r = node.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      boxes.push({
+        x: (r.left - hostRect.left) * dpr,
+        y: (r.top - hostRect.top) * dpr,
+        width: r.width * dpr,
+        height: r.height * dpr,
+      });
+    }
+  });
+  return boxes;
+}
+
 /**
  * Draws the active Frame Gallery template backdrop or foreground illustration layer
- * over live Pose Match containers so characters and motifs remain visible before capture.
+ * over live Pose Match containers so characters, paws, and motifs stay anchored to photo rims.
  */
 export function LiveFrameTemplateOverlay({
   template,
@@ -50,20 +68,22 @@ export function LiveFrameTemplateOverlay({
         height: targetH,
         footerHeight,
         footerY: targetH - footerHeight,
+        slotRects: layer === 'foreground' ? measureSlotBoxes(canvas, dpr) : undefined,
       };
       ctx.clearRect(0, 0, targetW, targetH);
-      if (layer === 'backdrop') {
-        drawFrameTemplateBackdrop(ctx, template, metrics);
-      } else {
-        drawFrameTemplateForeground(ctx, template, metrics, omitFooterLabel);
-      }
+      if (layer === 'backdrop') drawFrameTemplateBackdrop(ctx, template, metrics);
+      else drawFrameTemplateForeground(ctx, template, metrics, omitFooterLabel);
     };
 
-    paint();
-    if (typeof ResizeObserver === 'undefined') return;
+    const rafId = window.requestAnimationFrame(paint);
+    if (typeof ResizeObserver === 'undefined') return () => window.cancelAnimationFrame(rafId);
     const observer = new ResizeObserver(paint);
     observer.observe(canvas);
-    return () => observer.disconnect();
+    canvas.parentElement?.querySelectorAll<HTMLElement>('[data-live-slot="true"]').forEach((n) => observer.observe(n));
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
   }, [footerUnits, layer, omitFooterLabel, referenceWidth, template]);
 
   return (
