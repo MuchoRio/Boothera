@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  CAMERA_BRIGHTNESS_DEFAULT,
-  clampCameraBrightness,
-  clampCameraZoom,
-} from '../config/cameraOptics';
-import {
-  DEFAULT_CAPTION,
-  getFilterPreset,
-  getLayoutPreset,
-} from '../config/presets';
+import { CAMERA_BRIGHTNESS_DEFAULT, clampCameraBrightness, clampCameraZoom } from '../config/cameraOptics';
+import { DEFAULT_CAPTION, getFilterPreset, getLayoutPreset } from '../config/presets';
 import { loadImageFileAsShot } from '../engine/captureFrame';
 import { exportStripMotion, exportStripPng } from '../engine/canvasRenderer';
 import { captureShotWithBurst } from '../engine/motionCapture';
@@ -19,7 +11,7 @@ import { DEFAULT_PRINT_WINDOW } from '../engine/printWindowRenderer';
 import { playCountdownTick, playShutterClick } from '../engine/shutterAudio';
 import { mergeUploadedShots, resolveCaptureTargets, triggerBlobDownload } from '../engine/slotOperations';
 import type {
-  CaptureSide, CapturedShot, EffectOptions, FilterId, LayoutId,
+  CaptureSide, CapturedShot, EffectOptions, FilterId, GalleryFrameSelection, LayoutId,
   MotionClipDuration, MotionPlaybackStyle, SplitMode, TimerSeconds,
 } from '../types/booth';
 import { useClassicPersistence, type PersistedClassicSession } from './useClassicPersistence';
@@ -101,11 +93,7 @@ export function useBoothSession(
   ]);
   const handleStorageError = useCallback((err: { quotaExceeded?: boolean; message: string }) => {
     if (!mountedRef.current) return;
-    setStatusNotice(
-      err.quotaExceeded
-        ? 'Browser storage is full. Export your strip or clear old shots to keep saving.'
-        : err.message,
-    );
+    setStatusNotice(err.quotaExceeded ? 'Browser storage is full. Export your strip or clear old shots to keep saving.' : err.message);
   }, []);
   const hydrated = useClassicPersistence(persistedPayload, useCallback((saved, restoredCount) => {
     if (saved.layoutId) { layoutIdRef.current = saved.layoutId; setLayoutIdState(saved.layoutId); }
@@ -149,12 +137,21 @@ export function useBoothSession(
   const setLayoutId = useCallback((nextId: LayoutId) => applyModeState(nextId, splitModeRef.current), [applyModeState]);
   const setSplitMode = useCallback((nextMode: SplitMode) => applyModeState(layoutIdRef.current, nextMode), [applyModeState]);
 
+  const applyGallerySelection = useCallback((selection: GalleryFrameSelection) => {
+    applyModeState(selection.layoutId, selection.targetSplitMode ?? 'full');
+    frameConfig.setFrameOverlay('none');
+    frameConfig.setPaperBackground((prev) => ({
+      ...prev, mode: 'custom-color', customColor: selection.bgColor,
+      frameTemplateId: selection.frameTemplateId, customFrameOverlayUrl: selection.customFrameOverlayUrl,
+      stripFrameStyle: 'framed', framed1Cut: true,
+    }));
+    setCaption(selection.caption);
+    setStatusNotice(`Applied frame: ${selection.label}`);
+  }, [applyModeState, frameConfig]);
+
   const cancelCapture = useCallback(() => {
     runGuardRef.current.cancel();
-    setIsCapturing(false);
-    setIsRecordingMotion(false);
-    setActiveCountdown(null);
-    setActiveSlotIndex(null);
+    setIsCapturing(false); setIsRecordingMotion(false); setActiveCountdown(null); setActiveSlotIndex(null);
   }, []);
 
   const runCountdownAndCapture = useCallback(async (slotIndex: number, runId: number): Promise<boolean> => {
@@ -283,14 +280,13 @@ export function useBoothSession(
     hydrated, layoutId, setLayoutId, layout, splitMode, setSplitMode, captureSide, setCaptureSide,
     showSplitLine, setShowSplitLine, ghostOverlay, setGhostOverlay, ghostOpacity, setGhostOpacity, ghostFlip, setGhostFlip,
     filterId, setFilterId, filter, frameConfig, cutPoseIds, effects, setEffects, timerSeconds, setTimerSeconds,
-    motionDuration, setMotionDuration, motionStyle, setMotionStyle,
-    mirror, setMirror, cameraZoom, setCameraZoom, cameraBrightness, setCameraBrightness,
-    showCompositionGrid, setShowCompositionGrid, soundEnabled, setSoundEnabled, showDateStamp, setShowDateStamp,
-    caption, setCaption, totalSlots, filledCount, nextTargetIndex, targetPlan,
-    shots: slotState.shots, canUndo: slotState.canUndo, swapCut: slotState.swapCut,
-    clearSlot: slotState.clearSlot, replaceSlotShot, undoLastChange: slotState.undoLastChange,
+    motionDuration, setMotionDuration, motionStyle, setMotionStyle, mirror, setMirror,
+    cameraZoom, setCameraZoom, cameraBrightness, setCameraBrightness, showCompositionGrid, setShowCompositionGrid,
+    soundEnabled, setSoundEnabled, showDateStamp, setShowDateStamp, caption, setCaption,
+    totalSlots, filledCount, nextTargetIndex, targetPlan, shots: slotState.shots, canUndo: slotState.canUndo,
+    swapCut: slotState.swapCut, clearSlot: slotState.clearSlot, replaceSlotShot, undoLastChange: slotState.undoLastChange,
     ...stickerState, activeCountdown, activeSlotIndex, isCapturing, isRecordingMotion, flashActive,
     isExporting, exportingMotionFormat, isExportingMotion: exportingMotionFormat !== null, statusNotice,
-    startAutoSession, cancelCapture, retakeSlot, uploadFiles, resetSession, downloadStrip, downloadMotion,
+    startAutoSession, cancelCapture, retakeSlot, uploadFiles, resetSession, downloadStrip, downloadMotion, applyGallerySelection,
   };
 }

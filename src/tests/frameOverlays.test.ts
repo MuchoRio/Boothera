@@ -127,11 +127,15 @@ describe('frameOverlays', () => {
     expect(new Set(soloGuides).size).toBe(4);
 
     expect(getCutShapeForIndex(0, 'none')).toBe('rect');
-    expect([0, 1, 2, 3].map((i) => getCutShapeForIndex(i, 'shapes'))).toEqual([
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((i) => getCutShapeForIndex(i, 'shapes'))).toEqual([
       'rect',
       'arch',
+      'heart',
+      'scallop',
       'pill',
-      'ticket',
+      'clover',
+      'oval',
+      'star',
     ]);
 
     const leaks = [0, 1, 2, 3].map((i) => getLightLeakCornerForCut(i));

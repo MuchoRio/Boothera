@@ -1,3 +1,4 @@
+import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { getCutShapeForIndex } from '../config/frameOverlays';
 import { buildSampleMatchPanels, clampSamplePanelAspect } from '../config/sampleLibrary';
 import type {
@@ -5,20 +6,20 @@ import type {
   FilterPreset,
   FramePreset,
   GrainLevel,
-  MotionPlaybackStyle,
   PaperBackgroundConfig,
   StripSticker,
 } from '../types/booth';
 import type { SampleMatchConfig, SampleMatchPanelSpec } from '../types/sampleMatch';
 import { drawSinglePanelCutOverlay } from './cutDecorations';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
+import { drawFrameTemplateBackdrop, drawFrameTemplateForeground } from './frameGalleryArt';
 import { traceCutShapePath } from './frameShapes';
 import { drawVignette, loadCachedImage } from './imageCache';
 import { clampCaption, computeCoverCropRect, formatDateStamp, formatLedDateStamp } from './layoutMath';
-import { getMaxMotionFrameCount, getShotsAtMotionStep } from './motionCapture';
-import { exportAnimatedStripGif, exportAnimatedStripVideo } from './motionExporter';
 import { drawFooterReadabilityPill, drawPaperBackground } from './paperRenderer';
 import { drawStickers } from './stickerRenderer';
+
+export { exportSampleMatchMotion, exportSampleMatchPng } from './sampleMatchExporter';
 
 export interface SampleMatchPanelRect extends SampleMatchPanelSpec {
   x: number;
@@ -140,28 +141,22 @@ export async function renderSampleMatchCanvas(
   options: SampleMatchRenderOptions,
 ): Promise<void> {
   const scale = options.scale ?? 1;
-  const [sampleImgs, userImgs, loadedPaper] = await Promise.all([
-    Promise.all(
-      options.pairSampleUrls.map((url) =>
-        url ? loadCachedImage(url).catch(() => null) : Promise.resolve(null),
-      ),
-    ),
-    Promise.all(
-      options.userShots.map((shot) =>
-        shot ? loadCachedImage(shot.dataUrl).catch(() => null) : Promise.resolve(null),
-      ),
-    ),
-    options.config.frameStyle === 'framed' && options.paperBackground?.mode === 'image' && options.paperBackground.imageDataUrl
+  const isFramed = options.config.frameStyle === 'framed';
+  const [sampleImgs, userImgs, loadedPaper, loadedCustomFrameOverlay] = await Promise.all([
+    Promise.all(options.pairSampleUrls.map((url) => (url ? loadCachedImage(url).catch(() => null) : Promise.resolve(null)))),
+    Promise.all(options.userShots.map((shot) => (shot ? loadCachedImage(shot.dataUrl).catch(() => null) : Promise.resolve(null)))),
+    isFramed && options.paperBackground?.mode === 'image' && options.paperBackground.imageDataUrl
       ? loadCachedImage(options.paperBackground.imageDataUrl).catch(() => null)
+      : Promise.resolve(null),
+    isFramed && options.paperBackground?.customFrameOverlayUrl
+      ? loadCachedImage(options.paperBackground.customFrameOverlayUrl).catch(() => null)
       : Promise.resolve(null),
   ]);
   if (options.shouldAbort?.()) return;
 
   const resolvedAspects = Array.from({ length: options.config.pairCount }, (_, idx) => {
     const img = sampleImgs[idx];
-    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-      return clampSamplePanelAspect(img.naturalWidth / img.naturalHeight);
-    }
+    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) return clampSamplePanelAspect(img.naturalWidth / img.naturalHeight);
     return clampSamplePanelAspect(options.pairAspects?.[idx]);
   });
 
@@ -172,9 +167,11 @@ export async function renderSampleMatchCanvas(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  const activeTemplate = isFramed ? getFrameGalleryTemplate(options.paperBackground?.frameTemplateId) : null;
   ctx.clearRect(0, 0, geometry.width, geometry.height);
-  if (options.config.frameStyle === 'framed') {
+  if (isFramed) {
     drawPaperBackground(ctx, geometry.width, geometry.height, options.frame, options.paperBackground, loadedPaper, scale);
+    if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry);
   } else {
     ctx.fillStyle = '#161514';
     ctx.fillRect(0, 0, geometry.width, geometry.height);
@@ -187,7 +184,7 @@ export async function renderSampleMatchCanvas(
     const img = isSample ? (sampleImgs[panel.pairIndex] ?? null) : (userImgs[panel.userShotIndex] ?? null);
     const applyFilter = !isSample || !options.config.filterOnlyUser;
     const applyCutStyle = cutStyle !== 'none' && (!isSample || !options.config.cutStyleOnlyUser);
-    const cutShape = applyCutStyle ? getCutShapeForIndex(panel.panelIndex, cutStyle) : 'rect';
+    const cutShape = getTemplateCutShape(activeTemplate, panel.panelIndex) ?? (applyCutStyle ? getCutShapeForIndex(panel.panelIndex, cutStyle) : 'rect');
 
     ctx.save();
     traceCutShapePath(ctx, panel.x, panel.y, panel.width, panel.height, geometry.panelRadius, cutShape);
@@ -220,9 +217,9 @@ export async function renderSampleMatchCanvas(
         ctx.fillText(formatLedDateStamp(options.date), panel.x + panel.width - 10 * scale, panel.y + panel.height - 8 * scale);
       }
     } else {
-      ctx.fillStyle = options.frame.slotBgColor;
+      ctx.fillStyle = activeTemplate ? activeTemplate.slotBgColor : options.frame.slotBgColor;
       ctx.fillRect(panel.x, panel.y, panel.width, panel.height);
-      ctx.fillStyle = options.frame.mutedInkColor;
+      ctx.fillStyle = activeTemplate ? activeTemplate.inkColor : options.frame.mutedInkColor;
       ctx.font = `600 ${Math.max(13, Math.round(panel.height * 0.11))}px "JetBrains Mono", ui-monospace, monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -232,67 +229,40 @@ export async function renderSampleMatchCanvas(
       drawSinglePanelCutOverlay(ctx, panel.x, panel.y, panel.width, panel.height, geometry.panelRadius, panel.panelIndex, cutStyle, options.frame, options.paperBackground, scale, Boolean(img));
     }
     ctx.restore();
-    if (cutShape !== 'rect') {
+    if (cutShape !== 'rect' || activeTemplate) {
       ctx.save();
       traceCutShapePath(ctx, panel.x, panel.y, panel.width, panel.height, geometry.panelRadius, cutShape);
-      ctx.strokeStyle = options.frame.borderColor; ctx.lineWidth = Math.max(1, scale); ctx.stroke();
+      ctx.strokeStyle = activeTemplate ? activeTemplate.slotBorderColor : options.frame.borderColor;
+      ctx.lineWidth = Math.max(1, (activeTemplate ? 1.8 : 1) * scale);
+      ctx.stroke();
       ctx.restore();
     }
   }
 
-  if (options.config.frameStyle === 'framed' && geometry.footerHeight > 0) {
+  const normalizedCap = clampCaption(options.caption);
+  const skipDefaultFooter = Boolean(activeTemplate) && (normalizedCap === activeTemplate!.defaultCaption || normalizedCap === 'BOOTHERA');
+  if (isFramed && geometry.footerHeight > 0 && !skipDefaultFooter) {
     drawFooterReadabilityPill(ctx, geometry.width, geometry.footerY, geometry.footerHeight, options.frame, options.paperBackground, scale);
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = options.frame.inkColor;
+    ctx.fillStyle = activeTemplate ? activeTemplate.inkColor : options.frame.inkColor;
     ctx.font = `700 ${Math.max(14, Math.round(17 * scale))}px "Plus Jakarta Sans", -apple-system, sans-serif`;
     const captionY = options.showDateStamp ? geometry.footerY + geometry.footerHeight * 0.38 : geometry.footerY + geometry.footerHeight * 0.5;
-    ctx.fillText(clampCaption(options.caption), geometry.width / 2, captionY);
+    ctx.fillText(normalizedCap, geometry.width / 2, captionY);
     if (options.showDateStamp) {
-      ctx.fillStyle = options.frame.mutedInkColor;
+      ctx.fillStyle = activeTemplate ? activeTemplate.inkColor : options.frame.mutedInkColor;
       ctx.font = `500 ${Math.max(10, Math.round(11 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
       ctx.fillText(formatDateStamp(options.date), geometry.width / 2, geometry.footerY + geometry.footerHeight * 0.72);
     }
     ctx.restore();
   }
 
+  if (activeTemplate) drawFrameTemplateForeground(ctx, activeTemplate, geometry, !skipDefaultFooter);
+  if (isFramed && loadedCustomFrameOverlay && loadedCustomFrameOverlay.naturalWidth > 0) {
+    ctx.drawImage(loadedCustomFrameOverlay, 0, 0, geometry.width, geometry.height);
+  }
   if (options.stickers && options.stickers.length > 0) {
     drawStickers(ctx, options.stickers, geometry.width, geometry.height, scale, options.selectedStickerId);
   }
-}
-
-export async function exportSampleMatchPng(options: SampleMatchRenderOptions): Promise<{ blob: Blob; filename: string }> {
-  const exportCanvas = document.createElement('canvas');
-  await renderSampleMatchCanvas(exportCanvas, { ...options, scale: 2, selectedStickerId: null });
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    exportCanvas.toBlob(
-      (res) => (res ? resolve(res) : reject(new Error('Could not encode Pose Match PNG.'))),
-      'image/png',
-      1,
-    );
-  });
-  const d = options.date ?? new Date();
-  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-  return { blob, filename: `boothera-pose-${stamp}.png` };
-}
-
-export async function exportSampleMatchMotion(
-  options: SampleMatchRenderOptions,
-  style: MotionPlaybackStyle,
-  format: 'gif' | 'video',
-): Promise<{ blob: Blob; filename: string }> {
-  const frameCount = getMaxMotionFrameCount(options.userShots);
-  const d = options.date ?? new Date();
-  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-  const params = {
-    frameCount,
-    style,
-    baseFilename: `boothera-pose-live-${stamp}`,
-    renderStepCanvas: async (targetCanvas: HTMLCanvasElement, stepIdx: number) => {
-      const stepShots = getShotsAtMotionStep(options.userShots, stepIdx, 'loop', true);
-      await renderSampleMatchCanvas(targetCanvas, { ...options, userShots: stepShots, scale: 1, selectedStickerId: null });
-    },
-  };
-  return format === 'gif' ? exportAnimatedStripGif(params) : exportAnimatedStripVideo(params);
 }

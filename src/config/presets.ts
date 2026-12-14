@@ -81,6 +81,21 @@ export const LAYOUT_PRESETS: readonly LayoutPreset[] = [
     slotAspect: 4 / 3,
     slotRadius: 8,
   },
+  {
+    id: 'story',
+    label: 'IG Story',
+    shortLabel: 'Story',
+    columns: 1,
+    rows: 2,
+    slotCount: 2,
+    baseWidth: 540,
+    paddingX: 34,
+    paddingTop: 92,
+    gap: 28,
+    footerHeight: 114,
+    slotAspect: 1.30,
+    slotRadius: 12,
+  },
 ];
 
 export const FILTER_PRESETS: readonly FilterPreset[] = [

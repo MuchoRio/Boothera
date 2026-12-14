@@ -4,62 +4,8 @@ import {
   getSoloGuideForCut,
 } from '../config/frameOverlays';
 import { getCouplePoseVector } from '../config/poseVectors';
-import type { CutShapeId, StripCutGroup } from '../types/booth';
-
-export function traceCutShapePath(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  baseRadius: number,
-  shape: CutShapeId,
-): void {
-  if (shape === 'arch') {
-    const topR = Math.min(w * 0.44, h * 0.48);
-    const botR = Math.min(baseRadius, w / 4, h / 4);
-    ctx.beginPath();
-    ctx.moveTo(x + topR, y);
-    ctx.lineTo(x + w - topR, y);
-    ctx.arcTo(x + w, y, x + w, y + topR, topR);
-    ctx.lineTo(x + w, y + h - botR);
-    ctx.arcTo(x + w, y + h, x + w - botR, y + h, botR);
-    ctx.lineTo(x + botR, y + h);
-    ctx.arcTo(x, y + h, x, y + h - botR, botR);
-    ctx.lineTo(x, y + topR);
-    ctx.arcTo(x, y, x + topR, y, topR);
-    ctx.closePath();
-    return;
-  }
-
-  if (shape === 'pill') {
-    const r = Math.min(w * 0.22, h * 0.34);
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-    ctx.closePath();
-    return;
-  }
-
-  if (shape === 'ticket') {
-    const n = Math.min(w, h) * 0.1;
-    ctx.beginPath();
-    ctx.moveTo(x + n, y);
-    ctx.lineTo(x + w - n, y);
-    ctx.arcTo(x + w - n, y + n, x + w, y + n, n);
-    ctx.lineTo(x + w, y + h - n);
-    ctx.arcTo(x + w - n, y + h - n, x + w - n, y + h, n);
-    ctx.lineTo(x + n, y + h);
-    ctx.arcTo(x + n, y + h - n, x, y + h - n, n);
-    ctx.lineTo(x, y + n);
-    ctx.arcTo(x + n, y + n, x + n, y, n);
-    ctx.closePath();
-    return;
-  }
-
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, Math.min(baseRadius, w / 2, h / 2));
-  ctx.closePath();
-}
+import type { StripCutGroup } from '../types/booth';
+export { traceCutShapePath } from './cutShapePaths';
 
 export function drawFilmRollDecorations(
   ctx: CanvasRenderingContext2D,

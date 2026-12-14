@@ -33,6 +33,7 @@ export interface PersistedClassicSession {
 export interface PersistedClassicMedia {
   shots?: Array<CapturedShot | null>;
   paperImageDataUrl?: string | null;
+  customFrameOverlayUrl?: string | null;
   poseRefImageUrl?: string | null;
 }
 
@@ -58,6 +59,8 @@ export function useClassicPersistence(
           ? {
               ...savedMeta.paperBackground,
               imageDataUrl: savedMedia?.paperImageDataUrl ?? savedMeta.paperBackground.imageDataUrl ?? null,
+              customFrameOverlayUrl:
+                savedMedia?.customFrameOverlayUrl ?? savedMeta.paperBackground.customFrameOverlayUrl ?? null,
             }
           : undefined;
         const mergedPoseCust = savedMeta?.poseCustomization
@@ -85,7 +88,9 @@ export function useClassicPersistence(
     splitMode: payload.splitMode,
     filterId: payload.filterId,
     frameId: payload.frameId,
-    paperBackground: payload.paperBackground ? { ...payload.paperBackground, imageDataUrl: null } : undefined,
+    paperBackground: payload.paperBackground
+      ? { ...payload.paperBackground, imageDataUrl: null, customFrameOverlayUrl: null }
+      : undefined,
     frameOverlay: payload.frameOverlay,
     slotFilterOverrides: payload.slotFilterOverrides,
     cutOverlayOverrides: payload.cutOverlayOverrides,
@@ -108,8 +113,14 @@ export function useClassicPersistence(
   const mediaPayload = useMemo<PersistedClassicMedia>(() => ({
     shots: payload.shots,
     paperImageDataUrl: payload.paperBackground?.imageDataUrl ?? null,
+    customFrameOverlayUrl: payload.paperBackground?.customFrameOverlayUrl ?? null,
     poseRefImageUrl: payload.poseCustomization?.customRefImageUrl ?? null,
-  }), [payload.paperBackground?.imageDataUrl, payload.poseCustomization?.customRefImageUrl, payload.shots]);
+  }), [
+    payload.paperBackground?.customFrameOverlayUrl,
+    payload.paperBackground?.imageDataUrl,
+    payload.poseCustomization?.customRefImageUrl,
+    payload.shots,
+  ]);
 
   useDebouncedStorage(STUDIO_STORAGE_KEYS.classicSession, metaPayload, hydrated, 150);
   useDebouncedStorage(STUDIO_MEDIA_KEYS.classicMedia, mediaPayload, hydrated, 250, {

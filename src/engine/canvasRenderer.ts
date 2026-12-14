@@ -1,4 +1,5 @@
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
+import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { getCutShapeForIndex } from '../config/frameOverlays';
 import { getFilterPreset } from '../config/presets';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
@@ -19,6 +20,7 @@ import {
 import { getMaxMotionFrameCount, getShotsAtMotionStep } from './motionCapture';
 import { exportAnimatedStripGif, exportAnimatedStripVideo } from './motionExporter';
 import { drawMoodLightOnCut } from './moodLightRenderer';
+import { drawFrameTemplateBackdrop, drawFrameTemplateForeground } from './frameGalleryArt';
 import { drawFooterReadabilityPill, drawPaperBackground } from './paperRenderer';
 import {
   drawBoxOnlyPrintCut,
@@ -68,7 +70,7 @@ export async function renderPhotoStrip(
   );
   const geometry = computeStripGeometry(effectiveLayout, scale, options.splitMode);
 
-  const [loadedImages, loadedPaperBg] = await Promise.all([
+  const [loadedImages, loadedPaperBg, loadedCustomFrameOverlay] = await Promise.all([
     Promise.all(
       geometry.slots.map((slot) => {
         const shot = shots[slot.index] ?? null;
@@ -77,6 +79,9 @@ export async function renderPhotoStrip(
     ),
     options.paperBackground?.mode === 'image' && options.paperBackground.imageDataUrl
       ? loadCachedImage(options.paperBackground.imageDataUrl).catch(() => null)
+      : Promise.resolve(null),
+    options.paperBackground?.customFrameOverlayUrl
+      ? loadCachedImage(options.paperBackground.customFrameOverlayUrl).catch(() => null)
       : Promise.resolve(null),
   ]);
   if (options.shouldAbort?.()) return;
@@ -87,12 +92,14 @@ export async function renderPhotoStrip(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  const activeTemplate = getFrameGalleryTemplate(options.paperBackground?.frameTemplateId);
   ctx.clearRect(0, 0, geometry.width, geometry.height);
   drawPaperBackground(ctx, geometry.width, geometry.height, options.frame, options.paperBackground, loadedPaperBg, scale);
+  if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry);
 
   for (const cut of geometry.cuts) {
     const cutOverlay = resolveOverlayForCut(cut.cutIndex, options.frameOverlay, options.cutOverlayOverrides, options.splitMode);
-    const cutShape = getCutShapeForIndex(cut.cutIndex, cutOverlay);
+    const cutShape = getTemplateCutShape(activeTemplate, cut.cutIndex) ?? getCutShapeForIndex(cut.cutIndex, cutOverlay);
     const allFilled = cut.slotIndices.every((idx) => Boolean(loadedImages[idx]));
     const pw = options.effects.printWindow;
     const printTargetsCut = cut.slotIndices.some((idx) => {
@@ -146,9 +153,9 @@ export async function renderPhotoStrip(
           const grainAlpha = resolveGrainAlpha(options.effects.grainLevel, slotFilter.grainAlpha);
           drawOrganicFilmGrain(ctx, slot.x, slot.y, slot.width, slot.height, grainAlpha, slot.index);
         } else {
-          ctx.fillStyle = options.frame.slotBgColor;
+          ctx.fillStyle = activeTemplate ? activeTemplate.slotBgColor : options.frame.slotBgColor;
           ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
-          ctx.fillStyle = options.frame.mutedInkColor;
+          ctx.fillStyle = activeTemplate ? activeTemplate.inkColor : options.frame.mutedInkColor;
           ctx.font = `600 ${Math.max(12, Math.round(slot.height * 0.12))}px "JetBrains Mono", ui-monospace, monospace`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -201,36 +208,40 @@ export async function renderPhotoStrip(
     }
     ctx.restore();
 
-    if (effectiveLayout.paddingX > 0 || effectiveLayout.slotRadius > 0) {
+    if (effectiveLayout.paddingX > 0 || effectiveLayout.slotRadius > 0 || activeTemplate) {
       ctx.save();
       traceCutShapePath(ctx, cut.x, cut.y, cut.width, cut.height, cut.radius, cutShape);
-      ctx.strokeStyle = options.frame.borderColor;
-      ctx.lineWidth = Math.max(1, scale);
+      ctx.strokeStyle = activeTemplate ? activeTemplate.slotBorderColor : options.frame.borderColor;
+      ctx.lineWidth = Math.max(1, (activeTemplate ? 1.8 : 1) * scale);
       ctx.stroke();
       ctx.restore();
     }
   }
 
-  if (geometry.footerHeight > 0) {
+  const normalizedCap = clampCaption(options.caption);
+  const skipDefaultFooter = Boolean(activeTemplate) && (normalizedCap === activeTemplate!.defaultCaption || normalizedCap === 'BOOTHERA');
+  if (geometry.footerHeight > 0 && !skipDefaultFooter) {
     drawFooterReadabilityPill(ctx, geometry.width, geometry.footerY, geometry.footerHeight, options.frame, options.paperBackground, scale);
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = options.frame.inkColor;
+    ctx.fillStyle = activeTemplate ? activeTemplate.inkColor : options.frame.inkColor;
     ctx.font = `700 ${Math.max(13, Math.round(16 * scale))}px "Plus Jakarta Sans", -apple-system, sans-serif`;
-    const captionY = options.showDateStamp
-      ? geometry.footerY + geometry.footerHeight * 0.4
-      : geometry.footerY + geometry.footerHeight * 0.5;
-    ctx.fillText(clampCaption(options.caption), geometry.width / 2, captionY);
+    const captionY = options.showDateStamp ? geometry.footerY + geometry.footerHeight * 0.4 : geometry.footerY + geometry.footerHeight * 0.5;
+    ctx.fillText(normalizedCap, geometry.width / 2, captionY);
 
     if (options.showDateStamp) {
-      ctx.fillStyle = options.frame.mutedInkColor;
+      ctx.fillStyle = activeTemplate ? activeTemplate.inkColor : options.frame.mutedInkColor;
       ctx.font = `500 ${Math.max(10, Math.round(11 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
       ctx.fillText(formatDateStamp(options.date), geometry.width / 2, geometry.footerY + geometry.footerHeight * 0.72);
     }
     ctx.restore();
   }
 
+  if (activeTemplate) drawFrameTemplateForeground(ctx, activeTemplate, geometry, !skipDefaultFooter);
+  if (loadedCustomFrameOverlay && loadedCustomFrameOverlay.naturalWidth > 0) {
+    ctx.drawImage(loadedCustomFrameOverlay, 0, 0, geometry.width, geometry.height);
+  }
   drawStickers(ctx, options.stickers, geometry.width, geometry.height, scale, options.selectedStickerId);
 }
 

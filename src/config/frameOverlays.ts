@@ -39,7 +39,16 @@ export const FRAME_OVERLAY_PRESETS: readonly FrameOverlayPreset[] = [
 export const CUT_POSES = COUPLE_POSE_LIBRARY;
 export const SOLO_GUIDES = SOLO_GUIDE_LIBRARY;
 
-const SHAPE_SEQUENCE: readonly CutShapeId[] = ['rect', 'arch', 'pill', 'ticket', 'arch', 'rect'];
+const SHAPE_SEQUENCE: readonly CutShapeId[] = [
+  'rect',
+  'arch',
+  'heart',
+  'scallop',
+  'pill',
+  'clover',
+  'oval',
+  'star',
+];
 const LEAK_CORNERS: readonly LeakCorner[] = ['tl', 'tr', 'br', 'bl'];
 
 export function getPoseForCut(cutIndex: number, customIds?: ReadonlyArray<string>): CutPosePreset {

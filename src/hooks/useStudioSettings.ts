@@ -16,6 +16,7 @@ import type {
   EffectOptions,
   FilterId,
   FrameId,
+  GalleryFrameSelection,
   MotionClipDuration,
   MotionPlaybackStyle,
   PaperBackgroundConfig,
@@ -127,12 +128,25 @@ export function useStudioSettings() {
     setPaperBackground((prev) => ({ ...prev, mode: 'preset', imageDataUrl: null, framed1Cut: undefined }));
   }, []);
 
+  const applyGalleryFrame = useCallback((selection: Omit<GalleryFrameSelection, 'nonce'>) => {
+    setPaperBackground((prev) => ({
+      ...prev,
+      mode: 'custom-color',
+      customColor: selection.bgColor,
+      frameTemplateId: selection.frameTemplateId,
+      customFrameOverlayUrl: selection.customFrameOverlayUrl,
+      stripFrameStyle: 'framed',
+      framed1Cut: true,
+    }));
+    setCaption(selection.caption);
+  }, []);
+
   const setCameraZoom = useCallback((val: number) => setCameraZoomState(clampCameraZoom(val)), []);
   const setCameraBrightness = useCallback((val: number) => setCameraBrightnessState(clampCameraBrightness(val)), []);
 
   return {
     hydrated, splitMode, setSplitMode, filterId, setFilterId, filter, frameId, setFrameId,
-    frame, paperBackground, setPaperBackground, selectPresetFrame, uploadPaperImage, clearPaperImage,
+    frame, paperBackground, setPaperBackground, selectPresetFrame, uploadPaperImage, clearPaperImage, applyGalleryFrame,
     caption, setCaption, showDateStamp, setShowDateStamp, mirror, setMirror,
     cameraZoom, setCameraZoom, cameraBrightness, setCameraBrightness,
     showCompositionGrid, setShowCompositionGrid, timerSeconds, setTimerSeconds,

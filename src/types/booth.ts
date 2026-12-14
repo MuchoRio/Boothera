@@ -1,28 +1,33 @@
-export type LayoutId = '1cut' | '2cut' | '3cut' | '4cut' | '6cut';
+export type LayoutId = '1cut' | '2cut' | '3cut' | '4cut' | '6cut' | 'story';
 
 export type SplitMode = 'full' | 'half';
 
 export type CaptureSide = 'all' | 'left' | 'right';
 
 export type FrameOverlayId =
-  | 'none'
-  | 'poses'
-  | 'solo-guides'
-  | 'shapes'
-  | 'film'
-  | 'polaroid'
-  | 'editorial'
-  | 'stamp'
-  | 'washi'
-  | 'vhs'
-  | 'bevel'
-  | 'corners'
-  | 'contact'
-  | 'stitch'
-  | 'digicam'
-  | 'lace';
+  | 'none' | 'poses' | 'solo-guides' | 'shapes' | 'film' | 'polaroid' | 'editorial' | 'stamp'
+  | 'washi' | 'vhs' | 'bevel' | 'corners' | 'contact' | 'stitch' | 'digicam' | 'lace';
 
-export type CutShapeId = 'rect' | 'arch' | 'pill' | 'ticket';
+export type StudioShootMode = 'pose-match' | 'free-strip' | 'split-lr';
+
+export type CutShapeId =
+  | 'rect' | 'arch' | 'pill' | 'ticket' | 'heart'
+  | 'scallop' | 'star' | 'oval' | 'clover' | 'diamond';
+
+export type FrameTemplateCategory = 'all' | 'couple' | 'cute' | 'series' | 'music' | 'birthday';
+
+export type FrameTemplateSizeFilter = 'all' | 'strip' | '2cut-3cut' | '6cut' | 'story';
+
+export interface GalleryFrameSelection {
+  layoutId: LayoutId;
+  frameTemplateId: string | null;
+  customFrameOverlayUrl: string | null;
+  bgColor: string;
+  caption: string;
+  label: string;
+  targetSplitMode?: SplitMode;
+  nonce: number;
+}
 
 export type GrainLevel = 'off' | 'subtle' | 'strong';
 
@@ -94,6 +99,8 @@ export interface PaperBackgroundConfig {
   imageFit: 'cover' | 'tile';
   framed1Cut?: boolean;
   stripFrameStyle?: StripFrameStyle;
+  frameTemplateId?: string | null;
+  customFrameOverlayUrl?: string | null;
 }
 
 export interface PoseCustomization {
