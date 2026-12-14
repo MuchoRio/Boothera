@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { drawPaperBackground } from '../engine/paperRenderer';
-import type { PaperPatternId, PaperPatternScale } from '../types/booth';
+import type { PaperPatternId, PaperPatternRelief, PaperPatternScale } from '../types/booth';
 
 interface PaperPatternSwatchProps {
   patternId: PaperPatternId;
   baseColor: string;
   patternColor: string;
   patternScale?: PaperPatternScale;
+  patternRelief?: PaperPatternRelief;
 }
 
 export function PaperPatternSwatch({
@@ -14,6 +15,7 @@ export function PaperPatternSwatch({
   baseColor,
   patternColor,
   patternScale = 'normal',
+  patternRelief = 'flat',
 }: PaperPatternSwatchProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -44,13 +46,14 @@ export function PaperPatternSwatch({
         patternId,
         patternColor,
         patternScale,
+        patternRelief,
         imageDataUrl: null,
         imageFit: 'cover',
       },
       null,
       0.55,
     );
-  }, [baseColor, patternColor, patternId, patternScale]);
+  }, [baseColor, patternColor, patternId, patternRelief, patternScale]);
 
   return (
     <canvas

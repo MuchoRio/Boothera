@@ -1,5 +1,11 @@
-import { PAPER_PATTERN_PRESETS, PAPER_PATTERN_SCALES, isValidHexColor } from '../config/paperPatterns';
-import type { PaperBackgroundConfig, PaperPatternId, PaperPatternScale } from '../types/booth';
+import {
+  PAPER_PATTERN_PRESETS,
+  PAPER_PATTERN_RELIEFS,
+  PAPER_PATTERN_SCALES,
+  isValidHexColor,
+  resolvePatternRelief,
+} from '../config/paperPatterns';
+import type { PaperBackgroundConfig, PaperPatternId, PaperPatternRelief, PaperPatternScale } from '../types/booth';
 import { PaperPatternSwatch } from './PaperPatternSwatch';
 
 interface PaperPatternGridProps {
@@ -23,6 +29,10 @@ export function PaperPatternGrid({
 
   const selectScale = (patternScale: PaperPatternScale) => {
     onChangePaperBackground((prev) => ({ ...prev, patternScale }));
+  };
+
+  const selectRelief = (patternRelief: PaperPatternRelief) => {
+    onChangePaperBackground((prev) => ({ ...prev, patternRelief }));
   };
 
   return (
@@ -104,6 +114,7 @@ export function PaperPatternGrid({
                 baseColor={paperBackground.customColor}
                 patternColor={paperBackground.patternColor}
                 patternScale={paperBackground.patternScale}
+                patternRelief={paperBackground.patternRelief}
               />
               <span className="w-full truncate text-[10px] font-semibold">{pat.label}</span>
             </button>
@@ -112,30 +123,59 @@ export function PaperPatternGrid({
       </div>
 
       {paperBackground.mode === 'pattern' && (
-        <div className="flex items-center justify-between gap-2 pt-0.5">
-          <span className="text-[11px] font-semibold" style={{ color: 'var(--hb-muted)' }}>
-            Scale
-          </span>
-          <div className="grid grid-cols-3 gap-1">
-            {PAPER_PATTERN_SCALES.map((sc) => {
-              const active = (paperBackground.patternScale ?? 'normal') === sc.id;
-              return (
-                <button
-                  key={sc.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => selectScale(sc.id)}
-                  className="h-7 rounded-md border px-2 text-[11px] font-semibold"
-                  style={{
-                    backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface)',
-                    borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
-                    color: active ? 'var(--hb-surface)' : 'var(--hb-ink)',
-                  }}
-                >
-                  {sc.label}
-                </button>
-              );
-            })}
+        <div className="space-y-1.5 pt-0.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold" style={{ color: 'var(--hb-muted)' }}>
+              Scale
+            </span>
+            <div className="grid grid-cols-3 gap-1">
+              {PAPER_PATTERN_SCALES.map((sc) => {
+                const active = (paperBackground.patternScale ?? 'normal') === sc.id;
+                return (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => selectScale(sc.id)}
+                    className="h-7 shrink-0 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold"
+                    style={{
+                      backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface)',
+                      borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
+                      color: active ? 'var(--hb-surface)' : 'var(--hb-ink)',
+                    }}
+                  >
+                    {sc.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold" style={{ color: 'var(--hb-muted)' }}>
+              Relief
+            </span>
+            <div className="grid grid-cols-3 gap-1">
+              {PAPER_PATTERN_RELIEFS.map((rel) => {
+                const active = resolvePatternRelief(paperBackground.patternRelief) === rel.id;
+                return (
+                  <button
+                    key={rel.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => selectRelief(rel.id)}
+                    className="h-7 shrink-0 whitespace-nowrap rounded-md border px-2 text-[11px] font-semibold"
+                    style={{
+                      backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface)',
+                      borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
+                      color: active ? 'var(--hb-surface)' : 'var(--hb-ink)',
+                    }}
+                  >
+                    {rel.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

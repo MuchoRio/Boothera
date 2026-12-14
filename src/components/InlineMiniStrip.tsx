@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { getFilterPreset } from '../config/presets';
 import { resolveFilterIdForSlot } from '../config/slotStyleOverrides';
 import type {
@@ -11,6 +10,7 @@ import type {
   StripCutGroup,
   StripSlotRect,
 } from '../types/booth';
+import { LivePaperBackdrop } from './LivePaperBackdrop';
 
 interface InlineMiniStripProps {
   cuts: ReadonlyArray<StripCutGroup>;
@@ -25,50 +25,6 @@ interface InlineMiniStripProps {
   focusSlotIndex: number;
   isCapturing: boolean;
   onSelectSlot: (slotIndex: number) => void;
-}
-
-function getPaperPreviewStyle(frame: FramePreset, paper: PaperBackgroundConfig): CSSProperties {
-  if (paper.mode === 'image' && paper.imageDataUrl) {
-    return {
-      backgroundColor: frame.bgColor,
-      backgroundImage: `url(${paper.imageDataUrl})`,
-      backgroundSize: paper.imageFit === 'tile' ? '36px 36px' : 'cover',
-      backgroundPosition: 'center',
-    };
-  }
-  if (paper.mode === 'custom-color') {
-    return { backgroundColor: paper.customColor };
-  }
-  if (paper.mode === 'pattern') {
-    const base = paper.customColor;
-    const ink = paper.patternColor;
-    if (paper.patternId === 'polka' || paper.patternId === 'stars') {
-      return {
-        backgroundColor: base,
-        backgroundImage: `radial-gradient(${ink} 1.8px, transparent 1.8px)`,
-        backgroundSize: '11px 11px',
-      };
-    }
-    if (paper.patternId === 'gingham' || paper.patternId === 'grid') {
-      return {
-        backgroundColor: base,
-        backgroundImage: `linear-gradient(90deg, ${ink}2b 1px, transparent 1px), linear-gradient(${ink}2b 1px, transparent 1px)`,
-        backgroundSize: '10px 10px',
-      };
-    }
-    if (paper.patternId === 'stripes') {
-      return {
-        backgroundColor: base,
-        backgroundImage: `repeating-linear-gradient(90deg, ${ink}26 0 2px, transparent 2px 9px)`,
-      };
-    }
-    return {
-      backgroundColor: base,
-      backgroundImage: `repeating-conic-gradient(${ink}26 0% 25%, transparent 0% 50%)`,
-      backgroundSize: '12px 12px',
-    };
-  }
-  return { backgroundColor: frame.bgColor };
 }
 
 export function InlineMiniStrip({
@@ -90,10 +46,11 @@ export function InlineMiniStrip({
 
   return (
     <div
-      className="rounded-lg border p-1"
-      style={{ ...getPaperPreviewStyle(frame, paperBackground), borderColor: frame.borderColor }}
+      className="relative overflow-hidden rounded-lg border p-1"
+      style={{ backgroundColor: frame.bgColor, borderColor: frame.borderColor }}
     >
-      <div className={`grid ${colsClass} gap-1.5`}>
+      <LivePaperBackdrop frame={frame} paperBackground={paperBackground} fixedScale={0.42} />
+      <div className={`relative z-[1] grid ${colsClass} gap-1.5`}>
         {cuts.map((cut) => {
           const isCutActive = cut.cutIndex === focusCutIndex;
           return (

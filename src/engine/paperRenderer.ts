@@ -1,18 +1,23 @@
-import { computeRelativeLuminance, resolvePatternScaleMultiplier } from '../config/paperPatterns';
+import {
+  computeRelativeLuminance,
+  needsFooterReadabilityPill,
+  resolvePatternRelief,
+  resolvePatternScaleMultiplier,
+} from '../config/paperPatterns';
 import type { FramePreset, PaperBackgroundConfig } from '../types/booth';
 import { computeCoverCropRect } from './layoutMath';
 import { drawArtisticPatternTile } from './paperArtisticPatterns';
+import { drawTactilePatternTile } from './paperTactilePatterns';
 
-function drawPatternTile(
+function drawFlatVectorPattern(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
   paperBg: PaperBackgroundConfig,
-  scale: number,
+  accent: string,
+  effectiveScale: number,
 ): void {
-  const effectiveScale = scale * resolvePatternScaleMultiplier(paperBg.patternScale);
   const step = Math.round(28 * effectiveScale);
-  const accent = paperBg.patternColor || '#D97B8A';
   ctx.save();
   ctx.fillStyle = accent;
   ctx.strokeStyle = accent;
@@ -90,6 +95,51 @@ function drawPatternTile(
   ctx.restore();
 }
 
+function drawPatternTile(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  baseColor: string,
+  paperBg: PaperBackgroundConfig,
+  scale: number,
+): void {
+  const effectiveScale = scale * resolvePatternScaleMultiplier(paperBg.patternScale);
+  const accent = paperBg.patternColor || '#D97B8A';
+  const relief = resolvePatternRelief(paperBg.patternRelief);
+
+  if (drawTactilePatternTile(ctx, width, height, paperBg.patternId, accent, baseColor, effectiveScale, relief)) {
+    return;
+  }
+
+  if (relief === 'flat') {
+    drawFlatVectorPattern(ctx, width, height, paperBg, accent, effectiveScale);
+    return;
+  }
+
+  const isLightBase = computeRelativeLuminance(baseColor) > 0.34;
+  const shadowColor = isLightBase ? 'rgba(15, 12, 10, 0.30)' : 'rgba(0, 0, 0, 0.56)';
+  const highlightColor = isLightBase ? 'rgba(255, 255, 255, 0.82)' : 'rgba(255, 255, 255, 0.34)';
+  const d = Math.max(1.1, 1.55 * effectiveScale);
+
+  const drawPass = (dx: number, dy: number, color: string) => {
+    ctx.save();
+    ctx.translate(dx, dy);
+    drawFlatVectorPattern(ctx, width, height, paperBg, color, effectiveScale);
+    ctx.restore();
+  };
+
+  if (relief === 'raised') {
+    drawPass(d, d * 1.25, shadowColor);
+    drawPass(-d * 0.75, -d * 0.75, highlightColor);
+    drawPass(0, 0, accent);
+    return;
+  }
+
+  drawPass(d * 0.85, d * 0.85, highlightColor);
+  drawPass(-d * 0.85, -d * 0.85, shadowColor);
+  drawPass(0, 0, accent);
+}
+
 export function drawPaperBackground(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -103,7 +153,7 @@ export function drawPaperBackground(
   ctx.fillRect(0, 0, width, height);
 
   if (paperBg?.mode === 'pattern') {
-    drawPatternTile(ctx, width, height, paperBg, scale);
+    drawPatternTile(ctx, width, height, frame.bgColor, paperBg, scale);
     return;
   }
 
@@ -141,8 +191,7 @@ export function drawFooterReadabilityPill(
   paperBg: PaperBackgroundConfig | undefined,
   scale: number,
 ): void {
-  if (!paperBg || paperBg.mode === 'preset' || paperBg.mode === 'custom-color') return;
-  if (paperBg.mode === 'image' && !paperBg.imageDataUrl) return;
+  if (!needsFooterReadabilityPill(paperBg)) return;
 
   const isDarkInk = computeRelativeLuminance(frame.inkColor) < 0.35;
   const pillW = Math.min(width - 28 * scale, Math.max(176 * scale, width * 0.56));

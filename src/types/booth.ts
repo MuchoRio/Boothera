@@ -14,7 +14,13 @@ export type FrameOverlayId =
   | 'editorial'
   | 'stamp'
   | 'washi'
-  | 'vhs';
+  | 'vhs'
+  | 'bevel'
+  | 'corners'
+  | 'contact'
+  | 'stitch'
+  | 'digicam'
+  | 'lace';
 
 export type CutShapeId = 'rect' | 'arch' | 'pill' | 'ticket';
 
@@ -37,6 +43,15 @@ export type FilterId =
 export type FrameId = 'white' | 'obsidian' | 'cream' | 'blush' | 'sky' | 'matcha';
 
 export type PaperPatternId =
+  | 'quilted'
+  | 'puff-hearts'
+  | 'pearls'
+  | 'ribbed'
+  | 'waffle'
+  | 'fluted'
+  | 'puff-stars'
+  | 'linen'
+  | 'foil'
   | 'polka'
   | 'waves'
   | 'swirl'
@@ -58,6 +73,8 @@ export type PaperPatternId =
 
 export type PaperPatternScale = 'compact' | 'normal' | 'bold';
 
+export type PaperPatternRelief = 'flat' | 'raised' | 'deboss';
+
 export type StripFrameStyle = 'framed' | 'seamless';
 
 export type MotionClipDuration = 0 | 1.5 | 2;
@@ -72,6 +89,7 @@ export interface PaperBackgroundConfig {
   patternId: PaperPatternId;
   patternColor: string;
   patternScale?: PaperPatternScale;
+  patternRelief?: PaperPatternRelief;
   imageDataUrl: string | null;
   imageFit: 'cover' | 'tile';
   framed1Cut?: boolean;

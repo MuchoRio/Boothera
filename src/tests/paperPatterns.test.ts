@@ -3,19 +3,62 @@ import { isStripSeamless } from '../config/effectTargets';
 import {
   DEFAULT_PAPER_BACKGROUND,
   PAPER_PATTERN_PRESETS,
+  PAPER_PATTERN_RELIEFS,
   computeRelativeLuminance,
   deriveFrameColorsFromHex,
   isValidHexColor,
+  needsFooterReadabilityPill,
   resolveEffectiveFrame,
+  resolvePatternRelief,
   resolvePatternScaleMultiplier,
 } from '../config/paperPatterns';
 import { getFramePreset, getLayoutPreset } from '../config/presets';
 import { DEFAULT_PRINT_WINDOW } from '../config/printWindowConfig';
 import { resolveEffectiveLayout } from '../engine/layoutMath';
+import { drawTactilePatternTile } from '../engine/paperTactilePatterns';
+import type { PaperPatternId, PaperPatternRelief } from '../types/booth';
+
+function createMockCanvasCtx(): CanvasRenderingContext2D {
+  const noop = () => undefined;
+  const grad = { addColorStop: noop };
+  return {
+    fillStyle: '',
+    strokeStyle: '',
+    globalAlpha: 1,
+    lineWidth: 1,
+    lineCap: 'butt',
+    save: noop,
+    restore: noop,
+    translate: noop,
+    beginPath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    bezierCurveTo: noop,
+    quadraticCurveTo: noop,
+    arc: noop,
+    roundRect: noop,
+    fill: noop,
+    stroke: noop,
+    fillRect: noop,
+    createRadialGradient: () => grad,
+    createLinearGradient: () => grad,
+  } as unknown as CanvasRenderingContext2D;
+}
 
 describe('paperPatterns & global strip framing', () => {
-  it('defines 18 built-in studio paper patterns, scale multipliers, and validates hex colors', () => {
-    expect(PAPER_PATTERN_PRESETS).toHaveLength(18);
+  it('defines 27 built-in studio paper patterns (including 9 3D tactile), scales, and relief modes', () => {
+    expect(PAPER_PATTERN_PRESETS).toHaveLength(27);
+    const tactileIds: PaperPatternId[] = [
+      'quilted', 'puff-hearts', 'pearls', 'ribbed', 'waffle', 'fluted', 'puff-stars', 'linen', 'foil',
+    ];
+    for (const id of tactileIds) {
+      const spec = PAPER_PATTERN_PRESETS.find((p) => p.id === id);
+      expect(spec?.tactile).toBe(true);
+    }
+    expect(PAPER_PATTERN_RELIEFS.map((r) => r.id)).toEqual(['flat', 'raised', 'deboss']);
+    expect(resolvePatternRelief(undefined)).toBe('flat');
+    expect(resolvePatternRelief('raised')).toBe('raised');
+    expect(resolvePatternRelief('deboss')).toBe('deboss');
     expect(PAPER_PATTERN_PRESETS.map((p) => p.id)).toContain('waves');
     expect(PAPER_PATTERN_PRESETS.map((p) => p.id)).toContain('swirl');
     expect(PAPER_PATTERN_PRESETS.map((p) => p.id)).toContain('wavy-checker');
@@ -27,6 +70,20 @@ describe('paperPatterns & global strip framing', () => {
     expect(resolvePatternScaleMultiplier('bold')).toBeGreaterThan(1);
     expect(isValidHexColor('#FFF8E7')).toBe(true);
     expect(isValidHexColor('not-a-color')).toBe(false);
+  });
+
+  it('renders all 9 tactile 3D patterns across flat, raised, and deboss reliefs without errors', () => {
+    const ctx = createMockCanvasCtx();
+    const tactileIds: PaperPatternId[] = [
+      'quilted', 'puff-hearts', 'pearls', 'ribbed', 'waffle', 'fluted', 'puff-stars', 'linen', 'foil',
+    ];
+    const reliefs: PaperPatternRelief[] = ['flat', 'raised', 'deboss'];
+    for (const id of tactileIds) {
+      for (const relief of reliefs) {
+        expect(drawTactilePatternTile(ctx, 180, 240, id, '#D97B8A', '#F3ECE0', 1, relief)).toBe(true);
+      }
+    }
+    expect(drawTactilePatternTile(ctx, 180, 240, 'polka', '#D97B8A', '#171615', 1, 'raised')).toBe(false);
   });
 
   it('derives WCAG high-contrast dark or light ink from any custom paper color', () => {
@@ -66,6 +123,13 @@ describe('paperPatterns & global strip framing', () => {
       imageDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
     });
     expect(imgBg.bgColor).toBe(base.bgColor);
+
+    expect(needsFooterReadabilityPill(undefined)).toBe(false);
+    expect(needsFooterReadabilityPill(DEFAULT_PAPER_BACKGROUND)).toBe(false);
+    expect(needsFooterReadabilityPill({ ...DEFAULT_PAPER_BACKGROUND, mode: 'custom-color' })).toBe(false);
+    expect(needsFooterReadabilityPill({ ...DEFAULT_PAPER_BACKGROUND, mode: 'pattern' })).toBe(true);
+    expect(needsFooterReadabilityPill({ ...DEFAULT_PAPER_BACKGROUND, mode: 'image', imageDataUrl: null })).toBe(false);
+    expect(needsFooterReadabilityPill({ ...DEFAULT_PAPER_BACKGROUND, mode: 'image', imageDataUrl: 'data:image/png;base64,x' })).toBe(true);
   });
 
   it('supports global Seamless vs Framed strip style across 2cut, 4cut, and 6cut layouts', () => {

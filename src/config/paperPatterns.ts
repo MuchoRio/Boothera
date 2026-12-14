@@ -1,11 +1,27 @@
-import type { FramePreset, PaperBackgroundConfig, PaperPatternId, PaperPatternScale } from '../types/booth';
+import type {
+  FramePreset,
+  PaperBackgroundConfig,
+  PaperPatternId,
+  PaperPatternRelief,
+  PaperPatternScale,
+} from '../types/booth';
 
 export interface PaperPatternSpec {
   id: PaperPatternId;
   label: string;
+  tactile?: boolean;
 }
 
 export const PAPER_PATTERN_PRESETS: readonly PaperPatternSpec[] = [
+  { id: 'quilted', label: 'Quilted', tactile: true },
+  { id: 'puff-hearts', label: 'Puff Hearts', tactile: true },
+  { id: 'pearls', label: 'Pearls', tactile: true },
+  { id: 'ribbed', label: 'Ribbed', tactile: true },
+  { id: 'waffle', label: 'Waffle', tactile: true },
+  { id: 'fluted', label: 'Fluted', tactile: true },
+  { id: 'puff-stars', label: 'Puff Stars', tactile: true },
+  { id: 'linen', label: 'Linen', tactile: true },
+  { id: 'foil', label: 'Foil Shine', tactile: true },
   { id: 'polka', label: 'Polka Dot' },
   { id: 'waves', label: 'Waves' },
   { id: 'swirl', label: 'Swirl' },
@@ -32,8 +48,19 @@ export const PAPER_PATTERN_SCALES: ReadonlyArray<{ id: PaperPatternScale; label:
   { id: 'bold', label: 'Bold', multiplier: 1.38 },
 ];
 
+export const PAPER_PATTERN_RELIEFS: ReadonlyArray<{ id: PaperPatternRelief; label: string }> = [
+  { id: 'flat', label: 'Flat' },
+  { id: 'raised', label: 'Raised' },
+  { id: 'deboss', label: 'Deboss' },
+];
+
 export function resolvePatternScaleMultiplier(scale?: PaperPatternScale): number {
   return PAPER_PATTERN_SCALES.find((item) => item.id === scale)?.multiplier ?? 1;
+}
+
+export function resolvePatternRelief(relief?: PaperPatternRelief): PaperPatternRelief {
+  if (relief === 'raised' || relief === 'deboss') return relief;
+  return 'flat';
 }
 
 export const DEFAULT_PAPER_BACKGROUND: PaperBackgroundConfig = {
@@ -42,6 +69,7 @@ export const DEFAULT_PAPER_BACKGROUND: PaperBackgroundConfig = {
   patternId: 'polka',
   patternColor: '#D97B8A',
   patternScale: 'normal',
+  patternRelief: 'flat',
   imageDataUrl: null,
   imageFit: 'cover',
 };
@@ -93,6 +121,12 @@ export function deriveFrameColorsFromHex(hex: string, label = 'Custom Paper'): F
     slotBgColor: rgbHex(r + slotShift, g + slotShift, b + slotShift),
     borderColor: rgbHex(r + borderShift, g + borderShift, b + borderShift),
   };
+}
+
+export function needsFooterReadabilityPill(paperBg?: PaperBackgroundConfig): boolean {
+  if (!paperBg || paperBg.mode === 'preset' || paperBg.mode === 'custom-color') return false;
+  if (paperBg.mode === 'image' && !paperBg.imageDataUrl) return false;
+  return true;
 }
 
 export function resolveEffectiveFrame(
