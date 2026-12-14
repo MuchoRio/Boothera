@@ -4,6 +4,12 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.22.1] - 2026-12-14
+
+### Fixed
+- **Pose Match Live Camera Orientation Flip (`SampleMatchStage.tsx`)**: Fixed opening the live camera forcing horizontal `Side View` whenever the reference pose was square/portrait by honoring `config.outputLayout` (`stack` vs `side`) by default and syncing `liveLayoutPref` back to `'auto'` when Arrangement changes.
+- **Illustrated Frame & Sculpted Cutouts Missing in Live Camera (`LiveFrameTemplateOverlay.tsx`, `SampleMatchLiveStack.tsx`, `CutStyleLiveCanvas.tsx`, `HybridCameraStage.tsx`)**: Added responsive `ResizeObserver` canvas overlay layers for active Frame Gallery backdrops and foreground mascots/ornaments/footer art, plus `forcedCutShape` and `forcedBorderColor` masking so sculpted cutouts (`heart`, `scallop`, `star`, `clover`, `oval`, `diamond`) render live during camera framing in both `Pose Match` and `Classic` viewfinders.
+
 ## [1.22.0] - 2026-12-14
 
 ### Added
