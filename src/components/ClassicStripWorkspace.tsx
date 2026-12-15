@@ -4,6 +4,7 @@ import { isStripSeamless } from '../config/effectTargets';
 import { getFrameGalleryTemplate } from '../config/frameGallery';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { computeStripGeometry, getSlotAspect } from '../engine/layoutMath';
+import type { DeleteConfirmRequest } from '../engine/deleteConfirmPolicy';
 import { useBoothSession } from '../hooks/useBoothSession';
 import type { useCameraStream } from '../hooks/useCameraStream';
 import type { GalleryFrameSelection, SplitMode, StudioShootMode } from '../types/booth';
@@ -24,6 +25,7 @@ interface ClassicStripWorkspaceProps {
   onOpenFrameGallery?: () => void;
   onSelectStudioMode?: (mode: StudioShootMode) => void;
   openLayoutNonce?: number;
+  onRequestDelete?: (req: DeleteConfirmRequest) => void;
 }
 
 export default function ClassicStripWorkspace({
@@ -39,6 +41,7 @@ export default function ClassicStripWorkspace({
   onOpenFrameGallery,
   onSelectStudioMode,
   openLayoutNonce = 0,
+  onRequestDelete,
 }: ClassicStripWorkspaceProps) {
   const session = useBoothSession(camera.videoRef, splitMode, camera.hasHardwareWide);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -135,6 +138,20 @@ export default function ClassicStripWorkspace({
     });
   };
 
+  const confirmDeleteAction = (req: DeleteConfirmRequest) => (onRequestDelete ? onRequestDelete(req) : req.onConfirm());
+  const requestResetSession = () => confirmDeleteAction({
+    title: `Clear ${session.filledCount} captured photo${session.filledCount > 1 ? 's' : ''}?`,
+    message: 'This clears your current strip shots. You can still press Undo right after.',
+    confirmLabel: 'Clear Photos',
+    onConfirm: session.resetSession,
+  });
+  const requestClearSlot = (idx: number) => confirmDeleteAction({
+    title: `Remove photo in Cut ${cutGeometry.slots[idx]?.label ?? String(idx + 1)}?`,
+    message: 'Only this frame slot will be cleared. Other captured photos stay untouched.',
+    confirmLabel: 'Remove Photo',
+    onConfirm: () => session.clearSlot(idx),
+  });
+
   const handleStartCapture = useCallback(async () => {
     if (selectedSlotIndex !== null && selectedSlotIndex < session.totalSlots) {
       const target = selectedSlotIndex;
@@ -201,7 +218,7 @@ export default function ClassicStripWorkspace({
               hasStripDecor={session.stickers.length > 0}
               onToggleEditStrip={openStickersTab}
               onSelectSticker={session.setSelectedStickerId} onMoveSticker={session.moveSticker} onChangeEffects={session.setEffects}
-              onUndo={session.undoLastChange} onResetSession={session.resetSession} onDownloadStrip={session.downloadStrip}
+              onUndo={session.undoLastChange} onResetSession={requestResetSession} onDownloadStrip={session.downloadStrip}
               onOpenCamera={() => openCameraView()} onUploadFiles={(files) => session.uploadFiles(files)}
               inlineCamera={{
                 isOpen: isCameraOpen, viewMode: cameraViewMode,
@@ -250,42 +267,27 @@ export default function ClassicStripWorkspace({
               cuts={cutGeometry.cuts} slots={cutGeometry.slots} shots={session.shots}
               isCameraReady={camera.status === 'ready'} isCapturing={session.isCapturing}
               activeSlotIndex={session.activeSlotIndex} filledCount={session.filledCount}
-              onRetakeSlot={(idx) => {
-                if (isCameraOpen && camera.status === 'ready') {
-                  session.retakeSlot(idx).then((ok) => { if (ok) { setIsCameraOpen(false); setSelectedSlotIndex(null); } });
-                } else {
-                  openCameraView(idx);
-                }
-              }}
+              onRetakeSlot={(idx) => (isCameraOpen && camera.status === 'ready'
+                ? session.retakeSlot(idx).then((ok) => { if (ok) { setIsCameraOpen(false); setSelectedSlotIndex(null); } })
+                : openCameraView(idx))}
               onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
-              onCropSlot={(idx) => setCropSlotIndex(idx)}
-              onClearSlot={session.clearSlot} onSwapCut={session.swapCut}
+              onCropSlot={(idx) => setCropSlotIndex(idx)} onClearSlot={requestClearSlot} onSwapCut={session.swapCut}
               onReplayDelivery={() => { setIsCameraOpen(false); setReplaySignal((n) => n + 1); }}
               onOpenFrameGallery={onOpenFrameGallery} onSelectStudioMode={onSelectStudioMode}
             />
           </div>
         </div>
-
-        <p className="font-mono-tabular mt-5 text-center text-[11px]" style={{ color: 'var(--hb-muted)' }}>
-          boothera · match the pose. print the era.
-        </p>
+        <p className="font-mono-tabular mt-5 text-center text-[11px]" style={{ color: 'var(--hb-muted)' }}>boothera · match the pose. print the era.</p>
       </main>
 
       {cropSlotIndex !== null && session.shots[cropSlotIndex] && (
         <PhotoCropModal
-          open
-          title={`Crop Cut ${cutGeometry.slots[cropSlotIndex]?.label ?? cropSlotIndex + 1}`}
+          open title={`Crop Cut ${cutGeometry.slots[cropSlotIndex]?.label ?? cropSlotIndex + 1}`}
           imageUrl={session.shots[cropSlotIndex]!.originalUrl ?? session.shots[cropSlotIndex]!.dataUrl}
-          lockedAspect={(() => {
-            const cropSlot = cutGeometry.slots[cropSlotIndex];
-            return cropSlot && cropSlot.height > 0 ? cropSlot.width / cropSlot.height : getSlotAspect(effectiveLayout, session.splitMode);
-          })()}
+          lockedAspect={(() => { const cs = cutGeometry.slots[cropSlotIndex]; return cs && cs.height > 0 ? cs.width / cs.height : getSlotAspect(effectiveLayout, session.splitMode); })()}
           hasMotionClip={Boolean(session.shots[cropSlotIndex]!.motionFrames && session.shots[cropSlotIndex]!.motionFrames!.length > 1)}
           onCancel={() => setCropSlotIndex(null)}
-          onConfirm={(res) => {
-            session.replaceSlotShot(cropSlotIndex, res.dataUrl);
-            setCropSlotIndex(null);
-          }}
+          onConfirm={(res) => { session.replaceSlotShot(cropSlotIndex, res.dataUrl); setCropSlotIndex(null); }}
         />
       )}
     </>

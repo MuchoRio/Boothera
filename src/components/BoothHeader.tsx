@@ -1,7 +1,9 @@
 import { Moon, Sun, Volume2, VolumeX } from 'lucide-react';
 import { FEATURE_FLAGS } from '../config/featureFlags';
+import type { DeleteConfirmChoice, DeleteConfirmStatus } from '../engine/deleteConfirmPolicy';
 import type { SplitMode, StudioPaletteId, ThemeMode } from '../types/booth';
 import { AccentSwitcher } from './AccentSwitcher';
+import { DeleteGuardMenu } from './DeleteGuardMenu';
 
 interface BoothHeaderProps {
   theme: ThemeMode;
@@ -19,6 +21,8 @@ interface BoothHeaderProps {
   onSelectStudio?: () => void;
   onReturnToCover?: () => void;
   showClassicModes?: boolean;
+  deleteConfirmStatus?: DeleteConfirmStatus;
+  onSelectDeleteConfirmPolicy?: (choice: DeleteConfirmChoice) => void;
 }
 
 export function BoothHeader({
@@ -37,6 +41,8 @@ export function BoothHeader({
   onSelectStudio,
   onReturnToCover,
   showClassicModes = FEATURE_FLAGS.showClassicStripModes,
+  deleteConfirmStatus,
+  onSelectDeleteConfirmPolicy,
 }: BoothHeaderProps) {
   const handleSelectStudio = () => {
     if (onSelectStudio) {
@@ -119,6 +125,9 @@ export function BoothHeader({
         )}
 
         <div className="order-2 flex items-center gap-1.5 sm:order-3">
+          {deleteConfirmStatus && onSelectDeleteConfirmPolicy && (
+            <DeleteGuardMenu status={deleteConfirmStatus} onSelectChoice={onSelectDeleteConfirmPolicy} />
+          )}
           <AccentSwitcher palette={palette} theme={theme} onSelectPalette={onSelectPalette} />
 
           <button

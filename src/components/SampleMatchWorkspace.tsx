@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { isWideZoom } from '../config/cameraOptics';
 import { loadImageFileAsDataUrl } from '../engine/captureFrame';
+import type { DeleteConfirmRequest } from '../engine/deleteConfirmPolicy';
 import type { useCameraStream } from '../hooks/useCameraStream';
 import type { SampleEffectOptions } from '../hooks/useStudioSettings';
 import type { useSampleMatch } from '../hooks/useSampleMatch';
@@ -55,6 +56,7 @@ interface SampleMatchWorkspaceProps {
   onOpenFrameGallery?: () => void;
   onSelectStudioMode?: (mode: StudioShootMode) => void;
   storageNotice?: string | null;
+  onRequestDelete?: (req: DeleteConfirmRequest) => void;
 }
 
 export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
@@ -69,6 +71,20 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
       controlsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   };
+
+  const confirmDeleteAction = (req: DeleteConfirmRequest) => (props.onRequestDelete ? props.onRequestDelete(req) : req.onConfirm());
+  const requestClearUserShots = () => confirmDeleteAction({
+    title: `Clear ${sampleMatch.filledCount} pose photo${sampleMatch.filledCount > 1 ? 's' : ''}?`,
+    message: 'This removes all captured Pose Match photos from your current strip.',
+    confirmLabel: 'Clear Photos',
+    onConfirm: sampleMatch.clearUserShots,
+  });
+  const requestRetakeAll = () => confirmDeleteAction({
+    title: `Retake all ${sampleMatch.filledCount} pose photos?`,
+    message: 'Current Pose Match shots will be cleared before reopening the camera.',
+    confirmLabel: 'Clear & Retake',
+    onConfirm: () => { sampleMatch.retakeAll(); props.onOpenCamera(); },
+  });
 
   const handleOpenPoseUpload = async (file: File, category: SampleCategory) => {
     try {
@@ -163,7 +179,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onSelectSticker={sampleMatch.setSelectedStickerId}
           onMoveSticker={sampleMatch.moveSticker}
           onOpenStickers={openStickersTab}
-          onClearUserShots={sampleMatch.clearUserShots}
+          onClearUserShots={requestClearUserShots}
           onRetakeSlot={(idx) => { sampleMatch.retakeSlot(idx); props.onOpenCamera(); }}
           onCropSlot={(idx) => {
             const shot = sampleMatch.userShots[idx];
@@ -176,7 +192,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
               });
             }
           }}
-          onRetakeAll={() => { sampleMatch.retakeAll(); props.onOpenCamera(); }}
+          onRetakeAll={requestRetakeAll}
           onUploadUserPhotos={(files) => sampleMatch.uploadUserPhotos(files)}
           onDownloadPng={sampleMatch.downloadPng}
           onDownloadMotion={sampleMatch.downloadMotion}

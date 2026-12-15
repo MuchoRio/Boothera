@@ -2,10 +2,12 @@ import { Suspense, startTransition, useCallback, useEffect, useMemo, useRef, use
 import { stepCameraZoom } from './config/cameraOptics';
 import { FEATURE_FLAGS } from './config/featureFlags';
 import { BoothHeader } from './components/BoothHeader';
+import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { WelcomeCover } from './components/WelcomeCover';
 import { STUDIO_STORAGE_KEYS, storageGet } from './engine/studioStorage';
 import { useCameraStream } from './hooks/useCameraStream';
 import { useDebouncedStorage } from './hooks/useDebouncedStorage';
+import { useDeleteConfirm } from './hooks/useDeleteConfirm';
 import { useSampleMatch } from './hooks/useSampleMatch';
 import {
   ClassicStripWorkspace,
@@ -28,6 +30,7 @@ export function App() {
   const { theme, toggleTheme, palette, setPalette } = useTheme();
   const camera = useCameraStream();
   const studio = useStudioSettings();
+  const deleteConfirm = useDeleteConfirm();
   const sampleMatch = useSampleMatch(camera.videoRef, {
     filter: studio.filter, effects: studio.sampleEffects, frame: studio.frame,
     paperBackground: studio.paperBackground, caption: studio.caption, showDateStamp: studio.showDateStamp,
@@ -209,17 +212,12 @@ export function App() {
   return (
     <div className="hb-stage-in flex min-h-[100dvh] flex-col">
       <BoothHeader
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        palette={palette}
-        onSelectPalette={setPalette}
-        soundEnabled={studio.soundEnabled}
-        onToggleSound={() => studio.setSoundEnabled((prev) => !prev)}
+        theme={theme} onToggleTheme={toggleTheme} palette={palette} onSelectPalette={setPalette}
+        soundEnabled={studio.soundEnabled} onToggleSound={() => studio.setSoundEnabled((prev) => !prev)}
         splitMode={studio.splitMode}
         onChangeSplitMode={(nextMode) => { stopAllCameras(); startTransition(() => { setIsFrameGallery(false); sampleMatch.setEnabled(false); studio.setSplitMode(nextMode); }); }}
-        isSampleMatch={sampleMatch.enabled}
-        isFrameGallery={isFrameGallery}
-        showClassicModes={FEATURE_FLAGS.showClassicStripModes}
+        isSampleMatch={sampleMatch.enabled} isFrameGallery={isFrameGallery} showClassicModes={FEATURE_FLAGS.showClassicStripModes}
+        deleteConfirmStatus={deleteConfirm.status} onSelectDeleteConfirmPolicy={deleteConfirm.setPolicyChoice}
         onSelectStudio={() => startTransition(() => setIsFrameGallery(false))}
         onSelectSampleMatch={() => { stopAllCameras(); startTransition(() => { setIsFrameGallery(false); sampleMatch.setEnabled(true); }); }}
         onSelectFrameGallery={() => { stopAllCameras(); startTransition(() => setIsFrameGallery(true)); }}
@@ -270,27 +268,27 @@ export function App() {
             onToggleMotionStyle={() => studio.setMotionStyle((p) => (p === 'boomerang' ? 'loop' : 'boomerang'))}
             onOpenCamera={() => { sampleMatch.setIsCameraOpen(true); ensureCameraStream(); }}
             onOpenFrameGallery={() => { stopAllCameras(); setIsFrameGallery(true); }}
-            onSelectStudioMode={handleSelectStudioMode}
+            onSelectStudioMode={handleSelectStudioMode} onRequestDelete={deleteConfirm.requestDelete}
           />
         </Suspense>
       ) : (
         <Suspense fallback={<div className="flex flex-1 items-center justify-center p-8 text-xs" style={{ color: 'var(--hb-muted)' }}>Loading studio...</div>}>
           <ClassicStripWorkspace
-            camera={camera}
-            splitMode={studio.splitMode}
-            soundEnabled={studio.soundEnabled}
-            onSplitModeChange={studio.setSplitMode}
-            onEnsureCameraStream={ensureCameraStream}
+            camera={camera} splitMode={studio.splitMode} soundEnabled={studio.soundEnabled}
+            onSplitModeChange={studio.setSplitMode} onEnsureCameraStream={ensureCameraStream}
             onFilledCountChange={(count) => { setClassicFilledCount(count); setClassicHasShotsPersisted(count > 0); }}
             onCameraOpenChange={setClassicCameraOpen}
             registerControls={(controls) => { classicControlsRef.current = controls; }}
             pendingGallerySelection={pendingGallerySelection}
             onOpenFrameGallery={() => { stopAllCameras(); setIsFrameGallery(true); }}
             onSelectStudioMode={handleSelectStudioMode}
-            openLayoutNonce={classicLayoutNonce}
+            openLayoutNonce={classicLayoutNonce} onRequestDelete={deleteConfirm.requestDelete}
           />
         </Suspense>
       )}
+      <DeleteConfirmModal
+        request={deleteConfirm.pendingRequest} onCancel={deleteConfirm.cancelDelete} onConfirm={deleteConfirm.confirmDelete}
+      />
     </div>
   );
 }

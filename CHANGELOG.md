@@ -4,6 +4,14 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.26.0] - 2026-12-15
+
+### Added
+- **Photo Delete Confirmation Guard & Snooze Scheduler (`deleteConfirmPolicy.ts`, `useDeleteConfirm.ts`, `DeleteConfirmModal.tsx`, `DeleteGuardMenu.tsx`, `BoothHeader.tsx`, `ClassicStripWorkspace.tsx`, `SampleMatchWorkspace.tsx`, `App.tsx`)**:
+  - Added an accessible themed confirmation dialog (`role="alertdialog"` with `Escape` and focus-trap support) before deleting captured photos (`Reset` / `Clear` all shots, single-slot `Clear` in `FrameSlotList`, and `Retake All` in `Pose Match`).
+  - Added selectable prompt-frequency controls directly inside the dialog and in the new header `DeleteGuardMenu` shield control: **Always**, **Next session** (`sessionStorage`), **In 24 hours**, **In 7 days**, or **Never** (persisted via `localStorage`), so users can pause delete warnings on demand and re-enable them in one click anytime.
+  - Added unit test coverage in `src/tests/deleteConfirmPolicy.test.ts` validating policy serialization, timestamp expiry, and status labels.
+
 ## [1.25.3] - 2026-12-15
 
 ### Fixed
