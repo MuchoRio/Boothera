@@ -20,7 +20,7 @@ import {
 import { getMaxMotionFrameCount, getShotsAtMotionStep } from './motionCapture';
 import { exportAnimatedStripGif, exportAnimatedStripVideo } from './motionExporter';
 import { drawMoodLightOnCut } from './moodLightRenderer';
-import { drawFrameTemplateBackdrop, drawFrameTemplateForeground } from './frameGalleryArt';
+import { drawFrameSlotChromeBeforeCut, drawFrameTemplateBackdrop, drawFrameTemplateForeground } from './frameGalleryArt';
 import { drawFooterReadabilityPill, drawPaperBackground } from './paperRenderer';
 import {
   drawBoxOnlyPrintCut,
@@ -68,7 +68,8 @@ export async function renderPhotoStrip(
     options.paperBackground,
     options.frame.id,
   );
-  const geometry = computeStripGeometry(effectiveLayout, scale, options.splitMode);
+  const activeTemplate = getFrameGalleryTemplate(options.paperBackground?.frameTemplateId);
+  const geometry = computeStripGeometry(effectiveLayout, scale, options.splitMode, activeTemplate?.collageSlots);
 
   const [loadedImages, loadedPaperBg, loadedCustomFrameOverlay] = await Promise.all([
     Promise.all(
@@ -92,12 +93,14 @@ export async function renderPhotoStrip(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const activeTemplate = getFrameGalleryTemplate(options.paperBackground?.frameTemplateId);
+  const heroImage = loadedImages.find(Boolean) ?? null;
+  const normalizedCap = clampCaption(options.caption);
   ctx.clearRect(0, 0, geometry.width, geometry.height);
   drawPaperBackground(ctx, geometry.width, geometry.height, options.frame, options.paperBackground, loadedPaperBg, scale);
-  if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry);
+  if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry, heroImage);
 
   for (const cut of geometry.cuts) {
+    if (activeTemplate) drawFrameSlotChromeBeforeCut(ctx, activeTemplate, cut, cut.cutIndex, geometry, normalizedCap);
     const cutOverlay = resolveOverlayForCut(cut.cutIndex, options.frameOverlay, options.cutOverlayOverrides, options.splitMode);
     const cutShape = getTemplateCutShape(activeTemplate, cut.cutIndex) ?? getCutShapeForIndex(cut.cutIndex, cutOverlay);
     const allFilled = cut.slotIndices.every((idx) => Boolean(loadedImages[idx]));
@@ -218,8 +221,9 @@ export async function renderPhotoStrip(
     }
   }
 
-  const normalizedCap = clampCaption(options.caption);
-  const skipDefaultFooter = Boolean(activeTemplate) && (normalizedCap === activeTemplate!.defaultCaption || normalizedCap === 'BOOTHERA');
+  const skipDefaultFooter =
+    Boolean(activeTemplate?.ambientPhotoBackdrop) ||
+    (Boolean(activeTemplate) && (normalizedCap === activeTemplate!.defaultCaption || normalizedCap === 'BOOTHERA'));
   if (geometry.footerHeight > 0 && !skipDefaultFooter) {
     drawFooterReadabilityPill(ctx, geometry.width, geometry.footerY, geometry.footerHeight, options.frame, options.paperBackground, scale);
     ctx.save();
@@ -239,7 +243,7 @@ export async function renderPhotoStrip(
   }
 
   if (activeTemplate) {
-    drawFrameTemplateForeground(ctx, activeTemplate, { ...geometry, slotRects: geometry.cuts }, !skipDefaultFooter);
+    drawFrameTemplateForeground(ctx, activeTemplate, { ...geometry, slotRects: geometry.cuts }, !skipDefaultFooter, normalizedCap);
   }
   if (loadedCustomFrameOverlay && loadedCustomFrameOverlay.naturalWidth > 0) {
     ctx.drawImage(loadedCustomFrameOverlay, 0, 0, geometry.width, geometry.height);

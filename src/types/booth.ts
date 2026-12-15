@@ -14,7 +14,15 @@ export type CutShapeId =
   | 'rect' | 'arch' | 'pill' | 'ticket' | 'heart'
   | 'scallop' | 'star' | 'oval' | 'clover' | 'diamond';
 
-export type FrameTemplateCategory = 'all' | 'couple' | 'cute' | 'series' | 'music' | 'birthday';
+export type FrameTemplateCategory = 'all' | 'digital' | 'couple' | 'cute' | 'series' | 'music' | 'birthday';
+
+export interface CollageSlotSpec {
+  xPct: number;
+  yPct: number;
+  wPct: number;
+  hPct: number;
+  radius?: number;
+}
 
 export type FrameTemplateSizeFilter = 'all' | 'strip' | '2cut-3cut' | '6cut' | 'story';
 

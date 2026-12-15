@@ -4,6 +4,12 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.25.0] - 2026-12-15
+
+### Added
+- **Digital OS & Layered Glassmorphic Collage Frames (`frameGalleryDigital.ts`, `frameArtOsWidgets.ts`, `frameArtOsCollage.ts`)**: Added `Digital OS` category (`30` total gallery templates) with 6 OS-themed templates (`Safari Story Collage`, `iOS Lockscreen Duo`, `Chat Bubble Story`, `macOS Desktop Collage`, `Y2K Retro OS 4-Cut`, `Glass Player Story`) featuring blurred hero photo backdrops (`ambientPhotoBackdrop`), frosted macOS Safari & Instagram post card layers, iOS text selection pills, translucent Focus/Music stacks, and notification overlays.
+- **Asymmetric Overlapping Collage Geometry (`layoutMath.ts`, `frameGalleryArt.ts`, `canvasRenderer.ts`, `sampleMatchRenderer.ts`)**: Added `CollageSlotSpec` normalized slot positioning to `computeStripGeometry` (preserving `full` and `half` split modes), plus per-cut `drawFrameSlotChromeBeforeCut` z-layering and dynamic gallery count badges in `SampleFramedFinishControls.tsx`.
+
 ## [1.24.0] - 2026-12-15
 
 ### Added

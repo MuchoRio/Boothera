@@ -12,7 +12,7 @@ import type {
 import type { SampleMatchConfig, SampleMatchPanelSpec } from '../types/sampleMatch';
 import { drawSinglePanelCutOverlay } from './cutDecorations';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
-import { drawFrameTemplateBackdrop, drawFrameTemplateForeground } from './frameGalleryArt';
+import { drawFrameSlotChromeBeforeCut, drawFrameTemplateBackdrop, drawFrameTemplateForeground } from './frameGalleryArt';
 import { traceCutShapePath } from './frameShapes';
 import { drawVignette, loadCachedImage } from './imageCache';
 import { clampCaption, computeCoverCropRect, formatDateStamp, formatLedDateStamp } from './layoutMath';
@@ -168,10 +168,12 @@ export async function renderSampleMatchCanvas(
   if (!ctx) return;
 
   const activeTemplate = isFramed ? getFrameGalleryTemplate(options.paperBackground?.frameTemplateId) : null;
+  const heroImg = userImgs.find(Boolean) ?? sampleImgs.find(Boolean) ?? null;
+  const normalizedCap = clampCaption(options.caption);
   ctx.clearRect(0, 0, geometry.width, geometry.height);
   if (isFramed) {
     drawPaperBackground(ctx, geometry.width, geometry.height, options.frame, options.paperBackground, loadedPaper, scale);
-    if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry);
+    if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry, heroImg);
   } else {
     ctx.fillStyle = '#161514';
     ctx.fillRect(0, 0, geometry.width, geometry.height);
@@ -180,6 +182,9 @@ export async function renderSampleMatchCanvas(
   const cutStyle = options.config.cutStyle ?? 'none';
 
   for (const panel of geometry.panels) {
+    if (activeTemplate) {
+      drawFrameSlotChromeBeforeCut(ctx, activeTemplate, { ...panel, cutIndex: panel.panelIndex, radius: geometry.panelRadius, slotIndices: [panel.panelIndex] }, panel.panelIndex, geometry, normalizedCap);
+    }
     const isSample = panel.role === 'sample';
     const img = isSample ? (sampleImgs[panel.pairIndex] ?? null) : (userImgs[panel.userShotIndex] ?? null);
     const applyFilter = !isSample || !options.config.filterOnlyUser;
@@ -239,8 +244,9 @@ export async function renderSampleMatchCanvas(
     }
   }
 
-  const normalizedCap = clampCaption(options.caption);
-  const skipDefaultFooter = Boolean(activeTemplate) && (normalizedCap === activeTemplate!.defaultCaption || normalizedCap === 'BOOTHERA');
+  const skipDefaultFooter =
+    Boolean(activeTemplate?.ambientPhotoBackdrop) ||
+    (Boolean(activeTemplate) && (normalizedCap === activeTemplate!.defaultCaption || normalizedCap === 'BOOTHERA'));
   if (isFramed && geometry.footerHeight > 0 && !skipDefaultFooter) {
     drawFooterReadabilityPill(ctx, geometry.width, geometry.footerY, geometry.footerHeight, options.frame, options.paperBackground, scale);
     ctx.save();
@@ -259,7 +265,7 @@ export async function renderSampleMatchCanvas(
   }
 
   if (activeTemplate) {
-    drawFrameTemplateForeground(ctx, activeTemplate, { ...geometry, slotRects: geometry.panels }, !skipDefaultFooter);
+    drawFrameTemplateForeground(ctx, activeTemplate, { ...geometry, slotRects: geometry.panels }, !skipDefaultFooter, normalizedCap);
   }
   if (isFramed && loadedCustomFrameOverlay && loadedCustomFrameOverlay.naturalWidth > 0) {
     ctx.drawImage(loadedCustomFrameOverlay, 0, 0, geometry.width, geometry.height);

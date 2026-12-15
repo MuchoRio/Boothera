@@ -19,7 +19,7 @@ function TemplateThumbCanvas({ template, mode }: { template: FrameGalleryTemplat
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     if (!ref.current) return;
-    renderFrameTemplatePreview(ref.current, template, mode, 0.44, (l, s) => computeStripGeometry(l, s, 'full'));
+    renderFrameTemplatePreview(ref.current, template, mode, 0.44, (l, s, cs) => computeStripGeometry(l, s, 'full', cs));
   }, [mode, template]);
   return <canvas ref={ref} className="max-h-60 w-auto rounded-md shadow-sm transition-transform group-hover:scale-[1.02]" />;
 }

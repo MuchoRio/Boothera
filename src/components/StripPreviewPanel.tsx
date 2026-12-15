@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { getFrameGalleryTemplate } from '../config/frameGallery';
 import { getFilterPreset } from '../config/presets';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { resolveFilterIdForSlot } from '../config/slotStyleOverrides';
@@ -64,7 +65,11 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     () => resolveEffectiveLayout(layout, effects.printWindow, splitMode, paperBackground, frame.id),
     [effects.printWindow, frame.id, layout, paperBackground, splitMode],
   );
-  const geometry = useMemo(() => computeStripGeometry(effectiveLayout, 1, splitMode), [effectiveLayout, splitMode]);
+  const activeTemplate = getFrameGalleryTemplate(paperBackground.frameTemplateId);
+  const geometry = useMemo(
+    () => computeStripGeometry(effectiveLayout, 1, splitMode, activeTemplate?.collageSlots),
+    [activeTemplate?.collageSlots, effectiveLayout, splitMode],
+  );
   const isSlotView = inlineCamera.isOpen && inlineCamera.viewMode === 'slot';
   const motion = useMotionPlayback(shots, motionStyle, inlineCamera.isOpen);
   const previewAspect = geometry.width / Math.max(1, geometry.height);

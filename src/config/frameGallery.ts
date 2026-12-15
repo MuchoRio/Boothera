@@ -1,9 +1,11 @@
 import type {
+  CollageSlotSpec,
   CutShapeId,
   FrameTemplateCategory,
   FrameTemplateSizeFilter,
   LayoutId,
 } from '../types/booth';
+import { DIGITAL_OS_FRAME_TEMPLATES } from './frameGalleryDigital';
 import { EXTRA_FRAME_GALLERY_TEMPLATES } from './frameGalleryExtra';
 
 export type FrameGalleryArtKey =
@@ -11,7 +13,9 @@ export type FrameGalleryArtKey =
   | 'bday-cake' | 'party-grid' | 'film-series' | 'seoul-diary' | 'cloudy-story' | 'matcha-grid'
   | 'bunny-milk' | 'froggy-pond' | 'shiba-bakery' | 'duckling-splash' | 'panda-bamboo'
   | 'strawberry-cream' | 'starlight-tarot' | 'y2k-cyber' | 'postage-stamp' | 'kpop-photocard'
-  | 'cassette-tape' | 'confetti-crown';
+  | 'cassette-tape' | 'confetti-crown'
+  | 'macos-ig-collage' | 'ios-lockscreen-story' | 'imessage-scrapbook'
+  | 'finder-desktop-2cut' | 'win98-nostalgia-4cut' | 'music-player-story';
 
 export type FrameDecorStyle = 'photo-hug' | 'clean-edge';
 export type FrameDecorFilter = 'all' | FrameDecorStyle;
@@ -31,6 +35,8 @@ export interface FrameGalleryTemplate {
   slotBorderColor: string;
   defaultCaption: string;
   cutShapes: CutShapeId | readonly CutShapeId[];
+  ambientPhotoBackdrop?: boolean;
+  collageSlots?: readonly CollageSlotSpec[];
 }
 
 export const FRAME_GALLERY_DECOR_FILTERS: ReadonlyArray<{ id: FrameDecorFilter; label: string }> = [
@@ -41,6 +47,7 @@ export const FRAME_GALLERY_DECOR_FILTERS: ReadonlyArray<{ id: FrameDecorFilter; 
 
 export const FRAME_GALLERY_CATEGORIES: ReadonlyArray<{ id: FrameTemplateCategory; label: string }> = [
   { id: 'all', label: 'All Categories' },
+  { id: 'digital', label: 'Digital OS' },
   { id: 'couple', label: 'Couple' },
   { id: 'cute', label: 'Cute' },
   { id: 'series', label: 'Series' },
@@ -252,6 +259,7 @@ export const BUILTIN_BASE_TEMPLATES: readonly FrameGalleryTemplate[] = [
 ];
 
 export const FRAME_GALLERY_TEMPLATES: readonly FrameGalleryTemplate[] = [
+  ...DIGITAL_OS_FRAME_TEMPLATES,
   ...BUILTIN_BASE_TEMPLATES,
   ...EXTRA_FRAME_GALLERY_TEMPLATES,
 ];

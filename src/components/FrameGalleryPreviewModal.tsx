@@ -34,8 +34,8 @@ export function FrameGalleryPreviewModal({
     const canvas = canvasRef.current;
     if (!canvas || !target) return;
     let cancelled = false;
-    const compute = (layout: Parameters<typeof computeStripGeometry>[0], s: number) =>
-      computeStripGeometry(layout, s, 'full');
+    const compute = (layout: Parameters<typeof computeStripGeometry>[0], s: number, cs?: Parameters<typeof computeStripGeometry>[3]) =>
+      computeStripGeometry(layout, s, 'full', cs);
     if (target.kind === 'template') {
       renderFrameTemplatePreview(canvas, target.template, previewMode, 0.72, compute);
     } else {

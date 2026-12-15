@@ -2,6 +2,7 @@ import { clampCameraZoom } from '../config/cameraOptics';
 import { isStripSeamless } from '../config/effectTargets';
 import { DEFAULT_CAPTION, MAX_CAPTION_LENGTH } from '../config/presets';
 import type {
+  CollageSlotSpec,
   FrameId,
   LayoutId,
   LayoutPreset,
@@ -66,6 +67,7 @@ export function computeStripGeometry(
   layout: LayoutPreset,
   scale = 1,
   splitMode: SplitMode = 'full',
+  collageSlots?: ReadonlyArray<CollageSlotSpec>,
 ): StripGeometry {
   const safeScale = Math.max(0.25, scale);
   const width = Math.round(layout.baseWidth * safeScale);
@@ -79,92 +81,50 @@ export function computeStripGeometry(
   const totalHorizontalGaps = Math.max(0, layout.columns - 1) * gap;
   const slotWidth = Math.floor((innerWidth - totalHorizontalGaps) / layout.columns);
   const slotHeight = Math.round(slotWidth / layout.slotAspect);
+  const gridHeight = layout.rows * slotHeight + Math.max(0, layout.rows - 1) * gap;
+  const footerY = paddingTop + gridHeight;
+  const height = footerY + footerHeight;
+  const useCollage = Boolean(collageSlots && collageSlots.length === layout.slotCount);
 
   const slots: StripSlotRect[] = [];
   const cuts: StripCutGroup[] = [];
 
   for (let cutIdx = 0; cutIdx < layout.slotCount; cutIdx += 1) {
+    const spec = useCollage ? collageSlots![cutIdx]! : null;
     const col = cutIdx % layout.columns;
     const row = Math.floor(cutIdx / layout.columns);
-    const x = paddingX + col * (slotWidth + gap);
-    const y = paddingTop + row * (slotHeight + gap);
+    const x = spec ? Math.round(spec.xPct * width) : paddingX + col * (slotWidth + gap);
+    const y = spec ? Math.round(spec.yPct * height) : paddingTop + row * (slotHeight + gap);
+    const cw = spec ? Math.round(spec.wPct * width) : slotWidth;
+    const ch = spec ? Math.round(spec.hPct * height) : slotHeight;
+    const cRad = spec && spec.radius !== undefined ? Math.round(spec.radius * safeScale) : slotRadius;
     const cutNum = String(cutIdx + 1).padStart(2, '0');
 
     if (splitMode === 'half') {
-      const leftWidth = Math.floor(slotWidth / 2);
-      const rightWidth = slotWidth - leftWidth;
+      const leftWidth = Math.floor(cw / 2);
+      const rightWidth = cw - leftWidth;
       const leftIndex = cutIdx * 2;
       const rightIndex = cutIdx * 2 + 1;
 
       slots.push({
-        index: leftIndex,
-        cutIndex: cutIdx,
-        side: 'left',
-        label: `${cutNum}L`,
-        x,
-        y,
-        width: leftWidth,
-        height: slotHeight,
-        radii: { tl: slotRadius, tr: 0, br: 0, bl: slotRadius },
+        index: leftIndex, cutIndex: cutIdx, side: 'left', label: `${cutNum}L`,
+        x, y, width: leftWidth, height: ch, radii: { tl: cRad, tr: 0, br: 0, bl: cRad },
       });
       slots.push({
-        index: rightIndex,
-        cutIndex: cutIdx,
-        side: 'right',
-        label: `${cutNum}R`,
-        x: x + leftWidth,
-        y,
-        width: rightWidth,
-        height: slotHeight,
-        radii: { tl: 0, tr: slotRadius, br: slotRadius, bl: 0 },
+        index: rightIndex, cutIndex: cutIdx, side: 'right', label: `${cutNum}R`,
+        x: x + leftWidth, y, width: rightWidth, height: ch, radii: { tl: 0, tr: cRad, br: cRad, bl: 0 },
       });
-      cuts.push({
-        cutIndex: cutIdx,
-        x,
-        y,
-        width: slotWidth,
-        height: slotHeight,
-        radius: slotRadius,
-        slotIndices: [leftIndex, rightIndex],
-      });
+      cuts.push({ cutIndex: cutIdx, x, y, width: cw, height: ch, radius: cRad, slotIndices: [leftIndex, rightIndex] });
     } else {
       slots.push({
-        index: cutIdx,
-        cutIndex: cutIdx,
-        side: 'full',
-        label: cutNum,
-        x,
-        y,
-        width: slotWidth,
-        height: slotHeight,
-        radii: { tl: slotRadius, tr: slotRadius, br: slotRadius, bl: slotRadius },
+        index: cutIdx, cutIndex: cutIdx, side: 'full', label: cutNum,
+        x, y, width: cw, height: ch, radii: { tl: cRad, tr: cRad, br: cRad, bl: cRad },
       });
-      cuts.push({
-        cutIndex: cutIdx,
-        x,
-        y,
-        width: slotWidth,
-        height: slotHeight,
-        radius: slotRadius,
-        slotIndices: [cutIdx],
-      });
+      cuts.push({ cutIndex: cutIdx, x, y, width: cw, height: ch, radius: cRad, slotIndices: [cutIdx] });
     }
   }
 
-  const gridHeight = layout.rows * slotHeight + Math.max(0, layout.rows - 1) * gap;
-  const footerY = paddingTop + gridHeight;
-  const height = footerY + footerHeight;
-
-  return {
-    width,
-    height,
-    paddingX,
-    footerY,
-    footerHeight,
-    slotRadius,
-    slots,
-    cuts,
-  };
+  return { width, height, paddingX, footerY, footerHeight, slotRadius, slots, cuts };
 }
 
 export function computeCoverCropRect(srcW: number, srcH: number, targetAspect: number): CropRect {

@@ -1,7 +1,8 @@
 import { getTemplateCutShape, type FrameGalleryTemplate } from '../config/frameGallery';
 import { getLayoutPreset } from '../config/presets';
-import type { StripGeometry } from '../types/booth';
+import type { CollageSlotSpec, StripCutGroup, StripGeometry } from '../types/booth';
 import { traceCutShapePath } from './frameShapes';
+import { drawDigitalOsBackdrop, drawDigitalOsForeground, drawDigitalOsSlotChrome } from './frameArtOsCollage';
 import { drawBaseTemplateBackdrop, drawBaseTemplateForeground } from './frameGalleryArtBase';
 import {
   drawExtraTemplateBackdrop,
@@ -12,14 +13,28 @@ import { drawSamplePortrait } from './frameGalleryPrimitives';
 
 export type { FrameArtMetrics, SlotRectBox } from './frameGalleryArtExtra';
 
-/** Draws all background textures behind the photo slots for the selected template. */
+/** Draws background textures or blurred hero photo backdrops for any template. */
 export function drawFrameTemplateBackdrop(
   ctx: CanvasRenderingContext2D,
   template: FrameGalleryTemplate,
   geometry: FrameArtMetrics,
+  heroImage?: HTMLImageElement | null,
 ): void {
+  drawDigitalOsBackdrop(ctx, template, geometry, heroImage);
   drawBaseTemplateBackdrop(ctx, template, geometry);
   drawExtraTemplateBackdrop(ctx, template, geometry);
+}
+
+/** Draws per-slot window/card chrome right before clipping and drawing a cut slot. */
+export function drawFrameSlotChromeBeforeCut(
+  ctx: CanvasRenderingContext2D,
+  template: FrameGalleryTemplate,
+  cut: StripCutGroup,
+  cutIndex: number,
+  geometry: FrameArtMetrics,
+  caption = '',
+): void {
+  drawDigitalOsSlotChrome(ctx, template, cut, cutIndex, geometry, caption);
 }
 
 /** Draws cohesive single-scene foreground illustrations across the strip, gaps, and footer. */
@@ -28,9 +43,11 @@ export function drawFrameTemplateForeground(
   template: FrameGalleryTemplate,
   geometry: FrameArtMetrics,
   omitFooterLabel = false,
+  caption = '',
 ): void {
   drawBaseTemplateForeground(ctx, template, geometry, omitFooterLabel);
   drawExtraTemplateForeground(ctx, template, geometry, omitFooterLabel);
+  drawDigitalOsForeground(ctx, template, geometry, omitFooterLabel, caption);
 }
 
 /** Renders a full preview canvas (with sample portraits or empty slots) for gallery cards/modals. */
@@ -39,10 +56,14 @@ export function renderFrameTemplatePreview(
   template: FrameGalleryTemplate,
   mode: 'empty' | 'sample',
   geometryScale = 0.5,
-  geometryCompute: (layout: ReturnType<typeof getLayoutPreset>, scale: number) => StripGeometry,
+  geometryCompute: (
+    layout: ReturnType<typeof getLayoutPreset>,
+    scale: number,
+    collageSlots?: ReadonlyArray<CollageSlotSpec>,
+  ) => StripGeometry,
 ): void {
   const layout = getLayoutPreset(template.layoutId);
-  const geometry = geometryCompute(layout, geometryScale);
+  const geometry = geometryCompute(layout, geometryScale, template.collageSlots);
   if (canvas.width !== geometry.width) canvas.width = geometry.width;
   if (canvas.height !== geometry.height) canvas.height = geometry.height;
   const ctx = canvas.getContext('2d');
@@ -54,6 +75,7 @@ export function renderFrameTemplatePreview(
   drawFrameTemplateBackdrop(ctx, template, geometry);
 
   geometry.cuts.forEach((cut, idx) => {
+    drawFrameSlotChromeBeforeCut(ctx, template, cut, idx, geometry, template.defaultCaption);
     const shape = getTemplateCutShape(template, idx) ?? 'rect';
     ctx.save();
     traceCutShapePath(ctx, cut.x, cut.y, cut.width, cut.height, cut.radius, shape);
@@ -74,5 +96,5 @@ export function renderFrameTemplatePreview(
     ctx.restore();
   });
 
-  drawFrameTemplateForeground(ctx, template, { ...geometry, slotRects: geometry.cuts });
+  drawFrameTemplateForeground(ctx, template, { ...geometry, slotRects: geometry.cuts }, false, template.defaultCaption);
 }

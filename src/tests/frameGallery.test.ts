@@ -7,7 +7,7 @@ import {
 } from '../config/frameGallery';
 import { getFramePreset, getFilterPreset, getLayoutPreset } from '../config/presets';
 import { DEFAULT_PAPER_BACKGROUND } from '../config/paperPatterns';
-import { drawFrameTemplateBackdrop, drawFrameTemplateForeground, renderFrameTemplatePreview } from '../engine/frameGalleryArt';
+import { drawFrameSlotChromeBeforeCut, drawFrameTemplateBackdrop, drawFrameTemplateForeground, renderFrameTemplatePreview } from '../engine/frameGalleryArt';
 import { resolveFrameAnchors } from '../engine/frameArtMotifs';
 import { traceCutShapePath } from '../engine/frameShapes';
 import { computeStripGeometry } from '../engine/layoutMath';
@@ -21,6 +21,10 @@ function createMockContext2D(): CanvasRenderingContext2D {
     fillStyle: '#000',
     strokeStyle: '#000',
     lineWidth: 1,
+    filter: 'none',
+    shadowColor: 'transparent',
+    shadowBlur: 0,
+    shadowOffsetY: 0,
     font: '',
     textAlign: 'left',
     textBaseline: 'top',
@@ -29,6 +33,7 @@ function createMockContext2D(): CanvasRenderingContext2D {
     clearRect: vi.fn(),
     fillRect: vi.fn(),
     strokeRect: vi.fn(),
+    drawImage: vi.fn(),
     beginPath: vi.fn(),
     closePath: vi.fn(),
     moveTo: vi.fn(),
@@ -49,28 +54,32 @@ function createMockContext2D(): CanvasRenderingContext2D {
     measureText: vi.fn(() => ({ width: 40 })),
     setLineDash: vi.fn(),
     createLinearGradient: vi.fn(() => grad),
+    createRadialGradient: vi.fn(() => grad),
   } as unknown as CanvasRenderingContext2D;
 }
 
 describe('frameGallery', () => {
-  it('registers all 24 unique templates across categories and sizes', () => {
-    expect(FRAME_GALLERY_TEMPLATES).toHaveLength(24);
-    expect(new Set(FRAME_GALLERY_TEMPLATES.map((t) => t.id)).size).toBe(24);
+  it('registers all 30 unique templates across categories and sizes', () => {
+    expect(FRAME_GALLERY_TEMPLATES).toHaveLength(30);
+    expect(new Set(FRAME_GALLERY_TEMPLATES.map((t) => t.id)).size).toBe(30);
     expect(getFrameGalleryTemplate('all-hearts')?.cutShapes).toEqual(['heart', 'heart', 'heart', 'heart']);
     expect(getFrameGalleryTemplate('froggy-pond')?.cutShapes).toEqual(['clover', 'clover', 'clover', 'clover']);
     expect(getTemplateCutShape(getFrameGalleryTemplate('cloudy-story'), 1)).toBe('heart');
     expect(getTemplateCutShape(getFrameGalleryTemplate('starlight-tarot'), 1)).toBe('diamond');
+    expect(getFrameGalleryTemplate('macos-ig-collage')?.ambientPhotoBackdrop).toBe(true);
     expect(getFrameGalleryTemplate('missing-id')).toBeNull();
   });
 
   it('filters templates cleanly by category, size, decor style, and combined filters', () => {
-    expect(filterFrameGalleryTemplates('all', 'all')).toHaveLength(24);
-    expect(filterFrameGalleryTemplates('all', 'all', 'photo-hug')).toHaveLength(15);
+    expect(filterFrameGalleryTemplates('all', 'all')).toHaveLength(30);
+    expect(filterFrameGalleryTemplates('all', 'all', 'photo-hug')).toHaveLength(21);
     expect(filterFrameGalleryTemplates('all', 'all', 'clean-edge')).toHaveLength(9);
+    expect(filterFrameGalleryTemplates('digital', 'all')).toHaveLength(6);
     expect(filterFrameGalleryTemplates('couple', 'all').map((t) => t.id)).toEqual([
       'sweetheart-mix', 'all-hearts', 'strawberry-cream',
     ]);
     expect(filterFrameGalleryTemplates('all', 'story').map((t) => t.id)).toEqual([
+      'macos-ig-collage', 'ios-lockscreen-story', 'imessage-scrapbook', 'music-player-story',
       'cloudy-story', 'duckling-splash', 'kpop-photocard',
     ]);
     expect(filterFrameGalleryTemplates('music', 'story').map((t) => t.id)).toEqual(['kpop-photocard']);
@@ -89,18 +98,39 @@ describe('frameGallery', () => {
     }
   });
 
-  it('renders backdrop, foreground, empty and sample previews across all 24 templates cleanly', () => {
+  it('renders backdrop, foreground, empty and sample previews across all 30 templates cleanly', () => {
     const ctx = createMockContext2D();
     const fakeCanvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
-    const compute = (l: ReturnType<typeof getLayoutPreset>, s: number) => computeStripGeometry(l, s, 'full');
+    const compute = (l: ReturnType<typeof getLayoutPreset>, s: number, cs?: Parameters<typeof computeStripGeometry>[3]) =>
+      computeStripGeometry(l, s, 'full', cs);
 
     for (const tpl of FRAME_GALLERY_TEMPLATES) {
-      const geo = compute(getLayoutPreset(tpl.layoutId), 1);
+      const geo = compute(getLayoutPreset(tpl.layoutId), 1, tpl.collageSlots);
       expect(() => drawFrameTemplateBackdrop(ctx, tpl, geo)).not.toThrow();
-      expect(() => drawFrameTemplateForeground(ctx, tpl, { ...geo, slotRects: geo.cuts }, false)).not.toThrow();
+      geo.cuts.forEach((c, idx) => expect(() => drawFrameSlotChromeBeforeCut(ctx, tpl, c, idx, geo)).not.toThrow());
+      expect(() => drawFrameTemplateForeground(ctx, tpl, { ...geo, slotRects: geo.cuts }, false, tpl.defaultCaption)).not.toThrow();
       expect(() => renderFrameTemplatePreview(fakeCanvas, tpl, 'empty', 0.5, compute)).not.toThrow();
       expect(() => renderFrameTemplatePreview(fakeCanvas, tpl, 'sample', 0.5, compute)).not.toThrow();
     }
+  });
+
+  it('computes overlapping asymmetric collage geometry cleanly in full and split-half modes', () => {
+    const safari = getFrameGalleryTemplate('macos-ig-collage')!;
+    const storyLayout = getLayoutPreset(safari.layoutId);
+    const fullGeo = computeStripGeometry(storyLayout, 1, 'full', safari.collageSlots);
+    expect(fullGeo.cuts).toHaveLength(2);
+    expect(fullGeo.cuts[1]!.x).toBeGreaterThan(fullGeo.cuts[0]!.x);
+    expect(fullGeo.cuts[1]!.y).toBeLessThan(fullGeo.cuts[0]!.y + fullGeo.cuts[0]!.height);
+
+    const halfGeo = computeStripGeometry(storyLayout, 1, 'half', safari.collageSlots);
+    expect(halfGeo.slots).toHaveLength(4);
+    expect(halfGeo.slots[0]!.side).toBe('left');
+    expect(halfGeo.slots[1]!.side).toBe('right');
+
+    const ctx = createMockContext2D();
+    const fakeHero = { naturalWidth: 1200, naturalHeight: 900 } as HTMLImageElement;
+    expect(() => drawFrameTemplateBackdrop(ctx, safari, fullGeo, fakeHero)).not.toThrow();
+    expect(ctx.drawImage).toHaveBeenCalled();
   });
 
   it('renders illustrated gallery frames inside Pose Match canvas renderer', async () => {

@@ -1,5 +1,5 @@
 import { Calendar, Sparkles } from 'lucide-react';
-import { getFrameGalleryTemplate } from '../config/frameGallery';
+import { FRAME_GALLERY_TEMPLATES, getFrameGalleryTemplate } from '../config/frameGallery';
 import { FRAME_PRESETS, MAX_CAPTION_LENGTH, getFramePreset } from '../config/presets';
 import type { FrameId, PaperBackgroundConfig } from '../types/booth';
 import { PaperControls } from './PaperControls';
@@ -87,7 +87,7 @@ export function SampleFramedFinishControls({
           style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
         >
           <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--hb-accent)' }} />
-          Browse 24 Illustrated Frames
+          Browse {FRAME_GALLERY_TEMPLATES.length} Illustrated Frames
         </button>
       ) : null}
       <div className="flex items-center justify-between gap-2">
