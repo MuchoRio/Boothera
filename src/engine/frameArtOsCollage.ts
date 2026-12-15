@@ -1,5 +1,5 @@
 import type { FrameGalleryTemplate } from '../config/frameGallery';
-import type { StripCutGroup } from '../types/booth';
+import type { PaperBackgroundConfig, StripCutGroup } from '../types/booth';
 import { resolveFrameAnchors, type FrameArtMetrics } from './frameArtMotifs';
 import {
   drawAmbientBlurredBackdrop,
@@ -19,14 +19,28 @@ function hasAsymmetricCollageSpace(template: FrameGalleryTemplate, m: FrameArtMe
   return m.height > m.width * 1.15 && Math.abs(s0.x - s1.x) > m.width * 0.05;
 }
 
+/** Returns true when a Digital OS template should draw its blurred photo backdrop instead of user paper. */
+export function shouldRenderAmbientBackdrop(
+  template: FrameGalleryTemplate,
+  paperBackground?: PaperBackgroundConfig,
+): boolean {
+  if (!template.ambientPhotoBackdrop) return false;
+  if (!paperBackground) return true;
+  return (
+    paperBackground.mode === 'custom-color' &&
+    paperBackground.customColor.toLowerCase() === template.bgColor.toLowerCase()
+  );
+}
+
 /** Draws backdrop textures or ambient blurred photo backgrounds for Digital OS templates. */
 export function drawDigitalOsBackdrop(
   ctx: CanvasRenderingContext2D,
   template: FrameGalleryTemplate,
   m: FrameArtMetrics,
   heroImage?: HTMLImageElement | null,
+  paperBackground?: PaperBackgroundConfig,
 ): void {
-  if (template.ambientPhotoBackdrop) {
+  if (shouldRenderAmbientBackdrop(template, paperBackground)) {
     drawAmbientBlurredBackdrop(ctx, m.width, m.height, heroImage, ['#495246', '#1E241E']);
     return;
   }

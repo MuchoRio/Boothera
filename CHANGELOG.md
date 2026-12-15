@@ -4,6 +4,13 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.25.2] - 2026-12-15
+
+### Fixed
+- **Paper Background Override Priority Over Digital OS Ambient Backdrop (`frameArtOsCollage.ts`, `frameGalleryArt.ts`, `canvasRenderer.ts`, `sampleMatchRenderer.ts`, `LiveFrameTemplateOverlay.tsx`, `SampleMatchLiveStack.tsx`)**: Added `shouldRenderAmbientBackdrop()` so Digital OS frames only draw their default blurred photo backdrop while untouched (`mode === 'custom-color' && customColor === template.bgColor`); switching to any `Presets` frame, `Patterns` texture (e.g. `Waffle`), custom `Base` color, or `Import` wallpaper now renders visibly behind the card chrome across both Classic and `Pose Match`.
+- **`Borderless` vs `Framed Strip` Toggle Respecting Active Frames (`canvasRenderer.ts`, `StripPreviewPanel.tsx`, `ClassicStripWorkspace.tsx`)**: Gated `activeTemplate` and custom PNG overlay rendering on `!isStripSeamless(...)` in Classic mode so choosing `Borderless` collapses margins edge-to-edge immediately.
+- **Fit `Slot View` Live Camera Within Viewport (`StripPreviewPanel.tsx`)**: Adjusted height-aware `slotFitWidthCss` sizing and restricted `scrollableViewport` to `4-Cut` so `IG Story` (`9:16`), `2-Cut`, and `3-Cut` stay centered without clipping the top of Slot 01 when the camera opens.
+
 ## [1.25.1] - 2026-12-15
 
 ### Fixed

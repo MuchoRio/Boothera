@@ -2,11 +2,13 @@ import { useEffect, useRef } from 'react';
 import type { FrameGalleryTemplate } from '../config/frameGallery';
 import { drawFrameTemplateBackdrop, drawFrameTemplateForeground } from '../engine/frameGalleryArt';
 import type { FrameArtMetrics, SlotRectBox } from '../engine/frameGalleryArtExtra';
+import type { PaperBackgroundConfig } from '../types/booth';
 
 interface LiveFrameTemplateOverlayProps {
   template: FrameGalleryTemplate;
   layer: 'backdrop' | 'foreground';
   referenceWidth: number;
+  paperBackground?: PaperBackgroundConfig;
   footerUnits?: number;
   omitFooterLabel?: boolean;
   zIndexClass?: string;
@@ -41,6 +43,7 @@ export function LiveFrameTemplateOverlay({
   template,
   layer,
   referenceWidth,
+  paperBackground,
   footerUnits = 78,
   omitFooterLabel = false,
   zIndexClass = 'z-0',
@@ -71,7 +74,7 @@ export function LiveFrameTemplateOverlay({
         slotRects: layer === 'foreground' ? measureSlotBoxes(canvas, dpr) : undefined,
       };
       ctx.clearRect(0, 0, targetW, targetH);
-      if (layer === 'backdrop') drawFrameTemplateBackdrop(ctx, template, metrics);
+      if (layer === 'backdrop') drawFrameTemplateBackdrop(ctx, template, metrics, null, paperBackground);
       else drawFrameTemplateForeground(ctx, template, metrics, omitFooterLabel);
     };
 
@@ -84,7 +87,7 @@ export function LiveFrameTemplateOverlay({
       window.cancelAnimationFrame(rafId);
       observer.disconnect();
     };
-  }, [footerUnits, layer, omitFooterLabel, referenceWidth, template]);
+  }, [footerUnits, layer, omitFooterLabel, paperBackground, referenceWidth, template]);
 
   return (
     <canvas

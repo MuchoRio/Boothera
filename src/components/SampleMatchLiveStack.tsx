@@ -176,7 +176,9 @@ export function SampleMatchLiveStack({
           <LivePaperBackdrop frame={frame} paperBackground={paperBackground} referenceWidth={liveRefWidth} />
         )}
         {activeTemplate && (
-          <LiveFrameTemplateOverlay template={activeTemplate} layer="backdrop" referenceWidth={liveRefWidth} />
+          <LiveFrameTemplateOverlay
+            template={activeTemplate} layer="backdrop" referenceWidth={liveRefWidth} paperBackground={paperBackground}
+          />
         )}
         {framed && paperBackground?.customFrameOverlayUrl && (
           <img

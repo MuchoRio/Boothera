@@ -1,6 +1,6 @@
 import { getTemplateCutShape, type FrameGalleryTemplate } from '../config/frameGallery';
 import { getLayoutPreset } from '../config/presets';
-import type { CollageSlotSpec, StripCutGroup, StripGeometry } from '../types/booth';
+import type { CollageSlotSpec, PaperBackgroundConfig, StripCutGroup, StripGeometry } from '../types/booth';
 import { traceCutShapePath } from './frameShapes';
 import { drawDigitalOsBackdrop, drawDigitalOsForeground, drawDigitalOsSlotChrome } from './frameArtOsCollage';
 import { drawBaseTemplateBackdrop, drawBaseTemplateForeground } from './frameGalleryArtBase';
@@ -19,8 +19,9 @@ export function drawFrameTemplateBackdrop(
   template: FrameGalleryTemplate,
   geometry: FrameArtMetrics,
   heroImage?: HTMLImageElement | null,
+  paperBackground?: PaperBackgroundConfig,
 ): void {
-  drawDigitalOsBackdrop(ctx, template, geometry, heroImage);
+  drawDigitalOsBackdrop(ctx, template, geometry, heroImage, paperBackground);
   drawBaseTemplateBackdrop(ctx, template, geometry);
   drawExtraTemplateBackdrop(ctx, template, geometry);
 }

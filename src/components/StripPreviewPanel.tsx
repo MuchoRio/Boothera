@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { isStripSeamless } from '../config/effectTargets';
 import { getFrameGalleryTemplate } from '../config/frameGallery';
 import { getFilterPreset } from '../config/presets';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
@@ -65,16 +66,15 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     () => resolveEffectiveLayout(layout, effects.printWindow, splitMode, paperBackground, frame.id),
     [effects.printWindow, frame.id, layout, paperBackground, splitMode],
   );
-  const activeTemplate = getFrameGalleryTemplate(paperBackground.frameTemplateId);
-  const geometry = useMemo(
-    () => computeStripGeometry(effectiveLayout, 1, splitMode, activeTemplate?.collageSlots),
-    [activeTemplate?.collageSlots, effectiveLayout, splitMode],
-  );
+  const isSeamless = isStripSeamless(layout.id, paperBackground, frame.id);
+  const activeTemplate = isSeamless ? null : getFrameGalleryTemplate(paperBackground.frameTemplateId);
+  const geometry = useMemo(() => computeStripGeometry(effectiveLayout, 1, splitMode, activeTemplate?.collageSlots), [activeTemplate?.collageSlots, effectiveLayout, splitMode]);
   const isSlotView = inlineCamera.isOpen && inlineCamera.viewMode === 'slot';
   const motion = useMotionPlayback(shots, motionStyle, inlineCamera.isOpen);
   const previewAspect = geometry.width / Math.max(1, geometry.height);
   const previewMaxWidthCss = `min(100%, 560px, calc(clamp(${layout.id === '6cut' ? 350 : 430}px, 100dvh - 340px, ${layout.id === '6cut' ? 460 : 540}px) * ${previewAspect.toFixed(4)}))`;
-  const displayMaxWidthCss = isSlotView ? `min(100%, ${layout.id === '1cut' ? 540 : 440}px)` : previewMaxWidthCss;
+  const slotFitWidthCss = layout.id === '4cut' ? 'min(100%, 420px)' : `min(100%, 520px, calc(clamp(420px, 100dvh - 300px, 580px) * ${previewAspect.toFixed(4)}))`;
+  const displayMaxWidthCss = isSlotView ? slotFitWidthCss : previewMaxWidthCss;
 
   const triggerDelivery = () => {
     if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
@@ -188,7 +188,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
 
       <DispenserChute
         isDelivering={isDelivering} isLive={inlineCamera.isOpen}
-        scrollableViewport={isSlotView} viewportRef={trayViewportRef}
+        scrollableViewport={isSlotView && layout.id === '4cut'} viewportRef={trayViewportRef}
         statusText={inlineCamera.isOpen ? `LIVE · ${frameTag}` : undefined}
         toolbar={inlineCamera.isOpen ? (
           <ViewfinderToolbar

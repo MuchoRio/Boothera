@@ -173,7 +173,7 @@ export async function renderSampleMatchCanvas(
   ctx.clearRect(0, 0, geometry.width, geometry.height);
   if (isFramed) {
     drawPaperBackground(ctx, geometry.width, geometry.height, options.frame, options.paperBackground, loadedPaper, scale);
-    if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry, heroImg);
+    if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry, heroImg, options.paperBackground);
   } else {
     ctx.fillStyle = '#161514';
     ctx.fillRect(0, 0, geometry.width, geometry.height);

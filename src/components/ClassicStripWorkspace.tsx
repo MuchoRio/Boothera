@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { stepCameraZoom } from '../config/cameraOptics';
+import { isStripSeamless } from '../config/effectTargets';
 import { getFrameGalleryTemplate } from '../config/frameGallery';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { computeStripGeometry, getSlotAspect } from '../engine/layoutMath';
@@ -104,7 +105,8 @@ export default function ClassicStripWorkspace({
     () => resolveEffectiveLayout(session.layout, session.effects.printWindow, session.splitMode, session.frameConfig.paperBackground, session.frameConfig.frameId),
     [session.effects.printWindow, session.frameConfig.frameId, session.frameConfig.paperBackground, session.layout, session.splitMode],
   );
-  const activeTemplate = getFrameGalleryTemplate(session.frameConfig.paperBackground.frameTemplateId);
+  const isSeamless = isStripSeamless(session.layout.id, session.frameConfig.paperBackground, session.frameConfig.frameId);
+  const activeTemplate = isSeamless ? null : getFrameGalleryTemplate(session.frameConfig.paperBackground.frameTemplateId);
   const cutGeometry = useMemo(
     () => computeStripGeometry(effectiveLayout, 1, session.splitMode, activeTemplate?.collageSlots),
     [activeTemplate?.collageSlots, effectiveLayout, session.splitMode],

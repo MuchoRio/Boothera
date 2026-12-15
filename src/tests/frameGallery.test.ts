@@ -8,6 +8,7 @@ import {
 import { getFramePreset, getFilterPreset, getLayoutPreset } from '../config/presets';
 import { DEFAULT_PAPER_BACKGROUND } from '../config/paperPatterns';
 import { drawFrameSlotChromeBeforeCut, drawFrameTemplateBackdrop, drawFrameTemplateForeground, renderFrameTemplatePreview } from '../engine/frameGalleryArt';
+import { shouldRenderAmbientBackdrop } from '../engine/frameArtOsCollage';
 import { resolveFrameAnchors } from '../engine/frameArtMotifs';
 import { traceCutShapePath } from '../engine/frameShapes';
 import { computeStripGeometry } from '../engine/layoutMath';
@@ -202,5 +203,26 @@ describe('frameGallery', () => {
         expect(() => drawFrameTemplateForeground(ctx, tpl, { ...g, slotRects: g.cuts }, false, tpl.defaultCaption)).not.toThrow();
       }
     }
+  });
+
+  it('respects user paper background overrides over Digital OS ambient backdrop', () => {
+    const chatTpl = getFrameGalleryTemplate('imessage-scrapbook')!;
+    const defaultPaper = { ...DEFAULT_PAPER_BACKGROUND, mode: 'custom-color' as const, customColor: chatTpl.bgColor };
+    expect(shouldRenderAmbientBackdrop(chatTpl, defaultPaper)).toBe(true);
+
+    const wafflePaper = { ...defaultPaper, mode: 'pattern' as const, patternId: 'waffle' as const };
+    const presetPaper = { ...defaultPaper, mode: 'preset' as const };
+    const imagePaper = { ...defaultPaper, mode: 'image' as const, imageDataUrl: 'data:image/png;base64,abc' };
+    const customBase = { ...defaultPaper, customColor: '#123456' };
+
+    expect(shouldRenderAmbientBackdrop(chatTpl, wafflePaper)).toBe(false);
+    expect(shouldRenderAmbientBackdrop(chatTpl, presetPaper)).toBe(false);
+    expect(shouldRenderAmbientBackdrop(chatTpl, imagePaper)).toBe(false);
+    expect(shouldRenderAmbientBackdrop(chatTpl, customBase)).toBe(false);
+
+    const ctx = createMockContext2D();
+    const g = computeStripGeometry(getLayoutPreset(chatTpl.layoutId), 1, 'full', chatTpl.collageSlots);
+    drawFrameTemplateBackdrop(ctx, chatTpl, g, { naturalWidth: 800, naturalHeight: 600 } as HTMLImageElement, wafflePaper);
+    expect(ctx.drawImage).not.toHaveBeenCalled();
   });
 });

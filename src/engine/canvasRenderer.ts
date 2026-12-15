@@ -1,4 +1,4 @@
-import { shouldApplyEffectToSlot } from '../config/effectTargets';
+import { isStripSeamless, shouldApplyEffectToSlot } from '../config/effectTargets';
 import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { getCutShapeForIndex } from '../config/frameOverlays';
 import { getFilterPreset } from '../config/presets';
@@ -68,7 +68,8 @@ export async function renderPhotoStrip(
     options.paperBackground,
     options.frame.id,
   );
-  const activeTemplate = getFrameGalleryTemplate(options.paperBackground?.frameTemplateId);
+  const isSeamless = isStripSeamless(options.layout.id, options.paperBackground, options.frame.id);
+  const activeTemplate = isSeamless ? null : getFrameGalleryTemplate(options.paperBackground?.frameTemplateId);
   const geometry = computeStripGeometry(effectiveLayout, scale, options.splitMode, activeTemplate?.collageSlots);
 
   const [loadedImages, loadedPaperBg, loadedCustomFrameOverlay] = await Promise.all([
@@ -96,8 +97,8 @@ export async function renderPhotoStrip(
   const heroImage = loadedImages.find(Boolean) ?? null;
   const normalizedCap = clampCaption(options.caption);
   ctx.clearRect(0, 0, geometry.width, geometry.height);
-  drawPaperBackground(ctx, geometry.width, geometry.height, options.frame, options.paperBackground, loadedPaperBg, scale);
-  if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry, heroImage);
+  if (!isSeamless) drawPaperBackground(ctx, geometry.width, geometry.height, options.frame, options.paperBackground, loadedPaperBg, scale);
+  if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry, heroImage, options.paperBackground);
 
   for (const cut of geometry.cuts) {
     if (activeTemplate) drawFrameSlotChromeBeforeCut(ctx, activeTemplate, cut, cut.cutIndex, { ...geometry, slotRects: geometry.cuts }, normalizedCap);
@@ -245,7 +246,7 @@ export async function renderPhotoStrip(
   if (activeTemplate) {
     drawFrameTemplateForeground(ctx, activeTemplate, { ...geometry, slotRects: geometry.cuts }, !skipDefaultFooter, normalizedCap);
   }
-  if (loadedCustomFrameOverlay && loadedCustomFrameOverlay.naturalWidth > 0) {
+  if (!isSeamless && loadedCustomFrameOverlay && loadedCustomFrameOverlay.naturalWidth > 0) {
     ctx.drawImage(loadedCustomFrameOverlay, 0, 0, geometry.width, geometry.height);
   }
   drawStickers(ctx, options.stickers, geometry.width, geometry.height, scale, options.selectedStickerId);
