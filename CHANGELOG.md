@@ -4,6 +4,15 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.24.0] - 2026-12-15
+
+### Added
+- **Unified Persistent 4-Tab Studio Inspector Across All Modes (`ClassicStripWorkspace.tsx`, `ClassicStripControls.tsx`, `ClassicLayoutTabPanel.tsx`, `ClassicStyleTabPanel.tsx`, `ClassicStickersTabPanel.tsx`)**: Brought `Free Strip` and `Split L | R` to exact UI and feature parity with `Pose Match` using the persistent 2-column studio layout (`Layout | Poses | Style | Stickers`), `Timer` selector in `Layout`, always-accessible `Poses` tab with `Solo/Couple Pose Guides` toggle, 3-sub-tab `Style` (`Paper | Filter | Cut Style`), and 2-sub-tab `Stickers` (`Stickers | Cuts & Print`) with full Deco kiss-cut `outlined` support.
+- **`Pose Match` Live Film Effects Controls (`PoseFilterControls.tsx`, `PoseStyleTabPanel.tsx`, `useStudioSettings.ts`, `SampleMatchControls.tsx`, `SampleMatchWorkspace.tsx`, `App.tsx`)**: Added persisted `Soft Vignette`, `Retro LED Date`, and `Film Grain` (`Off | Subtle | Strong`) controls directly inside `Pose Match`'s `Style -> Filter` sub-tab, completing effects parity across all modes.
+
+### Removed
+- **Legacy Floating Bottom Dock & Pop-Up Drawers**: Removed `FloatingStudioDock.tsx`, `StripEditSheet.tsx`, `LayoutFrameControls.tsx`, and `PoseControls.tsx` after migrating 100% of their capabilities into the unified right-hand inspector.
+
 ## [1.23.0] - 2026-12-14
 
 ### Added

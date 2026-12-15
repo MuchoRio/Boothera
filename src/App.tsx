@@ -249,6 +249,7 @@ export function App() {
             motionDuration={studio.motionDuration}
             motionStyle={studio.motionStyle}
             onSelectFilter={studio.setFilterId}
+            onChangeEffects={studio.setSampleEffects}
             onSelectFrame={studio.selectPresetFrame}
             onChangePaperBackground={studio.setPaperBackground}
             onUploadPaperImage={studio.uploadPaperImage}

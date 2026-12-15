@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import type { SampleEffectOptions } from '../hooks/useStudioSettings';
 import type { FilterId, FrameOverlayId } from '../types/booth';
 import type { SampleFrameStyle } from '../types/sampleMatch';
 import { PoseCutStyleControls } from './PoseCutStyleControls';
@@ -12,11 +13,13 @@ interface PoseStyleTabPanelProps {
   paperActive: boolean;
   filterId: FilterId;
   filterOnlyUser: boolean;
+  effects: SampleEffectOptions;
   cutStyle: FrameOverlayId;
   cutStyleOnlyUser: boolean;
   onEnableFramedStrip: () => void;
   onSelectFilter: (id: FilterId) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void;
+  onChangeEffects: (next: SampleEffectOptions) => void;
   onChangeCutStyle: (style: FrameOverlayId) => void;
   onChangeCutStyleOnlyUser: (onlyUser: boolean) => void;
 }
@@ -27,19 +30,27 @@ export function PoseStyleTabPanel({
   paperActive,
   filterId,
   filterOnlyUser,
+  effects,
   cutStyle,
   cutStyleOnlyUser,
   onEnableFramedStrip,
   onSelectFilter,
   onChangeFilterOnlyUser,
+  onChangeEffects,
   onChangeCutStyle,
   onChangeCutStyleOnlyUser,
 }: PoseStyleTabPanelProps) {
   const [subTab, setSubTab] = useState<StyleSubTabId>(() => (frameStyle === 'framed' ? 'paper' : 'filter'));
 
+  const hasEffectActive =
+    filterId !== 'original' ||
+    effects.grainLevel !== 'off' ||
+    effects.vignette ||
+    effects.ledDateStamp;
+
   const tabs: ReadonlyArray<{ id: StyleSubTabId; label: string; hasDot: boolean }> = [
     { id: 'paper', label: 'Paper', hasDot: frameStyle === 'framed' && paperActive },
-    { id: 'filter', label: 'Filter', hasDot: filterId !== 'original' },
+    { id: 'filter', label: 'Filter', hasDot: hasEffectActive },
     { id: 'cut', label: 'Cut Style', hasDot: cutStyle !== 'none' },
   ];
 
@@ -104,8 +115,10 @@ export function PoseStyleTabPanel({
         <PoseFilterControls
           filterId={filterId}
           filterOnlyUser={filterOnlyUser}
+          effects={effects}
           onSelectFilter={onSelectFilter}
           onChangeFilterOnlyUser={onChangeFilterOnlyUser}
+          onChangeEffects={onChangeEffects}
         />
       )}
 

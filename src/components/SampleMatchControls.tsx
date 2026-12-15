@@ -1,5 +1,6 @@
 import { Layers } from 'lucide-react';
 import { BORDERLESS_FRAME_STYLE } from '../config/effectTargets';
+import type { SampleEffectOptions } from '../hooks/useStudioSettings';
 import type {
   FilterId, FrameId, FrameOverlayId, FramePreset, PaperBackgroundConfig, StripSticker, StudioShootMode, TimerSeconds,
 } from '../types/booth';
@@ -31,7 +32,7 @@ interface SampleMatchControlsProps {
   activeTab: PoseSetupTabId; onChangeTab: (tab: PoseSetupTabId) => void;
   filledCount: number; stickerEditor: StickerEditorBridge;
   activePairIndex: number; activePairSampleId: string;
-  filterId: FilterId; frameId: FrameId; frame: FramePreset; paperBackground: PaperBackgroundConfig;
+  filterId: FilterId; effects: SampleEffectOptions; frameId: FrameId; frame: FramePreset; paperBackground: PaperBackgroundConfig;
   caption: string; showDateStamp: boolean; timerSeconds: TimerSeconds;
   onSelectPairIndex: (idx: number) => void; onSelectSample: (id: string) => void;
   onApplyPosePack?: (packId: string) => void; onShuffleAllPairs?: (pool: readonly SampleAssetItem[]) => void;
@@ -40,6 +41,7 @@ interface SampleMatchControlsProps {
   onChangeFrameStyle: (style: SampleFrameStyle) => void; onChangePairCount: (count: SamplePairCount) => void;
   onChangeCaptureMode: (mode: SampleCaptureMode) => void; onChangeTimer: (sec: TimerSeconds) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void; onSelectFilter: (id: FilterId) => void;
+  onChangeEffects: (next: SampleEffectOptions) => void;
   onChangeCutStyle: (style: FrameOverlayId) => void; onChangeCutStyleOnlyUser: (onlyUser: boolean) => void;
   onSelectFrame: (id: FrameId) => void; onChangePaperBackground: React.Dispatch<React.SetStateAction<PaperBackgroundConfig>>;
   onUploadPaperImage: (file: File) => void; onClearPaperImage: () => void;
@@ -56,11 +58,11 @@ const SETUP_TABS: ReadonlyArray<{ id: PoseSetupTabId; label: string }> = [
 
 export function SampleMatchControls({
   config, samples, activeTab, onChangeTab, filledCount, stickerEditor,
-  activePairIndex, activePairSampleId, filterId, frameId, frame, paperBackground,
+  activePairIndex, activePairSampleId, filterId, effects, frameId, frame, paperBackground,
   caption, showDateStamp, timerSeconds,
   onSelectPairIndex, onSelectSample, onApplyPosePack, onShuffleAllPairs, onUploadCustomSample, onUploadPoseFile, onEditActivePose, onChangePosition,
   onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangeCaptureMode,
-  onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onChangeCutStyle, onChangeCutStyleOnlyUser, onSelectFrame,
+  onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onChangeEffects, onChangeCutStyle, onChangeCutStyleOnlyUser, onSelectFrame,
   onChangePaperBackground, onUploadPaperImage, onClearPaperImage,
   onOpenFrameGallery, onSelectStudioMode,
   onChangeCaption, onToggleDateStamp,
@@ -251,11 +253,13 @@ export function SampleMatchControls({
           paperActive={paperBackground.mode !== 'preset' || frameId !== 'white'}
           filterId={filterId}
           filterOnlyUser={config.filterOnlyUser}
+          effects={effects}
           cutStyle={config.cutStyle ?? 'none'}
           cutStyleOnlyUser={Boolean(config.cutStyleOnlyUser)}
           onEnableFramedStrip={() => onChangeFrameStyle('framed')}
           onSelectFilter={onSelectFilter}
           onChangeFilterOnlyUser={onChangeFilterOnlyUser}
+          onChangeEffects={onChangeEffects}
           onChangeCutStyle={onChangeCutStyle}
           onChangeCutStyleOnlyUser={onChangeCutStyleOnlyUser}
         />

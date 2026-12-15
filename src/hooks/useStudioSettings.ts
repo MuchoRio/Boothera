@@ -25,7 +25,9 @@ import type {
 } from '../types/booth';
 import { useDebouncedStorage } from './useDebouncedStorage';
 
-const DEFAULT_SAMPLE_EFFECTS: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'> = {
+export type SampleEffectOptions = Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
+
+const DEFAULT_SAMPLE_EFFECTS: SampleEffectOptions = {
   grainLevel: 'off',
   vignette: false,
   ledDateStamp: false,
@@ -46,6 +48,7 @@ interface PersistedStudioSettings {
   soundEnabled?: boolean;
   motionDuration?: MotionClipDuration;
   motionStyle?: MotionPlaybackStyle;
+  sampleEffects?: SampleEffectOptions;
 }
 
 export function useStudioSettings() {
@@ -64,6 +67,7 @@ export function useStudioSettings() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [motionDuration, setMotionDuration] = useState<MotionClipDuration>(1.5);
   const [motionStyle, setMotionStyle] = useState<MotionPlaybackStyle>('boomerang');
+  const [sampleEffects, setSampleEffects] = useState<SampleEffectOptions>(DEFAULT_SAMPLE_EFFECTS);
 
   useEffect(() => {
     let active = true;
@@ -88,6 +92,13 @@ export function useStudioSettings() {
           setMotionDuration(saved.motionDuration);
         }
         if (saved.motionStyle === 'loop' || saved.motionStyle === 'boomerang') setMotionStyle(saved.motionStyle);
+        if (saved.sampleEffects) {
+          setSampleEffects({
+            grainLevel: saved.sampleEffects.grainLevel === 'subtle' || saved.sampleEffects.grainLevel === 'strong' ? saved.sampleEffects.grainLevel : 'off',
+            vignette: Boolean(saved.sampleEffects.vignette),
+            ledDateStamp: Boolean(saved.sampleEffects.ledDateStamp),
+          });
+        }
       }
       setHydrated(true);
     });
@@ -96,10 +107,10 @@ export function useStudioSettings() {
 
   const persistedPayload = useMemo<PersistedStudioSettings>(() => ({
     splitMode, filterId, frameId, paperBackground, caption, showDateStamp, mirror,
-    cameraZoom, cameraBrightness, showCompositionGrid, timerSeconds, soundEnabled, motionDuration, motionStyle,
+    cameraZoom, cameraBrightness, showCompositionGrid, timerSeconds, soundEnabled, motionDuration, motionStyle, sampleEffects,
   }), [
     cameraBrightness, cameraZoom, caption, filterId, frameId, mirror,
-    motionDuration, motionStyle, paperBackground, showCompositionGrid, showDateStamp,
+    motionDuration, motionStyle, paperBackground, sampleEffects, showCompositionGrid, showDateStamp,
     soundEnabled, splitMode, timerSeconds,
   ]);
   useDebouncedStorage(STUDIO_STORAGE_KEYS.studioSettings, persistedPayload, hydrated);
@@ -151,6 +162,6 @@ export function useStudioSettings() {
     cameraZoom, setCameraZoom, cameraBrightness, setCameraBrightness,
     showCompositionGrid, setShowCompositionGrid, timerSeconds, setTimerSeconds,
     soundEnabled, setSoundEnabled, motionDuration, setMotionDuration,
-    motionStyle, setMotionStyle, sampleEffects: DEFAULT_SAMPLE_EFFECTS,
+    motionStyle, setMotionStyle, sampleEffects, setSampleEffects,
   };
 }

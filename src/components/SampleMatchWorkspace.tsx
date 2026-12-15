@@ -2,9 +2,10 @@ import { useRef, useState } from 'react';
 import { isWideZoom } from '../config/cameraOptics';
 import { loadImageFileAsDataUrl } from '../engine/captureFrame';
 import type { useCameraStream } from '../hooks/useCameraStream';
+import type { SampleEffectOptions } from '../hooks/useStudioSettings';
 import type { useSampleMatch } from '../hooks/useSampleMatch';
 import type {
-  EffectOptions, FilterId, FilterPreset, FrameId, FramePreset,
+  FilterId, FilterPreset, FrameId, FramePreset,
   MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig, StudioShootMode, TimerSeconds,
 } from '../types/booth';
 import type { SampleCategory } from '../types/sampleMatch';
@@ -22,7 +23,7 @@ interface SampleMatchWorkspaceProps {
   camera: ReturnType<typeof useCameraStream>;
   filterId: FilterId;
   filter: FilterPreset;
-  effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
+  effects: SampleEffectOptions;
   frameId: FrameId;
   frame: FramePreset;
   paperBackground: PaperBackgroundConfig;
@@ -37,6 +38,7 @@ interface SampleMatchWorkspaceProps {
   motionDuration: MotionClipDuration;
   motionStyle: MotionPlaybackStyle;
   onSelectFilter: (id: FilterId) => void;
+  onChangeEffects: (next: SampleEffectOptions) => void;
   onSelectFrame: (id: FrameId) => void;
   onChangePaperBackground: React.Dispatch<React.SetStateAction<PaperBackgroundConfig>>;
   onUploadPaperImage: (file: File) => void;
@@ -198,6 +200,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             activePairIndex={sampleMatch.activePairIndex}
             activePairSampleId={sampleMatch.pairSamples[sampleMatch.activePairIndex]?.id ?? sampleMatch.config.sampleId}
             filterId={props.filterId}
+            effects={props.effects}
             frameId={props.frameId}
             frame={props.frame}
             paperBackground={props.paperBackground}
@@ -219,6 +222,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onChangeTimer={props.onChangeTimer}
             onChangeFilterOnlyUser={sampleMatch.setFilterOnlyUser}
             onSelectFilter={props.onSelectFilter}
+            onChangeEffects={props.onChangeEffects}
             onChangeCutStyle={sampleMatch.setCutStyle}
             onChangeCutStyleOnlyUser={sampleMatch.setCutStyleOnlyUser}
             onSelectFrame={props.onSelectFrame}

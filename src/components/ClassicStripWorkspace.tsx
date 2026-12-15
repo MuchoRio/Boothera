@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { stepCameraZoom } from '../config/cameraOptics';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
-import { hasCustomFilterOverrides, hasCustomOverlayOverrides } from '../config/slotStyleOverrides';
 import { computeStripGeometry, getSlotAspect } from '../engine/layoutMath';
 import { useBoothSession } from '../hooks/useBoothSession';
 import type { useCameraStream } from '../hooks/useCameraStream';
 import type { GalleryFrameSelection, SplitMode, StudioShootMode } from '../types/booth';
-import { FloatingStudioDock, StudioOptionPanel, type DockSheetId } from './FloatingStudioDock';
+import { ClassicStripControls, type ClassicSetupTabId } from './ClassicStripControls';
 import { PhotoCropModal } from './PhotoCropModal';
-import { StripEditSheet } from './StripEditSheet';
 import { StripPreviewPanel } from './StripPreviewPanel';
 
 interface ClassicStripWorkspaceProps {
@@ -44,9 +42,10 @@ export default function ClassicStripWorkspace({
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [cameraViewMode, setCameraViewMode] = useState<'hybrid' | 'slot'>('hybrid');
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(null);
-  const [activeSheet, setActiveSheet] = useState<DockSheetId | 'strip-edit' | null>(openLayoutNonce > 0 ? 'layout' : null);
+  const [setupTab, setSetupTab] = useState<ClassicSetupTabId>('layout');
   const [cropSlotIndex, setCropSlotIndex] = useState<number | null>(null);
   const [replaySignal, setReplaySignal] = useState(0);
+  const controlsRef = useRef<HTMLDivElement | null>(null);
   const prevCapturingRef = useRef<boolean>(session.isCapturing);
   const lastGalleryNonceRef = useRef<number>(0);
   const lastLayoutNonceRef = useRef<number>(openLayoutNonce);
@@ -54,7 +53,7 @@ export default function ClassicStripWorkspace({
   useEffect(() => {
     if (openLayoutNonce > 0 && openLayoutNonce !== lastLayoutNonceRef.current) {
       lastLayoutNonceRef.current = openLayoutNonce;
-      setActiveSheet('layout');
+      setSetupTab('layout');
     }
   }, [openLayoutNonce]);
 
@@ -88,7 +87,7 @@ export default function ClassicStripWorkspace({
   useEffect(() => {
     registerControls?.({
       cancelCapture: session.cancelCapture,
-      closeCamera: () => { setIsCameraOpen(false); setActiveSheet(null); },
+      closeCamera: () => setIsCameraOpen(false),
     });
   }, [registerControls, session.cancelCapture]);
 
@@ -114,10 +113,16 @@ export default function ClassicStripWorkspace({
   const focusSlot = Math.min(Math.max(0, session.totalSlots - 1), rawFocus);
 
   const openCameraView = (targetIdx?: number) => {
-    setActiveSheet((prev) => (prev === 'strip-edit' ? null : prev));
     if (typeof targetIdx === 'number') setSelectedSlotIndex(targetIdx);
     setIsCameraOpen(true);
     onEnsureCameraStream();
+  };
+
+  const openStickersTab = () => {
+    setSetupTab('stickers');
+    window.requestAnimationFrame(() => {
+      controlsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
   };
 
   const handleStartCapture = useCallback(() => {
@@ -165,11 +170,9 @@ export default function ClassicStripWorkspace({
 
   return (
     <>
-      <main className={`mx-auto w-full max-w-[680px] 2xl:max-w-[740px] flex-1 px-4 pt-3 sm:px-6 sm:pt-4 ${
-        activeSheet !== null ? 'pb-[42dvh] lg:max-w-[1120px] 2xl:max-w-[1200px] lg:pb-24' : 'pb-24'
-      }`}>
-        <div className={activeSheet !== null ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6' : ''}>
-          <div className={activeSheet !== null ? 'lg:sticky lg:top-4' : ''}>
+      <main className="mx-auto w-full max-w-[1120px] 2xl:max-w-[1200px] flex-1 px-4 pt-3 pb-12 sm:px-6 sm:pt-4">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 space-y-4 lg:space-y-0">
+          <div className="lg:sticky lg:top-4">
             <StripPreviewPanel
               shots={session.shots} layout={session.layout} splitMode={session.splitMode} filter={session.filter}
               styleOverrides={session.frameConfig.styleOverrides} frame={session.frameConfig.resolvedFrame}
@@ -181,9 +184,9 @@ export default function ClassicStripWorkspace({
               exportingMotionFormat={session.exportingMotionFormat} motionStyle={session.motionStyle}
               onToggleMotionStyle={() => session.setMotionStyle((p) => (p === 'boomerang' ? 'loop' : 'boomerang'))}
               onDownloadMotion={session.downloadMotion}
-              statusNotice={session.statusNotice} replaySignal={replaySignal} isEditStripOpen={activeSheet === 'strip-edit'}
+              statusNotice={session.statusNotice} replaySignal={replaySignal} isEditStripOpen={setupTab === 'stickers'}
               hasStripDecor={session.stickers.length > 0}
-              onToggleEditStrip={() => setActiveSheet((prev) => (prev === 'strip-edit' ? null : 'strip-edit'))}
+              onToggleEditStrip={openStickersTab}
               onSelectSticker={session.setSelectedStickerId} onMoveSticker={session.moveSticker} onChangeEffects={session.setEffects}
               onUndo={session.undoLastChange} onResetSession={session.resetSession} onDownloadStrip={session.downloadStrip}
               onOpenCamera={() => openCameraView()} onUploadFiles={(files) => session.uploadFiles(files)}
@@ -217,60 +220,59 @@ export default function ClassicStripWorkspace({
             />
           </div>
 
-          {activeSheet !== null && (
-            <div className="lg:sticky lg:top-4">
-              <StudioOptionPanel
-                activeSheet={activeSheet === 'strip-edit' ? null : activeSheet}
-                onCloseSheet={() => setActiveSheet(null)}
-                layoutId={session.layoutId} onSelectLayout={session.setLayoutId}
-                slotCount={session.layout.slotCount} splitMode={session.splitMode}
-                onChangeSplitMode={(mode) => { session.setSplitMode(mode); onSplitModeChange?.(mode); }}
-                filterId={session.filterId} onSelectFilter={session.setFilterId}
-                effects={session.effects} onChangeEffects={session.setEffects} frameConfig={session.frameConfig}
-                onOpenFrameGallery={onOpenFrameGallery} onSelectStudioMode={onSelectStudioMode}
-              />
-              <StripEditSheet
-                open={activeSheet === 'strip-edit'}
-                onClose={() => setActiveSheet(null)}
-                splitMode={session.splitMode}
-                stickers={session.stickers} selectedStickerId={session.selectedStickerId}
-                onAddSticker={session.addSticker} onUpdateSticker={session.updateSticker}
-                onRemoveSticker={session.removeSticker} onClearStickers={session.clearStickers}
-                caption={session.caption} onChangeCaption={session.setCaption}
-                showDateStamp={session.showDateStamp} onToggleDateStamp={() => session.setShowDateStamp((prev) => !prev)}
-                cuts={cutGeometry.cuts} slots={cutGeometry.slots} shots={session.shots}
-                isCameraReady={camera.status === 'ready'} isCapturing={session.isCapturing}
-                activeSlotIndex={session.activeSlotIndex}
-                onRetakeSlot={(idx) => { setActiveSheet(null); openCameraView(idx); session.retakeSlot(idx); }}
-                onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
-                onCropSlot={(idx) => setCropSlotIndex(idx)}
-                onClearSlot={session.clearSlot} onSwapCut={session.swapCut}
-                filledCount={session.filledCount}
-                onReplayDelivery={() => { setActiveSheet(null); setIsCameraOpen(false); setReplaySignal((n) => n + 1); }}
-              />
-            </div>
-          )}
+          <div ref={controlsRef} className="lg:sticky lg:top-4">
+            <ClassicStripControls
+              activeTab={setupTab}
+              onChangeTab={setSetupTab}
+              layoutId={session.layoutId}
+              onSelectLayout={session.setLayoutId}
+              slotCount={session.layout.slotCount}
+              splitMode={session.splitMode}
+              onUseWideSingle={() => {
+                session.setLayoutId('1cut');
+                session.setSplitMode('full');
+                onSplitModeChange?.('full');
+              }}
+              timerSeconds={session.timerSeconds}
+              onChangeTimer={session.setTimerSeconds}
+              filterId={session.filterId}
+              onSelectFilter={session.setFilterId}
+              effects={session.effects}
+              onChangeEffects={session.setEffects}
+              frameConfig={session.frameConfig}
+              caption={session.caption}
+              onChangeCaption={session.setCaption}
+              showDateStamp={session.showDateStamp}
+              onToggleDateStamp={() => session.setShowDateStamp((prev) => !prev)}
+              stickers={session.stickers}
+              selectedStickerId={session.selectedStickerId}
+              onAddSticker={session.addSticker}
+              onUpdateSticker={session.updateSticker}
+              onRemoveSticker={session.removeSticker}
+              onClearStickers={session.clearStickers}
+              cuts={cutGeometry.cuts}
+              slots={cutGeometry.slots}
+              shots={session.shots}
+              isCameraReady={camera.status === 'ready'}
+              isCapturing={session.isCapturing}
+              activeSlotIndex={session.activeSlotIndex}
+              filledCount={session.filledCount}
+              onRetakeSlot={(idx) => { openCameraView(idx); session.retakeSlot(idx); }}
+              onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
+              onCropSlot={(idx) => setCropSlotIndex(idx)}
+              onClearSlot={session.clearSlot}
+              onSwapCut={session.swapCut}
+              onReplayDelivery={() => { setIsCameraOpen(false); setReplaySignal((n) => n + 1); }}
+              onOpenFrameGallery={onOpenFrameGallery}
+              onSelectStudioMode={onSelectStudioMode}
+            />
+          </div>
         </div>
 
         <p className="font-mono-tabular mt-5 text-center text-[11px]" style={{ color: 'var(--hb-muted)' }}>
           boothera · match the pose. print the era.
         </p>
       </main>
-
-      <FloatingStudioDock
-        activeSheet={activeSheet === 'strip-edit' ? null : activeSheet}
-        onToggleSheet={(sheet) => setActiveSheet((prev) => (prev === sheet ? null : sheet))}
-        layoutCustomActive={session.frameConfig.paperBackground.mode !== 'preset'}
-        filterCustomActive={
-          session.filterId !== 'original' || hasCustomFilterOverrides(session.frameConfig.slotFilterOverrides) ||
-          session.effects.moodLight.enabled || session.effects.printWindow.enabled
-        }
-        poseCustomActive={session.frameConfig.frameOverlay !== 'none' || hasCustomOverlayOverrides(session.frameConfig.cutOverlayOverrides)}
-        isStickersOpen={activeSheet === 'strip-edit'}
-        onToggleStickers={() => setActiveSheet((prev) => (prev === 'strip-edit' ? null : 'strip-edit'))}
-        stickerCount={session.stickers.length}
-        canEditStickers={session.filledCount > 0}
-      />
 
       {cropSlotIndex !== null && session.shots[cropSlotIndex] && (
         <PhotoCropModal

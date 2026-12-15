@@ -1,21 +1,32 @@
 import { FILTER_PRESETS } from '../config/presets';
-import type { FilterId } from '../types/booth';
+import type { SampleEffectOptions } from '../hooks/useStudioSettings';
+import type { FilterId, GrainLevel } from '../types/booth';
 
 interface PoseFilterControlsProps {
   filterId: FilterId;
   filterOnlyUser: boolean;
+  effects: SampleEffectOptions;
   onSelectFilter: (id: FilterId) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void;
+  onChangeEffects: (next: SampleEffectOptions) => void;
 }
+
+const GRAIN_LEVELS: ReadonlyArray<{ id: GrainLevel; label: string }> = [
+  { id: 'off', label: 'Off' },
+  { id: 'subtle', label: 'Subtle' },
+  { id: 'strong', label: 'Strong' },
+];
 
 export function PoseFilterControls({
   filterId,
   filterOnlyUser,
+  effects,
   onSelectFilter,
   onChangeFilterOnlyUser,
+  onChangeEffects,
 }: PoseFilterControlsProps) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
           Film Filter
@@ -73,6 +84,66 @@ export function PoseFilterControls({
             </button>
           );
         })}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          aria-pressed={effects.vignette}
+          onClick={() => onChangeEffects({ ...effects, vignette: !effects.vignette })}
+          className="flex h-10 shrink-0 items-center justify-between whitespace-nowrap rounded-xl border px-2.5 text-xs font-semibold sm:h-9"
+          style={{
+            backgroundColor: effects.vignette ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
+            borderColor: effects.vignette ? 'var(--hb-ink)' : 'var(--hb-border)',
+            color: effects.vignette ? 'var(--hb-surface)' : 'var(--hb-ink)',
+          }}
+        >
+          <span>Soft Vignette</span>
+          <span className="font-mono-tabular">{effects.vignette ? 'ON' : 'OFF'}</span>
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={effects.ledDateStamp}
+          onClick={() => onChangeEffects({ ...effects, ledDateStamp: !effects.ledDateStamp })}
+          className="flex h-10 shrink-0 items-center justify-between whitespace-nowrap rounded-xl border px-2.5 text-xs font-semibold sm:h-9"
+          style={{
+            backgroundColor: effects.ledDateStamp ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
+            borderColor: effects.ledDateStamp ? 'var(--hb-ink)' : 'var(--hb-border)',
+            color: effects.ledDateStamp ? 'var(--hb-surface)' : 'var(--hb-ink)',
+          }}
+        >
+          <span>Retro LED Date</span>
+          <span className="font-mono-tabular">{effects.ledDateStamp ? 'ON' : 'OFF'}</span>
+        </button>
+      </div>
+
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2"
+        style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+      >
+        <span className="text-xs font-semibold">Film Grain</span>
+        <div className="grid grid-cols-3 gap-1">
+          {GRAIN_LEVELS.map((lvl) => {
+            const active = effects.grainLevel === lvl.id;
+            return (
+              <button
+                key={lvl.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChangeEffects({ ...effects, grainLevel: lvl.id })}
+                className="h-9 shrink-0 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold sm:h-8"
+                style={{
+                  backgroundColor: active ? 'var(--hb-surface)' : 'transparent',
+                  borderColor: active ? 'var(--hb-border)' : 'transparent',
+                  color: active ? 'var(--hb-ink)' : 'var(--hb-muted)',
+                }}
+              >
+                {lvl.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
