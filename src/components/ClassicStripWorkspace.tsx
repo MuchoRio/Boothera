@@ -48,7 +48,6 @@ export default function ClassicStripWorkspace({
   const [cropSlotIndex, setCropSlotIndex] = useState<number | null>(null);
   const [replaySignal, setReplaySignal] = useState(0);
   const controlsRef = useRef<HTMLDivElement | null>(null);
-  const prevCapturingRef = useRef<boolean>(session.isCapturing);
   const lastGalleryNonceRef = useRef<number>(0);
   const lastLayoutNonceRef = useRef<number>(openLayoutNonce);
 
@@ -113,21 +112,13 @@ export default function ClassicStripWorkspace({
   );
 
   useEffect(() => {
-    if (prevCapturingRef.current && !session.isCapturing && session.filledCount > 0) {
-      setIsCameraOpen(false);
-      setSelectedSlotIndex(null);
-    }
-    prevCapturingRef.current = session.isCapturing;
-  }, [session.filledCount, session.isCapturing]);
-
-  useEffect(() => {
     setSelectedSlotIndex(null);
   }, [session.layoutId, session.splitMode]);
 
   const rawFocus = session.activeSlotIndex ?? selectedSlotIndex ?? session.nextTargetIndex;
   const focusSlot = Math.min(Math.max(0, session.totalSlots - 1), rawFocus);
 
-  const hasIllustratedFrame = Boolean(
+  const hasIllustratedFrame = !isSeamless && Boolean(
     session.frameConfig.paperBackground.frameTemplateId || session.frameConfig.paperBackground.customFrameOverlayUrl,
   );
   const openCameraView = (targetIdx?: number) => {
@@ -144,14 +135,17 @@ export default function ClassicStripWorkspace({
     });
   };
 
-  const handleStartCapture = useCallback(() => {
+  const handleStartCapture = useCallback(async () => {
     if (selectedSlotIndex !== null && selectedSlotIndex < session.totalSlots) {
       const target = selectedSlotIndex;
       setSelectedSlotIndex(null);
-      session.retakeSlot(target);
+      if (await session.retakeSlot(target)) setIsCameraOpen(false);
       return;
     }
-    session.startAutoSession();
+    if (await session.startAutoSession()) {
+      setIsCameraOpen(false);
+      setSelectedSlotIndex(null);
+    }
   }, [selectedSlotIndex, session]);
 
   const classicKeyStateRef = useRef({
@@ -256,7 +250,13 @@ export default function ClassicStripWorkspace({
               cuts={cutGeometry.cuts} slots={cutGeometry.slots} shots={session.shots}
               isCameraReady={camera.status === 'ready'} isCapturing={session.isCapturing}
               activeSlotIndex={session.activeSlotIndex} filledCount={session.filledCount}
-              onRetakeSlot={(idx) => { openCameraView(idx); session.retakeSlot(idx); }}
+              onRetakeSlot={(idx) => {
+                if (isCameraOpen && camera.status === 'ready') {
+                  session.retakeSlot(idx).then((ok) => { if (ok) { setIsCameraOpen(false); setSelectedSlotIndex(null); } });
+                } else {
+                  openCameraView(idx);
+                }
+              }}
               onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
               onCropSlot={(idx) => setCropSlotIndex(idx)}
               onClearSlot={session.clearSlot} onSwapCut={session.swapCut}
@@ -276,7 +276,10 @@ export default function ClassicStripWorkspace({
           open
           title={`Crop Cut ${cutGeometry.slots[cropSlotIndex]?.label ?? cropSlotIndex + 1}`}
           imageUrl={session.shots[cropSlotIndex]!.originalUrl ?? session.shots[cropSlotIndex]!.dataUrl}
-          lockedAspect={getSlotAspect(effectiveLayout, session.splitMode)}
+          lockedAspect={(() => {
+            const cropSlot = cutGeometry.slots[cropSlotIndex];
+            return cropSlot && cropSlot.height > 0 ? cropSlot.width / cropSlot.height : getSlotAspect(effectiveLayout, session.splitMode);
+          })()}
           hasMotionClip={Boolean(session.shots[cropSlotIndex]!.motionFrames && session.shots[cropSlotIndex]!.motionFrames!.length > 1)}
           onCancel={() => setCropSlotIndex(null)}
           onConfirm={(res) => {

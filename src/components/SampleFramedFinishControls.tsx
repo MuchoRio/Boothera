@@ -1,6 +1,7 @@
 import { Calendar, Sparkles } from 'lucide-react';
 import { FRAME_GALLERY_TEMPLATES, getFrameGalleryTemplate } from '../config/frameGallery';
 import { FRAME_PRESETS, MAX_CAPTION_LENGTH, getFramePreset } from '../config/presets';
+import { resolveFinishLabel } from '../engine/captureLifecycle';
 import type { FrameId, PaperBackgroundConfig } from '../types/booth';
 import { PaperControls } from './PaperControls';
 
@@ -92,7 +93,7 @@ export function SampleFramedFinishControls({
       ) : null}
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold" style={{ color: 'var(--hb-ink)' }}>
-          Finish · <span className="font-bold">{paperBackground?.mode === 'pattern' ? 'Pattern' : activePreset.label}</span>
+          Finish · <span className="font-bold">{resolveFinishLabel(paperBackground?.mode ?? 'preset', activePreset.label)}</span>
         </span>
         <button
           type="button"

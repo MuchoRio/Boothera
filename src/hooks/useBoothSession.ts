@@ -2,14 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CAMERA_BRIGHTNESS_DEFAULT, clampCameraBrightness, clampCameraZoom } from '../config/cameraOptics';
 import { DEFAULT_CAPTION, getFilterPreset, getLayoutPreset } from '../config/presets';
 import { loadImageFileAsShot } from '../engine/captureFrame';
+import { resolveClassicSlotAspects, shouldAutoCloseAfterClassicCapture } from '../engine/captureLifecycle';
 import { exportStripMotion, exportStripPng } from '../engine/canvasRenderer';
 import { captureShotWithBurst } from '../engine/motionCapture';
 import { createRunGuard } from '../engine/runGuard';
-import { getSlotAspect, getTotalSlotCount } from '../engine/layoutMath';
+import { getTotalSlotCount } from '../engine/layoutMath';
 import { DEFAULT_MOOD_LIGHT } from '../engine/moodLightRenderer';
 import { DEFAULT_PRINT_WINDOW } from '../engine/printWindowRenderer';
 import { playCountdownTick, playShutterClick } from '../engine/shutterAudio';
-import { mergeUploadedShots, resolveCaptureTargets, triggerBlobDownload } from '../engine/slotOperations';
+import { mergeUploadedShots, resolveCaptureTargets, resolveClassicUploadIndices, triggerBlobDownload } from '../engine/slotOperations';
 import type {
   CaptureSide, CapturedShot, EffectOptions, FilterId, GalleryFrameSelection, LayoutId,
   MotionClipDuration, MotionPlaybackStyle, SplitMode, TimerSeconds,
@@ -55,7 +56,10 @@ export function useBoothSession(
   const filter = useMemo(() => getFilterPreset(filterId), [filterId]);
   const cutPoseIds = splitMode === 'half' ? frameConfig.poseCustomization.couplePoses : frameConfig.poseCustomization.soloGuides;
   const totalSlots = useMemo(() => getTotalSlotCount(layout, splitMode), [layout, splitMode]);
-  const slotAspect = useMemo(() => getSlotAspect(layout, splitMode), [layout, splitMode]);
+  const slotAspects = useMemo(
+    () => resolveClassicSlotAspects(layout, effects.printWindow, splitMode, frameConfig.paperBackground, frameConfig.frameId),
+    [effects.printWindow, frameConfig.frameId, frameConfig.paperBackground, layout, splitMode],
+  );
 
   const slotState = useShotSlots(8, totalSlots);
   const stickerState = useStickerState();
@@ -95,9 +99,8 @@ export function useBoothSession(
     if (!mountedRef.current) return;
     setStatusNotice(err.quotaExceeded ? 'Browser storage is full. Export your strip or clear old shots to keep saving.' : err.message);
   }, []);
-  const hydrated = useClassicPersistence(persistedPayload, useCallback((saved, restoredCount) => {
+  const persistence = useClassicPersistence(persistedPayload, useCallback((saved, restoredCount) => {
     if (saved.layoutId) { layoutIdRef.current = saved.layoutId; setLayoutIdState(saved.layoutId); }
-    if (saved.splitMode) { splitModeRef.current = saved.splitMode; setSplitModeState(saved.splitMode); }
     if (saved.filterId) setFilterId(saved.filterId);
     frameConfig.hydrateFrameState(saved);
     if (saved.effects) setEffects(saved.effects);
@@ -109,6 +112,7 @@ export function useBoothSession(
     if (Array.isArray(saved.stickers)) stickerState.hydrateStickers(saved.stickers);
     if (Array.isArray(saved.shots)) slotState.hydrateShots(saved.shots, restoredCount);
   }, [frameConfig, slotState, stickerState]), handleStorageError);
+  const hydrated = persistence.hydrated;
 
   const filledCount = useMemo(() => slotState.shots.filter(Boolean).length, [slotState.shots]);
   const targetPlan = useMemo(() => resolveCaptureTargets(slotState.shots, splitMode, captureSide), [slotState.shots, splitMode, captureSide]);
@@ -122,7 +126,8 @@ export function useBoothSession(
 
   const applyModeState = useCallback((nextLayoutId: LayoutId, nextSplitMode: SplitMode) => {
     runGuardRef.current.cancel();
-    const modeChanged = splitModeRef.current !== nextSplitMode;
+    const prevSplit = splitModeRef.current;
+    const modeChanged = prevSplit !== nextSplitMode;
     layoutIdRef.current = nextLayoutId;
     splitModeRef.current = nextSplitMode;
     const nextPreset = getLayoutPreset(nextLayoutId);
@@ -130,9 +135,14 @@ export function useBoothSession(
     setLayoutIdState(nextLayoutId);
     setSplitModeState(nextSplitMode);
     frameConfig.sanitizeForLayout(nextSplitMode, nextPreset.slotCount, nextTotalSlots, filterId, modeChanged);
-    slotState.resizeForMode(nextTotalSlots);
+    if (modeChanged) {
+      persistence.setShotsForSplit(prevSplit, [...slotState.shots]);
+      slotState.hydrateShots(persistence.getShotsForSplit(nextSplitMode) ?? [], nextTotalSlots);
+    } else {
+      slotState.resizeForMode(nextTotalSlots);
+    }
     setStatusNotice(null);
-  }, [filterId, frameConfig, slotState]);
+  }, [filterId, frameConfig, persistence, slotState]);
 
   const setLayoutId = useCallback((nextId: LayoutId) => applyModeState(nextId, splitModeRef.current), [applyModeState]);
   const setSplitMode = useCallback((nextMode: SplitMode) => applyModeState(layoutIdRef.current, nextMode), [applyModeState]);
@@ -154,16 +164,16 @@ export function useBoothSession(
     setIsCapturing(false); setIsRecordingMotion(false); setActiveCountdown(null); setActiveSlotIndex(null);
   }, []);
 
-  const runCountdownAndCapture = useCallback(async (slotIndex: number, runId: number): Promise<boolean> => {
+  const runCountdownAndCapture = useCallback(async (slotIndex: number, runId: number): Promise<CapturedShot | null> => {
     const video = videoRef.current;
     if (!video || video.readyState < 2) {
       setStatusNotice('Camera feed is not ready. Enable camera or upload photos.');
-      return false;
+      return null;
     }
     setActiveSlotIndex(slotIndex);
     try {
       const shot = await captureShotWithBurst({
-        video, timerSeconds, motionDuration, soundEnabled, mirror, targetAspect: slotAspect,
+        video, timerSeconds, motionDuration, soundEnabled, mirror, targetAspect: slotAspects.getAspectForSlot(slotIndex),
         zoom: cameraZoom, brightnessPct: cameraBrightness, hasHardwareWide,
         isAborted: () => !runGuardRef.current.isCurrent(runId) || !mountedRef.current,
         onCountdownTick: setActiveCountdown, onRecordingChange: setIsRecordingMotion, onTickSound: playCountdownTick,
@@ -173,70 +183,65 @@ export function useBoothSession(
           window.setTimeout(() => { if (mountedRef.current) setFlashActive(false); }, 240);
         },
       });
-      if (!shot || !runGuardRef.current.isCurrent(runId) || !mountedRef.current) return false;
+      if (!shot || !runGuardRef.current.isCurrent(runId) || !mountedRef.current) return null;
       slotState.updateShotsWithHistory((prev) => { const next = [...prev]; next[slotIndex] = shot; return next; });
-      return true;
-    } catch (err) {
-      setStatusNotice(err instanceof Error ? err.message : 'Failed to capture frame.');
-      return false;
-    }
-  }, [cameraBrightness, cameraZoom, hasHardwareWide, mirror, motionDuration, slotAspect, slotState, soundEnabled, timerSeconds, videoRef]);
+      return shot;
+    } catch (err) { setStatusNotice(err instanceof Error ? err.message : 'Failed to capture frame.'); return null; }
+  }, [cameraBrightness, cameraZoom, hasHardwareWide, mirror, motionDuration, slotAspects, slotState, soundEnabled, timerSeconds, videoRef]);
 
-  const startAutoSession = useCallback(async () => {
-    if (isCapturing) return;
+  const startAutoSession = useCallback(async (): Promise<boolean> => {
+    if (isCapturing) return false;
     const runId = runGuardRef.current.begin();
     setStatusNotice(null);
     setIsCapturing(true);
     const { targets, replaceAllSelected } = resolveCaptureTargets(slotState.shots, splitMode, captureSide);
+    const workingSlots = [...slotState.shots];
     if (replaceAllSelected) {
       const targetSet = new Set(targets);
+      for (const idx of targetSet) workingSlots[idx] = null;
       slotState.updateShotsWithHistory((prev) => prev.map((s, idx) => (targetSet.has(idx) ? null : s)));
     }
+    let completed = true;
     for (const idx of targets) {
-      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) break;
-      if (!(await runCountdownAndCapture(idx, runId))) break;
+      if (!runGuardRef.current.isCurrent(runId) || !mountedRef.current) { completed = false; break; }
+      const shot = await runCountdownAndCapture(idx, runId);
+      if (!shot) { completed = false; break; }
+      workingSlots[idx] = shot;
       await waitStep(360);
     }
-    if (mountedRef.current && runGuardRef.current.isCurrent(runId)) {
-      setIsCapturing(false); setIsRecordingMotion(false); setActiveCountdown(null); setActiveSlotIndex(null);
-    }
-  }, [captureSide, isCapturing, runCountdownAndCapture, slotState, splitMode]);
+    if (mountedRef.current && runGuardRef.current.isCurrent(runId)) { setIsCapturing(false); setIsRecordingMotion(false); setActiveCountdown(null); setActiveSlotIndex(null); }
+    return shouldAutoCloseAfterClassicCapture({ completed, wasSingleRetake: false, nextFilledCount: workingSlots.filter(Boolean).length, totalSlots });
+  }, [captureSide, isCapturing, runCountdownAndCapture, slotState, splitMode, totalSlots]);
 
-  const retakeSlot = useCallback(async (slotIndex: number) => {
-    if (isCapturing || slotIndex < 0 || slotIndex >= totalSlots) return;
+  const retakeSlot = useCallback(async (slotIndex: number): Promise<boolean> => {
+    if (isCapturing || slotIndex < 0 || slotIndex >= totalSlots) return false;
     const runId = runGuardRef.current.begin();
     setStatusNotice(null);
     setIsCapturing(true);
-    await runCountdownAndCapture(slotIndex, runId);
+    const shot = await runCountdownAndCapture(slotIndex, runId);
     if (mountedRef.current && runGuardRef.current.isCurrent(runId)) {
       setIsCapturing(false); setIsRecordingMotion(false); setActiveCountdown(null); setActiveSlotIndex(null);
     }
-  }, [isCapturing, runCountdownAndCapture, totalSlots]);
+    return shouldAutoCloseAfterClassicCapture({ completed: Boolean(shot), wasSingleRetake: true, nextFilledCount: filledCount, totalSlots });
+  }, [filledCount, isCapturing, runCountdownAndCapture, totalSlots]);
 
   const uploadFiles = useCallback(async (files: FileList | File[], targetSlotIndex?: number) => {
-    const list = Array.from(files);
+    const list = Array.from(files).slice(0, totalSlots);
     if (list.length === 0) return;
     setStatusNotice(null);
     try {
+      const targetIndices = resolveClassicUploadIndices(slotState.shots, list.length, splitMode, captureSide, targetSlotIndex);
       const decoded: CapturedShot[] = [];
-      for (const file of list.slice(0, totalSlots)) decoded.push(await loadImageFileAsShot(file, slotAspect));
+      for (let i = 0; i < list.length; i += 1) decoded.push(await loadImageFileAsShot(list[i]!, slotAspects.getAspectForSlot(targetIndices[i] ?? 0)));
       slotState.updateShotsWithHistory((prev) => mergeUploadedShots(prev, decoded, splitMode, captureSide, targetSlotIndex));
-    } catch (err) {
-      setStatusNotice(err instanceof Error ? err.message : 'Could not import selected photo.');
-    }
-  }, [captureSide, slotAspect, slotState, splitMode, totalSlots]);
+    } catch (err) { setStatusNotice(err instanceof Error ? err.message : 'Could not import selected photo.'); }
+  }, [captureSide, slotAspects, slotState, splitMode, totalSlots]);
 
   const replaceSlotShot = useCallback((slotIndex: number, dataUrl: string) => {
-    slotState.updateShotsWithHistory((prev) => prev.map((s, idx) => (
-      idx === slotIndex && s ? { ...s, dataUrl, originalUrl: s.originalUrl ?? s.dataUrl, motionFrames: undefined } : s
-    )));
+    slotState.updateShotsWithHistory((prev) => prev.map((s, idx) => (idx === slotIndex && s ? { ...s, dataUrl, originalUrl: s.originalUrl ?? s.dataUrl, motionFrames: undefined } : s)));
   }, [slotState]);
 
-  const resetSession = useCallback(() => {
-    cancelCapture();
-    slotState.resetSlots();
-    setStatusNotice(null);
-  }, [cancelCapture, slotState]);
+  const resetSession = useCallback(() => { cancelCapture(); slotState.resetSlots(); setStatusNotice(null); }, [cancelCapture, slotState]);
 
   const stripRenderOpts = useMemo(() => ({
     layout, splitMode, filter, slotFilterOverrides: frameConfig.slotFilterOverrides,
@@ -258,9 +263,8 @@ export function useBoothSession(
       const { blob, filename } = await exportStripPng(slotState.shots, stripRenderOpts);
       triggerBlobDownload(blob, filename);
       setStatusNotice(`Saved ${filename}`);
-    } catch (err) {
-      setStatusNotice(err instanceof Error ? err.message : 'Failed to export PNG strip.');
-    } finally { if (mountedRef.current) setIsExporting(false); }
+    } catch (err) { setStatusNotice(err instanceof Error ? err.message : 'Failed to export PNG strip.'); }
+    finally { if (mountedRef.current) setIsExporting(false); }
   }, [filledCount, isExporting, slotState.shots, stripRenderOpts]);
 
   const downloadMotion = useCallback(async (format: 'gif' | 'video') => {
@@ -271,9 +275,8 @@ export function useBoothSession(
       const { blob, filename } = await exportStripMotion(slotState.shots, stripRenderOpts, motionStyle, format);
       triggerBlobDownload(blob, filename);
       setStatusNotice(`Saved ${filename}`);
-    } catch (err) {
-      setStatusNotice(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`);
-    } finally { if (mountedRef.current) setExportingMotionFormat(null); }
+    } catch (err) { setStatusNotice(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`); }
+    finally { if (mountedRef.current) setExportingMotionFormat(null); }
   }, [exportingMotionFormat, filledCount, motionStyle, slotState.shots, stripRenderOpts]);
 
   return {

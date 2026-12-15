@@ -3,6 +3,7 @@ import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { getFilterPreset } from '../config/presets';
 import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
+import { computeOccludedSlotClipPath } from '../engine/captureLifecycle';
 import type {
   CameraStatus,
   CapturedShot,
@@ -39,6 +40,7 @@ interface SlotLiveCameraOverlayProps {
   styleOverrides?: StyleOverridesMap;
   frame: FramePreset;
   paperBackground: PaperBackgroundConfig;
+  isSeamless?: boolean;
   frameOverlay: FrameOverlayId;
   cutPoseIds: ReadonlyArray<string>;
   effects: EffectOptions;
@@ -53,7 +55,7 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
     geometry, focusSlot, shots, splitMode, videoRef, cameraStatus,
     mirror, cameraZoom, hasHardwareWide, cameraBrightness, showCompositionGrid,
     ghostOverlay, ghostOpacity, ghostFlip, filter, styleOverrides,
-    frame, paperBackground, frameOverlay, cutPoseIds,
+    frame, paperBackground, isSeamless = false, frameOverlay, cutPoseIds,
     effects, activeCountdown, flashActive, isCapturing, onSelectSlot,
   } = props;
 
@@ -71,19 +73,30 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
     ? getFilterPreset(resolveFilterIdForSlot(partnerIndex, filter.id, styleOverrides?.slotFilters))
     : activeFilter;
   const activeCutOverlay = resolveOverlayForCut(activeSlot.cutIndex, frameOverlay, styleOverrides?.cutOverlays, splitMode);
-  const activeTemplate = getFrameGalleryTemplate(paperBackground.frameTemplateId);
+  const activeTemplate = isSeamless ? null : getFrameGalleryTemplate(paperBackground.frameTemplateId);
   const templateCutShape = getTemplateCutShape(activeTemplate, activeSlot.cutIndex);
   const slotSide = splitMode === 'half' ? activeSlot.side : 'full';
   const showMood = shouldApplyEffectToSlot(effects.moodLight.targetSide, effects.moodLight.targetCuts, slotSide, activeSlot.cutIndex);
   const showPrint = shouldApplyEffectToSlot(effects.printWindow.targetSide, effects.printWindow.targetCuts, slotSide, activeSlot.cutIndex);
 
-  const cornerPx = `${Math.max(activeSlot.radii.tl, activeSlot.radii.tr)}px`;
-  const activeRect = {
+  const cornerCss = (radius: number) =>
+    radius > 0
+      ? `${((radius / Math.max(1, activeSlot.width)) * 100).toFixed(2)}% ${((radius / Math.max(1, activeSlot.height)) * 100).toFixed(2)}%`
+      : '0px';
+  const clipPath = computeOccludedSlotClipPath(
+    activeSlot,
+    geometry.slots.filter((s) => s.index > activeSlot.index),
+  );
+  const activeRect: React.CSSProperties = {
     left: `${(activeSlot.x / geometry.width) * 100}%`,
     top: `${(activeSlot.y / geometry.height) * 100}%`,
     width: `${(activeSlot.width / geometry.width) * 100}%`,
     height: `${(activeSlot.height / geometry.height) * 100}%`,
-    borderRadius: `${activeSlot.radii.tl > 0 ? cornerPx : '0px'} ${activeSlot.radii.tr > 0 ? cornerPx : '0px'} ${activeSlot.radii.br > 0 ? cornerPx : '0px'} ${activeSlot.radii.bl > 0 ? cornerPx : '0px'}`,
+    borderTopLeftRadius: cornerCss(activeSlot.radii.tl),
+    borderTopRightRadius: cornerCss(activeSlot.radii.tr),
+    borderBottomRightRadius: cornerCss(activeSlot.radii.br),
+    borderBottomLeftRadius: cornerCss(activeSlot.radii.bl),
+    ...(clipPath ? { clipPath } : {}),
   };
 
   return (
@@ -120,6 +133,13 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
         )}
         {isCameraReady && activeFilter.overlayRgba && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: activeFilter.overlayRgba }} />
+        )}
+        {isCameraReady && effects.vignette && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{ background: 'radial-gradient(circle, rgba(0,0,0,0) 56%, rgba(0,0,0,0.44) 100%)' }}
+          />
         )}
         {isCameraReady && showMood && <ViewfinderMoodLight moodLight={effects.moodLight} />}
         {isCameraReady && showPrint && <ViewfinderPrintWindow printWindow={effects.printWindow} isHalfSlot={splitMode === 'half'} />}

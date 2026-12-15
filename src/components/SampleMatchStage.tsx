@@ -216,7 +216,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
         {isCameraOpen ? (
           <SampleMatchLiveStack
             config={config} liveLayout={liveLayout} pairSamples={pairSamples} pairAspects={pairAspects} userShots={userShots}
-            userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} frame={frame}
+            userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} vignette={effects.vignette} frame={frame}
             paperBackground={paperBackground} caption={caption} showDateStamp={showDateStamp} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
             mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness} hasHardwareWide={hasHardwareWide}
             showCompositionGrid={showCompositionGrid} isCapturing={isCapturing}

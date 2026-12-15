@@ -11,6 +11,7 @@ interface LiveFrameTemplateOverlayProps {
   paperBackground?: PaperBackgroundConfig;
   footerUnits?: number;
   omitFooterLabel?: boolean;
+  caption?: string;
   zIndexClass?: string;
 }
 
@@ -46,6 +47,7 @@ export function LiveFrameTemplateOverlay({
   paperBackground,
   footerUnits = 78,
   omitFooterLabel = false,
+  caption,
   zIndexClass = 'z-0',
 }: LiveFrameTemplateOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -75,7 +77,7 @@ export function LiveFrameTemplateOverlay({
       };
       ctx.clearRect(0, 0, targetW, targetH);
       if (layer === 'backdrop') drawFrameTemplateBackdrop(ctx, template, metrics, null, paperBackground);
-      else drawFrameTemplateForeground(ctx, template, metrics, omitFooterLabel);
+      else drawFrameTemplateForeground(ctx, template, metrics, omitFooterLabel, caption);
     };
 
     const rafId = window.requestAnimationFrame(paint);
@@ -87,7 +89,7 @@ export function LiveFrameTemplateOverlay({
       window.cancelAnimationFrame(rafId);
       observer.disconnect();
     };
-  }, [footerUnits, layer, omitFooterLabel, paperBackground, referenceWidth, template]);
+  }, [caption, footerUnits, layer, omitFooterLabel, paperBackground, referenceWidth, template]);
 
   return (
     <canvas

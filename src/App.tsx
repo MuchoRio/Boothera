@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { stepCameraZoom } from './config/cameraOptics';
 import { FEATURE_FLAGS } from './config/featureFlags';
 import { BoothHeader } from './components/BoothHeader';
@@ -7,13 +7,15 @@ import { STUDIO_STORAGE_KEYS, storageGet } from './engine/studioStorage';
 import { useCameraStream } from './hooks/useCameraStream';
 import { useDebouncedStorage } from './hooks/useDebouncedStorage';
 import { useSampleMatch } from './hooks/useSampleMatch';
+import {
+  ClassicStripWorkspace,
+  FrameGalleryView,
+  SampleMatchWorkspace,
+  usePreloadStudioChunks,
+} from './hooks/useStudioRouteChunks';
 import { useStudioSettings } from './hooks/useStudioSettings';
 import { useTheme } from './hooks/useTheme';
 import type { CapturedShot, GalleryFrameSelection, SplitMode, StudioShootMode } from './types/booth';
-
-const ClassicStripWorkspace = lazy(() => import('./components/ClassicStripWorkspace'));
-const FrameGalleryView = lazy(() => import('./components/FrameGalleryView'));
-const SampleMatchWorkspace = lazy(() => import('./components/SampleMatchWorkspace').then((m) => ({ default: m.SampleMatchWorkspace })));
 
 interface PersistedAppMode {
   hasEnteredBooth?: boolean;
@@ -44,6 +46,7 @@ export function App() {
   const classicControlsRef = useRef<{ cancelCapture: () => void; closeCamera: () => void } | null>(null);
   const isLiveCameraOpen = !isFrameGallery && (sampleMatch.enabled ? sampleMatch.isCameraOpen : classicCameraOpen);
   const prevLiveCameraOpenRef = useRef<boolean>(false);
+  usePreloadStudioChunks(hasEnteredBooth);
 
   useEffect(() => {
     let active = true;
@@ -155,32 +158,36 @@ export function App() {
 
   const handleSelectStudioMode = useCallback((mode: StudioShootMode) => {
     stopAllCameras();
-    setIsFrameGallery(false);
-    if (mode === 'pose-match') {
-      sampleMatch.setEnabled(true);
-      return;
-    }
-    const nextSplit: SplitMode = mode === 'split-lr' ? 'half' : 'full';
-    if (sampleMatch.enabled) setClassicLayoutNonce(Date.now());
-    sampleMatch.setEnabled(false);
-    studio.setSplitMode(nextSplit);
+    startTransition(() => {
+      setIsFrameGallery(false);
+      if (mode === 'pose-match') {
+        sampleMatch.setEnabled(true);
+        return;
+      }
+      const nextSplit: SplitMode = mode === 'split-lr' ? 'half' : 'full';
+      if (sampleMatch.enabled) setClassicLayoutNonce(Date.now());
+      sampleMatch.setEnabled(false);
+      studio.setSplitMode(nextSplit);
+    });
   }, [sampleMatch, stopAllCameras, studio]);
 
   const handleSelectGalleryFrame = useCallback((
     selection: Omit<GalleryFrameSelection, 'nonce'>,
     targetMode: StudioShootMode,
   ) => {
-    setIsFrameGallery(false);
-    if (targetMode === 'pose-match') {
-      studio.applyGalleryFrame(selection);
-      sampleMatch.setFrameStyle('framed');
-      sampleMatch.setEnabled(true);
-      return;
-    }
-    const nextSplit: SplitMode = targetMode === 'split-lr' ? 'half' : 'full';
-    setPendingGallerySelection({ ...selection, targetSplitMode: nextSplit, nonce: Date.now() });
-    sampleMatch.setEnabled(false);
-    studio.setSplitMode(nextSplit);
+    startTransition(() => {
+      setIsFrameGallery(false);
+      if (targetMode === 'pose-match') {
+        studio.applyGalleryFrame(selection);
+        sampleMatch.setFrameStyle('framed');
+        sampleMatch.setEnabled(true);
+        return;
+      }
+      const nextSplit: SplitMode = targetMode === 'split-lr' ? 'half' : 'full';
+      setPendingGallerySelection({ ...selection, targetSplitMode: nextSplit, nonce: Date.now() });
+      sampleMatch.setEnabled(false);
+      studio.setSplitMode(nextSplit);
+    });
   }, [sampleMatch, studio]);
 
   if (!hasEnteredBooth) {
@@ -209,13 +216,13 @@ export function App() {
         soundEnabled={studio.soundEnabled}
         onToggleSound={() => studio.setSoundEnabled((prev) => !prev)}
         splitMode={studio.splitMode}
-        onChangeSplitMode={(nextMode) => { setIsFrameGallery(false); stopAllCameras(); sampleMatch.setEnabled(false); studio.setSplitMode(nextMode); }}
+        onChangeSplitMode={(nextMode) => { stopAllCameras(); startTransition(() => { setIsFrameGallery(false); sampleMatch.setEnabled(false); studio.setSplitMode(nextMode); }); }}
         isSampleMatch={sampleMatch.enabled}
         isFrameGallery={isFrameGallery}
         showClassicModes={FEATURE_FLAGS.showClassicStripModes}
-        onSelectStudio={() => setIsFrameGallery(false)}
-        onSelectSampleMatch={() => { setIsFrameGallery(false); stopAllCameras(); sampleMatch.setEnabled(true); }}
-        onSelectFrameGallery={() => { stopAllCameras(); setIsFrameGallery(true); }}
+        onSelectStudio={() => startTransition(() => setIsFrameGallery(false))}
+        onSelectSampleMatch={() => { stopAllCameras(); startTransition(() => { setIsFrameGallery(false); sampleMatch.setEnabled(true); }); }}
+        onSelectFrameGallery={() => { stopAllCameras(); startTransition(() => setIsFrameGallery(true)); }}
         onReturnToCover={() => { setIsFrameGallery(false); stopAllCameras(); camera.stopCamera(); setHasEnteredBooth(false); }}
       />
 
@@ -230,8 +237,7 @@ export function App() {
       ) : sampleMatch.enabled ? (
         <Suspense fallback={<div className="flex flex-1 items-center justify-center p-8 text-xs" style={{ color: 'var(--hb-muted)' }}>Loading pose match...</div>}>
           <SampleMatchWorkspace
-            sampleMatch={sampleMatch}
-            camera={camera}
+            sampleMatch={sampleMatch} camera={camera} storageNotice={studio.storageNotice}
             filterId={studio.filterId}
             filter={studio.filter}
             effects={studio.sampleEffects}

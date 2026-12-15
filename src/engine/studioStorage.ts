@@ -21,6 +21,7 @@ export const STUDIO_STORAGE_KEYS = {
 export const STUDIO_MEDIA_KEYS = {
   poseMedia: 'boothera:pose-media:v2',
   classicMedia: 'boothera:classic-media:v2',
+  studioSettingsMedia: 'boothera:studio-settings-media:v1',
   customFrames: 'boothera:custom-frames:v1',
 } as const;
 

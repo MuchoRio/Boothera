@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getLayoutPreset } from '../config/presets';
 import { getTotalSlotCount } from '../engine/layoutMath';
+import { createEmptySlots } from '../engine/slotOperations';
 import { STUDIO_MEDIA_KEYS, STUDIO_STORAGE_KEYS, mediaGet, storageGet } from '../engine/studioStorage';
 import type {
   CapturedShot, EffectOptions, FilterId, FrameId, FrameOverlayId,
@@ -32,6 +33,7 @@ export interface PersistedClassicSession {
 
 export interface PersistedClassicMedia {
   shots?: Array<CapturedShot | null>;
+  shotsBySplit?: Partial<Record<SplitMode, Array<CapturedShot | null>>>;
   paperImageDataUrl?: string | null;
   customFrameOverlayUrl?: string | null;
   poseRefImageUrl?: string | null;
@@ -41,8 +43,9 @@ export function useClassicPersistence(
   payload: PersistedClassicSession,
   onRestore: (saved: PersistedClassicSession, restoredSlotCount: number) => void,
   onStorageError?: DebouncedStorageOptions['onError'],
-): boolean {
+) {
   const [hydrated, setHydrated] = useState(false);
+  const shotsBySplitRef = useRef<Partial<Record<SplitMode, Array<CapturedShot | null>>>>({});
 
   useEffect(() => {
     let active = true;
@@ -52,9 +55,19 @@ export function useClassicPersistence(
     ]).then(([savedMeta, savedMedia]) => {
       if (!active) return;
       if (savedMeta || savedMedia) {
+        const activeSplit = payload.splitMode ?? 'half';
         const nextLayout = savedMeta?.layoutId ?? payload.layoutId ?? '4cut';
-        const nextSplit = savedMeta?.splitMode ?? payload.splitMode ?? 'half';
-        const restoredCount = getTotalSlotCount(getLayoutPreset(nextLayout), nextSplit);
+        const restoredCount = getTotalSlotCount(getLayoutPreset(nextLayout), activeSplit);
+        const bySplit: Partial<Record<SplitMode, Array<CapturedShot | null>>> = {
+          ...(savedMedia?.shotsBySplit ?? {}),
+        };
+        const legacyShots = savedMedia?.shots ?? savedMeta?.shots;
+        if (Array.isArray(legacyShots)) {
+          const legacyMode = savedMeta?.splitMode ?? activeSplit;
+          if (!bySplit[legacyMode]) bySplit[legacyMode] = legacyShots;
+        }
+        shotsBySplitRef.current = bySplit;
+
         const mergedPaperBg = savedMeta?.paperBackground
           ? {
               ...savedMeta.paperBackground,
@@ -71,7 +84,7 @@ export function useClassicPersistence(
           : undefined;
         const merged: PersistedClassicSession = {
           ...(savedMeta ?? {}),
-          shots: savedMedia?.shots ?? savedMeta?.shots,
+          shots: bySplit[activeSplit] ?? createEmptySlots(restoredCount),
           paperBackground: mergedPaperBg,
           poseCustomization: mergedPoseCust,
         };
@@ -81,6 +94,11 @@ export function useClassicPersistence(
     });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const getShotsForSplit = useCallback((mode: SplitMode) => shotsBySplitRef.current[mode], []);
+  const setShotsForSplit = useCallback((mode: SplitMode, shots: Array<CapturedShot | null>) => {
+    shotsBySplitRef.current = { ...shotsBySplitRef.current, [mode]: shots };
   }, []);
 
   const metaPayload = useMemo<PersistedClassicSession>(() => ({
@@ -110,16 +128,23 @@ export function useClassicPersistence(
     payload.showDateStamp, payload.slotFilterOverrides, payload.splitMode, payload.stickers, payload.timerSeconds,
   ]);
 
-  const mediaPayload = useMemo<PersistedClassicMedia>(() => ({
-    shots: payload.shots,
-    paperImageDataUrl: payload.paperBackground?.imageDataUrl ?? null,
-    customFrameOverlayUrl: payload.paperBackground?.customFrameOverlayUrl ?? null,
-    poseRefImageUrl: payload.poseCustomization?.customRefImageUrl ?? null,
-  }), [
+  const mediaPayload = useMemo<PersistedClassicMedia>(() => {
+    const nextBySplit = payload.splitMode
+      ? { ...shotsBySplitRef.current, [payload.splitMode]: payload.shots }
+      : shotsBySplitRef.current;
+    return {
+      shots: payload.shots,
+      shotsBySplit: nextBySplit,
+      paperImageDataUrl: payload.paperBackground?.imageDataUrl ?? null,
+      customFrameOverlayUrl: payload.paperBackground?.customFrameOverlayUrl ?? null,
+      poseRefImageUrl: payload.poseCustomization?.customRefImageUrl ?? null,
+    };
+  }, [
     payload.paperBackground?.customFrameOverlayUrl,
     payload.paperBackground?.imageDataUrl,
     payload.poseCustomization?.customRefImageUrl,
     payload.shots,
+    payload.splitMode,
   ]);
 
   useDebouncedStorage(STUDIO_STORAGE_KEYS.classicSession, metaPayload, hydrated, 150);
@@ -127,5 +152,5 @@ export function useClassicPersistence(
     store: 'media',
     onError: onStorageError,
   });
-  return hydrated;
+  return { hydrated, getShotsForSplit, setShotsForSplit };
 }

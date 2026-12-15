@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
 import { isStripSeamless } from '../config/effectTargets';
 import { FRAME_PRESETS } from '../config/presets';
+import { resolvePaperTab } from '../engine/captureLifecycle';
 import type { FrameId, LayoutId, PaperBackgroundConfig } from '../types/booth';
 import { PaperPatternGrid } from './PaperPatternGrid';
 
@@ -29,13 +30,14 @@ export function PaperControls({
   allowSeamlessNotice = true,
 }: PaperControlsProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const initialTab: PaperTab =
-    paperBackground.mode === 'image'
-      ? 'import'
-      : paperBackground.mode === 'custom-color' || paperBackground.mode === 'pattern'
-        ? 'pattern'
-        : 'presets';
-  const [tab, setTab] = useState<PaperTab>(initialTab);
+  const [tab, setTab] = useState<PaperTab>(() => resolvePaperTab(paperBackground.mode));
+  const prevModeRef = useRef<PaperBackgroundConfig['mode']>(paperBackground.mode);
+  useEffect(() => {
+    if (prevModeRef.current !== paperBackground.mode) {
+      prevModeRef.current = paperBackground.mode;
+      setTab(resolvePaperTab(paperBackground.mode));
+    }
+  }, [paperBackground.mode]);
   const isSeamless = allowSeamlessNotice && isStripSeamless(layoutId, paperBackground, frameId);
 
   if (isSeamless) {

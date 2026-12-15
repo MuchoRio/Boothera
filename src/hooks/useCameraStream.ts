@@ -89,13 +89,27 @@ export function useCameraStream() {
         ? { deviceId: { exact: targetDevice } }
         : { facingMode: 'user' };
 
+      const defaultConstraint: MediaTrackConstraints = { facingMode: 'user' };
       try {
         let stream: MediaStream;
         try {
           stream = await navigator.mediaDevices.getUserMedia({ video: primaryConstraint, audio: false });
         } catch (firstErr) {
-          if (firstErr instanceof DOMException && firstErr.name === 'OverconstrainedError') {
-            stream = await navigator.mediaDevices.getUserMedia({ video: fallbackConstraint, audio: false });
+          const errName = firstErr instanceof DOMException ? firstErr.name : '';
+          if (targetDevice && (errName === 'NotFoundError' || errName === 'OverconstrainedError')) {
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({ video: fallbackConstraint, audio: false });
+            } catch (deviceErr) {
+              const devName = deviceErr instanceof DOMException ? deviceErr.name : '';
+              if (devName === 'NotFoundError' || devName === 'OverconstrainedError') {
+                setSelectedDeviceId('');
+                stream = await navigator.mediaDevices.getUserMedia({ video: defaultConstraint, audio: false });
+              } else {
+                throw deviceErr;
+              }
+            }
+          } else if (errName === 'OverconstrainedError') {
+            stream = await navigator.mediaDevices.getUserMedia({ video: defaultConstraint, audio: false });
           } else {
             throw firstErr;
           }

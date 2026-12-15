@@ -4,6 +4,16 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.25.3] - 2026-12-15
+
+### Fixed
+- **Instant Studio Mode Switching (`App.tsx`, `useStudioRouteChunks.ts`)**: Idle-preloaded lazy studio workspace chunks (`SampleMatchWorkspace`, `ClassicStripWorkspace`, `FrameGalleryView`) and wrapped mode toggles in `startTransition` so switching between `Pose Match`, `Free Strip`, `Split L | R`, and `Frames` no longer flashes `"Loading studio..."`.
+- **Classic Retake & Capture Auto-Close Lifecycle (`captureLifecycle.ts`, `ClassicStripWorkspace.tsx`, `useBoothSession.ts`)**: Clicking `Retake` while the camera is closed now opens and focuses the target slot cleanly instead of failing with a unready-stream error and slamming shut; auto-capture also keeps the camera open after mid-run cancels or incomplete `Split L | R` passes until all slots are filled.
+- **Per-Slot Collage & Print Window Aspect Ratios (`captureLifecycle.ts`, `slotOperations.ts`, `useBoothSession.ts`, `ClassicStripWorkspace.tsx`)**: Camera capture, multi-photo uploads, and `PhotoCropModal` now lock to each individual cut's real aspect ratio (including asymmetric `Digital OS` collage frames and `box-only` Print Window layouts).
+- **Per-Split Shot Isolation on Mode Switch (`useClassicPersistence.ts`, `useBoothSession.ts`)**: Preserved separate `shotsBySplit` arrays across `Free Strip` (`full`) and `Split L | R` (`half`) so switching modes never truncates saved shots from the other mode.
+- **Borderless Live Camera Gating & Live/Export Visual Parity (`ClassicStripWorkspace.tsx`, `StripPreviewPanel.tsx`, `SlotLiveCameraOverlay.tsx`, `SampleMatchLiveStack.tsx`, `SampleMatchStage.tsx`, `LiveFrameTemplateOverlay.tsx`)**: Gated `Slot View` collage shapes on `!isSeamless`, added live radial `vignette` previews across both Classic and `Pose Match`, scaled proportional corner radii, clipped occluded collage overlaps via CSS `polygon(...)`, skipped duplicate footers on ambient-backdrop Digital OS frames, and forwarded live user captions to foreground overlays.
+- **Settings Media Store Separation, Finish UI Sync & Camera Fallback (`studioStorage.ts`, `useStudioSettings.ts`, `SampleMatchWorkspace.tsx`, `PaperControls.tsx`, `SampleFramedFinishControls.tsx`, `useCameraStream.ts`)**: Moved large `useStudioSettings` paper/frame images into IndexedDB `media` storage with quota notifications, synced `PaperControls` active tab & `SampleFramedFinishControls` finish label on external mode changes, and added clean `facingMode: 'user'` fallback when a saved USB camera is disconnected.
+
 ## [1.25.2] - 2026-12-15
 
 ### Fixed

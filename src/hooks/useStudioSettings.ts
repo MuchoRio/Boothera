@@ -11,7 +11,7 @@ import {
   getFramePreset,
 } from '../config/presets';
 import { loadImageFileAsDataUrl } from '../engine/captureFrame';
-import { STUDIO_STORAGE_KEYS, storageGet } from '../engine/studioStorage';
+import { STUDIO_MEDIA_KEYS, STUDIO_STORAGE_KEYS, mediaGet, storageGet } from '../engine/studioStorage';
 import type {
   EffectOptions,
   FilterId,
@@ -51,8 +51,14 @@ interface PersistedStudioSettings {
   sampleEffects?: SampleEffectOptions;
 }
 
+interface PersistedStudioMedia {
+  paperImageDataUrl?: string | null;
+  customFrameOverlayUrl?: string | null;
+}
+
 export function useStudioSettings() {
   const [hydrated, setHydrated] = useState(false);
+  const [storageNotice, setStorageNotice] = useState<string | null>(null);
   const [splitMode, setSplitMode] = useState<SplitMode>('half');
   const [filterId, setFilterId] = useState<FilterId>('seongsu');
   const [frameId, setFrameId] = useState<FrameId>('white');
@@ -71,13 +77,23 @@ export function useStudioSettings() {
 
   useEffect(() => {
     let active = true;
-    storageGet<PersistedStudioSettings>(STUDIO_STORAGE_KEYS.studioSettings).then((saved) => {
+    Promise.all([
+      storageGet<PersistedStudioSettings>(STUDIO_STORAGE_KEYS.studioSettings),
+      mediaGet<PersistedStudioMedia>(STUDIO_MEDIA_KEYS.studioSettingsMedia),
+    ]).then(([saved, savedMedia]) => {
       if (!active) return;
       if (saved) {
         if (saved.splitMode === 'full' || saved.splitMode === 'half') setSplitMode(saved.splitMode);
         if (saved.filterId) setFilterId(saved.filterId);
         if (saved.frameId) setFrameId(saved.frameId);
-        if (saved.paperBackground) setPaperBackground({ ...DEFAULT_PAPER_BACKGROUND, ...saved.paperBackground });
+        if (saved.paperBackground || savedMedia) {
+          const basePaper = { ...DEFAULT_PAPER_BACKGROUND, ...(saved.paperBackground ?? {}) };
+          setPaperBackground({
+            ...basePaper,
+            imageDataUrl: savedMedia?.paperImageDataUrl ?? basePaper.imageDataUrl ?? null,
+            customFrameOverlayUrl: savedMedia?.customFrameOverlayUrl ?? basePaper.customFrameOverlayUrl ?? null,
+          });
+        }
         if (typeof saved.caption === 'string') setCaption(saved.caption);
         if (typeof saved.showDateStamp === 'boolean') setShowDateStamp(saved.showDateStamp);
         if (typeof saved.mirror === 'boolean') setMirror(saved.mirror);
@@ -106,14 +122,27 @@ export function useStudioSettings() {
   }, []);
 
   const persistedPayload = useMemo<PersistedStudioSettings>(() => ({
-    splitMode, filterId, frameId, paperBackground, caption, showDateStamp, mirror,
+    splitMode, filterId, frameId,
+    paperBackground: { ...paperBackground, imageDataUrl: null, customFrameOverlayUrl: null },
+    caption, showDateStamp, mirror,
     cameraZoom, cameraBrightness, showCompositionGrid, timerSeconds, soundEnabled, motionDuration, motionStyle, sampleEffects,
   }), [
     cameraBrightness, cameraZoom, caption, filterId, frameId, mirror,
     motionDuration, motionStyle, paperBackground, sampleEffects, showCompositionGrid, showDateStamp,
     soundEnabled, splitMode, timerSeconds,
   ]);
+  const persistedMedia = useMemo<PersistedStudioMedia>(() => ({
+    paperImageDataUrl: paperBackground.imageDataUrl ?? null,
+    customFrameOverlayUrl: paperBackground.customFrameOverlayUrl ?? null,
+  }), [paperBackground.customFrameOverlayUrl, paperBackground.imageDataUrl]);
+  const handleStorageError = useCallback((err: { quotaExceeded?: boolean; message: string }) => {
+    setStorageNotice(err.quotaExceeded ? 'Browser storage is full. Export your strip or clear old media to keep saving.' : err.message);
+  }, []);
   useDebouncedStorage(STUDIO_STORAGE_KEYS.studioSettings, persistedPayload, hydrated);
+  useDebouncedStorage(STUDIO_MEDIA_KEYS.studioSettingsMedia, persistedMedia, hydrated, 250, {
+    store: 'media',
+    onError: handleStorageError,
+  });
 
   const filter = useMemo(() => getFilterPreset(filterId), [filterId]);
   const frame = useMemo(
@@ -127,15 +156,17 @@ export function useStudioSettings() {
   }, []);
 
   const uploadPaperImage = useCallback(async (file: File) => {
+    setStorageNotice(null);
     try {
       const url = await loadImageFileAsDataUrl(file, 1400);
       setPaperBackground((prev) => ({ ...prev, mode: 'image', imageDataUrl: url, framed1Cut: undefined }));
-    } catch {
-      // Ignore invalid paper uploads quietly in settings controls
+    } catch (err) {
+      setStorageNotice(err instanceof Error ? err.message : 'Could not import paper background image.');
     }
   }, []);
 
   const clearPaperImage = useCallback(() => {
+    setStorageNotice(null);
     setPaperBackground((prev) => ({ ...prev, mode: 'preset', imageDataUrl: null, framed1Cut: undefined }));
   }, []);
 
@@ -156,7 +187,7 @@ export function useStudioSettings() {
   const setCameraBrightness = useCallback((val: number) => setCameraBrightnessState(clampCameraBrightness(val)), []);
 
   return {
-    hydrated, splitMode, setSplitMode, filterId, setFilterId, filter, frameId, setFrameId,
+    hydrated, storageNotice, splitMode, setSplitMode, filterId, setFilterId, filter, frameId, setFrameId,
     frame, paperBackground, setPaperBackground, selectPresetFrame, uploadPaperImage, clearPaperImage, applyGalleryFrame,
     caption, setCaption, showDateStamp, setShowDateStamp, mirror, setMirror,
     cameraZoom, setCameraZoom, cameraBrightness, setCameraBrightness,

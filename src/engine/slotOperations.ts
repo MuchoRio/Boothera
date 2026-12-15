@@ -78,6 +78,31 @@ export function resolveUploadTargetIndices(
   return destinations;
 }
 
+export function resolveClassicUploadIndices(
+  prev: ReadonlyArray<CapturedShot | null>,
+  fileCount: number,
+  splitMode: SplitMode = 'full',
+  captureSide: CaptureSide = 'all',
+  targetSlotIndex?: number,
+): number[] {
+  if (fileCount <= 0 || prev.length === 0) return [];
+  if (typeof targetSlotIndex === 'number') {
+    return targetSlotIndex >= 0 && targetSlotIndex < prev.length ? [targetSlotIndex] : [];
+  }
+  const candidates = getCandidateIndicesForSide(prev.length, splitMode, captureSide);
+  const maxTargets = Math.min(fileCount, candidates.length);
+  const targets: number[] = [];
+  for (const idx of candidates) {
+    if (targets.length >= maxTargets) break;
+    if (prev[idx] === null) targets.push(idx);
+  }
+  for (const idx of candidates) {
+    if (targets.length >= maxTargets) break;
+    if (!targets.includes(idx)) targets.push(idx);
+  }
+  return targets;
+}
+
 export function mergeUploadedShots(
   prev: ReadonlyArray<CapturedShot | null>,
   decoded: ReadonlyArray<CapturedShot>,

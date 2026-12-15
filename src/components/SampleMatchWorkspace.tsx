@@ -54,6 +54,7 @@ interface SampleMatchWorkspaceProps {
   onOpenCamera: () => void;
   onOpenFrameGallery?: () => void;
   onSelectStudioMode?: (mode: StudioShootMode) => void;
+  storageNotice?: string | null;
 }
 
 export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
@@ -128,7 +129,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           exportingMotionFormat={sampleMatch.exportingMotionFormat}
           activeCountdown={sampleMatch.activeCountdown}
           flashActive={sampleMatch.flashActive}
-          statusNotice={sampleMatch.statusNotice}
+          statusNotice={sampleMatch.statusNotice ?? props.storageNotice ?? null}
           mirror={props.mirror}
           cameraZoom={props.cameraZoom}
           cameraBrightness={props.cameraBrightness}

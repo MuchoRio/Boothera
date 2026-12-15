@@ -24,6 +24,7 @@ interface SampleMatchLiveStackProps {
   userSlotCount: number;
   focusUserSlot: number;
   filter: FilterPreset;
+  vignette?: boolean;
   frame: FramePreset;
   paperBackground?: PaperBackgroundConfig;
   caption: string;
@@ -48,7 +49,7 @@ interface SampleMatchLiveStackProps {
 
 export function SampleMatchLiveStack({
   config, liveLayout, pairSamples, pairAspects, userShots, userSlotCount, focusUserSlot,
-  filter, frame, paperBackground, caption, showDateStamp = true, videoRef, cameraStatus, cameraError, mirror,
+  filter, vignette = false, frame, paperBackground, caption, showDateStamp = true, videoRef, cameraStatus, cameraError, mirror,
   cameraZoom, cameraBrightness, showCompositionGrid, hasHardwareWide, isCapturing,
   activeCountdown, flashActive, onStartCamera, onTriggerUpload,
   onChangeZoom, onSelectUserSlot, onChangeCaptureMode,
@@ -71,9 +72,12 @@ export function SampleMatchLiveStack({
   const applyToUser = cutStyle !== 'none' || Boolean(userTemplateShape && userTemplateShape !== 'rect');
   const liveCutH = Math.round(480 / Math.max(0.5, activeAspect));
   const normalizedCap = clampCaption(caption);
-  const skipDefaultFooter = Boolean(activeTemplate) && (normalizedCap === activeTemplate!.defaultCaption || normalizedCap === 'BOOTHERA');
+  const skipDefaultFooter =
+    Boolean(activeTemplate?.ambientPhotoBackdrop) ||
+    (Boolean(activeTemplate) && (normalizedCap === activeTemplate!.defaultCaption || normalizedCap === 'BOOTHERA'));
   const liveRefWidth = isSideBySide ? 960 : 720;
 
+  const VIGNETTE_BG = { background: 'radial-gradient(circle, rgba(0,0,0,0) 56%, rgba(0,0,0,0.44) 100%)' } as const;
   const samplePanel = (
     <div
       key="active-sample"
@@ -90,6 +94,9 @@ export function SampleMatchLiveStack({
         />
       ) : (
         <div className="flex h-full items-center justify-center text-xs text-white/70">No pose selected</div>
+      )}
+      {vignette && !config.filterOnlyUser && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={VIGNETTE_BG} />
       )}
       {applyToSample && (
         <CutStyleLiveCanvas
@@ -127,6 +134,9 @@ export function SampleMatchLiveStack({
       {isCameraReady && showCompositionGrid && <CompositionGridLines />}
       {isCameraReady && filter.overlayRgba && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: filter.overlayRgba }} />
+      )}
+      {isCameraReady && vignette && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={VIGNETTE_BG} />
       )}
       {isCameraReady && applyToUser && (
         <CutStyleLiveCanvas
@@ -192,7 +202,7 @@ export function SampleMatchLiveStack({
         {activeTemplate && (
           <LiveFrameTemplateOverlay
             template={activeTemplate} layer="foreground" referenceWidth={liveRefWidth}
-            omitFooterLabel={!skipDefaultFooter} zIndexClass="z-[3]"
+            omitFooterLabel={!skipDefaultFooter} caption={normalizedCap} zIndexClass="z-[3]"
           />
         )}
         {framed && (skipDefaultFooter ? (
