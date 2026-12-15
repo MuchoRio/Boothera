@@ -4,6 +4,12 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.25.1] - 2026-12-15
+
+### Fixed
+- **In-Frame Live Camera Default for Illustrated Frames (`ClassicStripWorkspace.tsx`, `SlotLiveCameraOverlay.tsx`)**: Automatically switch `cameraViewMode` to `'slot'` when opening the camera with an active Frame Gallery template or custom PNG overlay, re-attach the WebRTC stream on view-mode toggles (`Slot <-> Hybrid`), and apply exact slot `borderRadius` + `forcedCutShape` cutout masking so the live camera renders directly inside sculpted/rounded windows.
+- **Cross-Layout Responsive Digital OS Frames (`frameArtOsWidgets.ts`, `frameArtOsCollage.ts`)**: Clamped scale `u`, added compact single-row Safari header & slim IG card rim modes when switching layouts (`1-Cut`, `3-Cut`, `4-Cut`, `6-Cut`, or `Pose Match Stack / Side`), and anchored asymmetric collage widgets strictly inside open margins via `hasAsymmetricCollageSpace`.
+
 ## [1.25.0] - 2026-12-15
 
 ### Added

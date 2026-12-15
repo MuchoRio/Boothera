@@ -1,5 +1,6 @@
 import { composeVideoFilter, composeVideoTransform, isWideZoom } from '../config/cameraOptics';
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
+import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { getFilterPreset } from '../config/presets';
 import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
 import type {
@@ -70,15 +71,19 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
     ? getFilterPreset(resolveFilterIdForSlot(partnerIndex, filter.id, styleOverrides?.slotFilters))
     : activeFilter;
   const activeCutOverlay = resolveOverlayForCut(activeSlot.cutIndex, frameOverlay, styleOverrides?.cutOverlays, splitMode);
+  const activeTemplate = getFrameGalleryTemplate(paperBackground.frameTemplateId);
+  const templateCutShape = getTemplateCutShape(activeTemplate, activeSlot.cutIndex);
   const slotSide = splitMode === 'half' ? activeSlot.side : 'full';
   const showMood = shouldApplyEffectToSlot(effects.moodLight.targetSide, effects.moodLight.targetCuts, slotSide, activeSlot.cutIndex);
   const showPrint = shouldApplyEffectToSlot(effects.printWindow.targetSide, effects.printWindow.targetCuts, slotSide, activeSlot.cutIndex);
 
+  const cornerPx = `${Math.max(activeSlot.radii.tl, activeSlot.radii.tr)}px`;
   const activeRect = {
     left: `${(activeSlot.x / geometry.width) * 100}%`,
     top: `${(activeSlot.y / geometry.height) * 100}%`,
     width: `${(activeSlot.width / geometry.width) * 100}%`,
     height: `${(activeSlot.height / geometry.height) * 100}%`,
+    borderRadius: `${activeSlot.radii.tl > 0 ? cornerPx : '0px'} ${activeSlot.radii.tr > 0 ? cornerPx : '0px'} ${activeSlot.radii.br > 0 ? cornerPx : '0px'} ${activeSlot.radii.bl > 0 ? cornerPx : '0px'}`,
   };
 
   return (
@@ -137,6 +142,9 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
           paperBackground={paperBackground}
           cutPoseIds={cutPoseIds}
           drawPoses
+          forcedCutShape={templateCutShape}
+          forcedBorderColor={activeTemplate?.slotBorderColor}
+          maskColor={activeTemplate?.bgColor ?? '#161514'}
         />
       )}
 

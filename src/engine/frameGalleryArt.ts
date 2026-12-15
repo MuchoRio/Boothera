@@ -75,7 +75,7 @@ export function renderFrameTemplatePreview(
   drawFrameTemplateBackdrop(ctx, template, geometry);
 
   geometry.cuts.forEach((cut, idx) => {
-    drawFrameSlotChromeBeforeCut(ctx, template, cut, idx, geometry, template.defaultCaption);
+    drawFrameSlotChromeBeforeCut(ctx, template, cut, idx, { ...geometry, slotRects: geometry.cuts }, template.defaultCaption);
     const shape = getTemplateCutShape(template, idx) ?? 'rect';
     ctx.save();
     traceCutShapePath(ctx, cut.x, cut.y, cut.width, cut.height, cut.radius, shape);

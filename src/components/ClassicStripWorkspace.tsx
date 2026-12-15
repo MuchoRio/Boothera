@@ -86,6 +86,14 @@ export default function ClassicStripWorkspace({
   }, [camera.applyZoomMode, camera.status, isCameraOpen, session.cameraZoom]);
 
   useEffect(() => {
+    if (isCameraOpen && camera.status === 'ready') {
+      const id = window.requestAnimationFrame(() => camera.reattachStream());
+      return () => window.cancelAnimationFrame(id);
+    }
+    return undefined;
+  }, [camera.reattachStream, camera.status, cameraViewMode, isCameraOpen]);
+
+  useEffect(() => {
     registerControls?.({
       cancelCapture: session.cancelCapture,
       closeCamera: () => setIsCameraOpen(false),
@@ -117,7 +125,11 @@ export default function ClassicStripWorkspace({
   const rawFocus = session.activeSlotIndex ?? selectedSlotIndex ?? session.nextTargetIndex;
   const focusSlot = Math.min(Math.max(0, session.totalSlots - 1), rawFocus);
 
+  const hasIllustratedFrame = Boolean(
+    session.frameConfig.paperBackground.frameTemplateId || session.frameConfig.paperBackground.customFrameOverlayUrl,
+  );
   const openCameraView = (targetIdx?: number) => {
+    if (hasIllustratedFrame) setCameraViewMode('slot');
     if (typeof targetIdx === 'number') setSelectedSlotIndex(targetIdx);
     setIsCameraOpen(true);
     onEnsureCameraStream();
@@ -227,49 +239,27 @@ export default function ClassicStripWorkspace({
 
           <div ref={controlsRef} className="lg:sticky lg:top-4">
             <ClassicStripControls
-              activeTab={setupTab}
-              onChangeTab={setSetupTab}
-              layoutId={session.layoutId}
-              onSelectLayout={session.setLayoutId}
-              slotCount={session.layout.slotCount}
-              splitMode={session.splitMode}
-              onUseWideSingle={() => {
-                session.setLayoutId('1cut');
-                session.setSplitMode('full');
-                onSplitModeChange?.('full');
-              }}
-              timerSeconds={session.timerSeconds}
-              onChangeTimer={session.setTimerSeconds}
-              filterId={session.filterId}
-              onSelectFilter={session.setFilterId}
-              effects={session.effects}
-              onChangeEffects={session.setEffects}
-              frameConfig={session.frameConfig}
-              caption={session.caption}
-              onChangeCaption={session.setCaption}
-              showDateStamp={session.showDateStamp}
-              onToggleDateStamp={() => session.setShowDateStamp((prev) => !prev)}
-              stickers={session.stickers}
-              selectedStickerId={session.selectedStickerId}
-              onAddSticker={session.addSticker}
-              onUpdateSticker={session.updateSticker}
-              onRemoveSticker={session.removeSticker}
-              onClearStickers={session.clearStickers}
-              cuts={cutGeometry.cuts}
-              slots={cutGeometry.slots}
-              shots={session.shots}
-              isCameraReady={camera.status === 'ready'}
-              isCapturing={session.isCapturing}
-              activeSlotIndex={session.activeSlotIndex}
-              filledCount={session.filledCount}
+              activeTab={setupTab} onChangeTab={setSetupTab}
+              layoutId={session.layoutId} onSelectLayout={session.setLayoutId}
+              slotCount={session.layout.slotCount} splitMode={session.splitMode}
+              onUseWideSingle={() => { session.setLayoutId('1cut'); session.setSplitMode('full'); onSplitModeChange?.('full'); }}
+              timerSeconds={session.timerSeconds} onChangeTimer={session.setTimerSeconds}
+              filterId={session.filterId} onSelectFilter={session.setFilterId}
+              effects={session.effects} onChangeEffects={session.setEffects} frameConfig={session.frameConfig}
+              caption={session.caption} onChangeCaption={session.setCaption}
+              showDateStamp={session.showDateStamp} onToggleDateStamp={() => session.setShowDateStamp((prev) => !prev)}
+              stickers={session.stickers} selectedStickerId={session.selectedStickerId}
+              onAddSticker={session.addSticker} onUpdateSticker={session.updateSticker}
+              onRemoveSticker={session.removeSticker} onClearStickers={session.clearStickers}
+              cuts={cutGeometry.cuts} slots={cutGeometry.slots} shots={session.shots}
+              isCameraReady={camera.status === 'ready'} isCapturing={session.isCapturing}
+              activeSlotIndex={session.activeSlotIndex} filledCount={session.filledCount}
               onRetakeSlot={(idx) => { openCameraView(idx); session.retakeSlot(idx); }}
               onReplaceSlotFile={(slotIndex, files) => session.uploadFiles(files, slotIndex)}
               onCropSlot={(idx) => setCropSlotIndex(idx)}
-              onClearSlot={session.clearSlot}
-              onSwapCut={session.swapCut}
+              onClearSlot={session.clearSlot} onSwapCut={session.swapCut}
               onReplayDelivery={() => { setIsCameraOpen(false); setReplaySignal((n) => n + 1); }}
-              onOpenFrameGallery={onOpenFrameGallery}
-              onSelectStudioMode={onSelectStudioMode}
+              onOpenFrameGallery={onOpenFrameGallery} onSelectStudioMode={onSelectStudioMode}
             />
           </div>
         </div>

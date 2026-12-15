@@ -1,7 +1,6 @@
 import type { FrameGalleryTemplate } from '../config/frameGallery';
 import type { StripCutGroup } from '../types/booth';
-import type { FrameArtMetrics } from './frameArtMotifs';
-import { fillDot } from './frameGalleryPrimitives';
+import { resolveFrameAnchors, type FrameArtMetrics } from './frameArtMotifs';
 import {
   drawAmbientBlurredBackdrop,
   drawGlassMusicCard,
@@ -10,6 +9,15 @@ import {
   drawIosTextSelectionMenu,
   drawMacBrowserFrame,
 } from './frameArtOsWidgets';
+
+function hasAsymmetricCollageSpace(template: FrameGalleryTemplate, m: FrameArtMetrics): boolean {
+  if (!template.collageSlots || !m.slotRects || m.slotRects.length !== template.collageSlots.length || m.slotRects.length < 2) {
+    return false;
+  }
+  const s0 = m.slotRects[0]!;
+  const s1 = m.slotRects[1]!;
+  return m.height > m.width * 1.15 && Math.abs(s0.x - s1.x) > m.width * 0.05;
+}
 
 /** Draws backdrop textures or ambient blurred photo backgrounds for Digital OS templates. */
 export function drawDigitalOsBackdrop(
@@ -23,7 +31,7 @@ export function drawDigitalOsBackdrop(
     return;
   }
   if (template.id === 'win98-nostalgia-4cut') {
-    const s = m.width / 500;
+    const s = Math.min(m.width / 500, m.height / 760);
     ctx.save();
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = Math.max(2, 3 * s);
@@ -43,43 +51,45 @@ export function drawDigitalOsSlotChrome(
   m: FrameArtMetrics,
   caption = '',
 ): void {
-  const s = m.width / 500;
+  const { u } = resolveFrameAnchors(m);
+  const compact = !hasAsymmetricCollageSpace(template, m);
   if (template.id === 'macos-ig-collage') {
-    if (cutIndex === 0) drawMacBrowserFrame(ctx, cut, s, 'boothera.studio · collage');
-    else drawIgPostCardFrame(ctx, cut, s, caption || '@boothera.studio');
+    if (cutIndex === 0) drawMacBrowserFrame(ctx, cut, u, 'boothera.studio', compact);
+    else drawIgPostCardFrame(ctx, cut, u, caption || '@boothera.studio', compact);
   } else if (template.id === 'finder-desktop-2cut') {
-    drawMacBrowserFrame(ctx, cut, s, cutIndex === 0 ? 'IMG_001.JPG' : 'IMG_002.JPG');
+    drawMacBrowserFrame(ctx, cut, u, `IMG_00${cutIndex + 1}.JPG`, compact);
   } else if (
     template.id === 'ios-lockscreen-story' ||
     template.id === 'imessage-scrapbook' ||
     template.id === 'music-player-story'
   ) {
-    const pad = cutIndex === 1 ? 6 * s : 3 * s;
+    const pad = (compact ? 4 : cutIndex === 1 ? 6 : 3) * u;
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.40)';
-    ctx.shadowBlur = 20 * s;
-    ctx.shadowOffsetY = 8 * s;
-    ctx.fillStyle = cutIndex === 1 ? 'rgba(248, 250, 252, 0.92)' : 'rgba(255, 255, 255, 0.24)';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.36)';
+    ctx.shadowBlur = (compact ? 12 : 20) * u;
+    ctx.shadowOffsetY = (compact ? 4 : 8) * u;
+    ctx.fillStyle = cutIndex === 1 ? 'rgba(248, 250, 252, 0.90)' : 'rgba(255, 255, 255, 0.24)';
     ctx.beginPath();
-    ctx.roundRect(cut.x - pad, cut.y - pad, cut.width + pad * 2, cut.height + pad * 2, (cut.radius || 14) + pad * 0.5);
+    ctx.roundRect(cut.x - pad, cut.y - pad, cut.width + pad * 2, cut.height + pad * 2, (cut.radius || 12) + pad * 0.4);
     ctx.fill();
     ctx.restore();
   }
 }
 
-function drawTopMenuBar(ctx: CanvasRenderingContext2D, w: number, s: number, text: string): void {
-  ctx.fillStyle = 'rgba(18, 20, 24, 0.52)';
-  ctx.fillRect(0, 0, w, 24 * s);
-  ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
-  ctx.font = `600 ${Math.max(9, Math.round(10 * s))}px "Plus Jakarta Sans", sans-serif`;
+function drawTopMenuBar(ctx: CanvasRenderingContext2D, w: number, hMax: number, u: number, text: string): void {
+  const barH = Math.min(22 * u, Math.max(14 * u, hMax));
+  ctx.fillStyle = 'rgba(18, 20, 24, 0.56)';
+  ctx.fillRect(0, 0, w, barH);
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.90)';
+  ctx.font = `600 ${Math.max(8, Math.round(9.5 * u))}px "Plus Jakarta Sans", sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('⌘  Studio   File   Edit   View', 16 * s, 12 * s);
+  ctx.fillText('⌘  Studio   File   Edit', 14 * u, barH / 2);
   ctx.textAlign = 'right';
-  ctx.fillText(text, w - 16 * s, 12 * s);
+  ctx.fillText(text, w - 14 * u, barH / 2);
 }
 
-/** Draws floating foreground OS widgets across Digital OS collage templates. */
+/** Draws floating foreground OS widgets scaled cleanly for both asymmetric Story/2-Cut and standard grids. */
 export function drawDigitalOsForeground(
   ctx: CanvasRenderingContext2D,
   template: FrameGalleryTemplate,
@@ -87,73 +97,94 @@ export function drawDigitalOsForeground(
   omitFooterLabel: boolean,
   caption = '',
 ): void {
-  const w = m.width;
-  const h = m.height;
-  const s = w / 500;
+  const anchors = resolveFrameAnchors(m);
+  const { u, w, h, footY, first, second } = anchors;
+  const isCollage = hasAsymmetricCollageSpace(template, m);
   ctx.save();
 
+  if (!isCollage && template.ambientPhotoBackdrop) {
+    if (first.y > 26 * u) drawTopMenuBar(ctx, w, first.y - 6 * u, u, template.title);
+    if (!omitFooterLabel) {
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = `700 ${Math.round(14 * u)}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(caption || template.defaultCaption, 26 * u, footY);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.textAlign = 'right';
+      ctx.fillText('✦ OS STUDIO', w - 26 * u, footY);
+    }
+    ctx.restore();
+    return;
+  }
+
   if (template.id === 'macos-ig-collage') {
-    drawIosTextSelectionMenu(ctx, 26 * s, 54 * s, s * 1.04);
+    const topSpace = Math.max(36 * u, first.y - 42 * u);
+    drawIosTextSelectionMenu(ctx, first.x, Math.max(8 * u, topSpace * 0.24), u);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.font = `600 ${Math.max(11, Math.round(12.5 * s))}px "JetBrains Mono", monospace`;
+    ctx.font = `600 ${Math.max(10, Math.round(11.5 * u))}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'left';
-    ctx.fillText('✦ cpm35', 44 * s, 88 * s);
-    drawIosFocusPillStack(ctx, 22 * s, h * 0.585, w * 0.315, s * 1.02);
+    ctx.fillText('✦ cpm35', first.x + 12 * u, Math.max(42 * u, topSpace * 0.68));
+    const pillTop = first.y + first.height + 16 * u;
+    const pillW = Math.max(80 * u, second.x - first.x - 18 * u);
+    const pillMaxH = Math.max(80 * u, h - pillTop - 22 * u);
+    drawIosFocusPillStack(ctx, first.x, pillTop, pillW, pillMaxH, u);
   } else if (template.id === 'ios-lockscreen-story') {
+    const midHeadY = Math.max(54 * u, first.y * 0.48);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
     ctx.textAlign = 'center';
-    ctx.font = `600 ${Math.round(12 * s)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('Sunday, Dec 15', w / 2, 56 * s);
-    ctx.font = `800 ${Math.round(52 * s)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.fillText('09:41', w / 2, 108 * s);
-
-    drawGlassMusicCard(ctx, w * 0.565, h * 0.59, w * 0.365, h * 0.145, s * 0.85, caption || 'Boothera');
-    for (const bx of [44 * s, w - 44 * s] as const) {
-      ctx.fillStyle = 'rgba(24, 28, 36, 0.56)';
-      fillDot(ctx, bx, h - 48 * s, 18 * s);
-      ctx.fillStyle = '#F8FAFC';
-      fillDot(ctx, bx, h - 48 * s, 5 * s);
-    }
+    ctx.textBaseline = 'middle';
+    ctx.font = `600 ${Math.round(11 * u)}px "Plus Jakarta Sans", sans-serif`;
+    ctx.fillText('Sunday, Dec 15', w / 2, midHeadY - 30 * u);
+    ctx.font = `800 ${Math.round(46 * u)}px "Plus Jakarta Sans", sans-serif`;
+    ctx.fillText('09:41', w / 2, midHeadY + 4 * u);
+    const cardX = second.x + second.width + 16 * u;
+    const cardW = Math.max(90 * u, first.x + first.width - cardX);
+    drawGlassMusicCard(ctx, cardX, second.y + 8 * u, cardW, Math.max(76 * u, second.height * 0.68), u * 0.9, caption || 'Boothera');
     ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-    ctx.beginPath(); ctx.roundRect(w * 0.35, h - 14 * s, w * 0.3, 4 * s, 2 * s); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(w * 0.35, h - 14 * u, w * 0.3, 4 * u, 2 * u); ctx.fill();
   } else if (template.id === 'imessage-scrapbook') {
-    drawTopMenuBar(ctx, w, s, 'Messages');
+    drawTopMenuBar(ctx, w, first.y - 6 * u, u, 'Messages');
+    const bW = Math.min(220 * u, w * 0.46);
     ctx.fillStyle = 'rgba(59, 130, 246, 0.92)';
-    ctx.beginPath(); ctx.roundRect(w * 0.42, 46 * s, w * 0.51, 34 * s, 16 * s); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(w - bW - 22 * u, Math.max(30 * u, first.y - 44 * u), bW, 30 * u, 14 * u); ctx.fill();
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = `600 ${Math.round(12 * s)}px "Plus Jakarta Sans", sans-serif`;
+    ctx.font = `600 ${Math.round(11 * u)}px "Plus Jakarta Sans", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('Look at these booth cuts!!', w * 0.675, 63 * s);
-    ctx.fillStyle = 'rgba(241, 245, 249, 0.88)';
-    ctx.beginPath(); ctx.roundRect(w * 0.07, h - 98 * s, w * 0.42, 32 * s, 15 * s); ctx.fill();
+    ctx.fillText('Look at these booth cuts!!', w - bW / 2 - 22 * u, Math.max(45 * u, first.y - 29 * u));
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.90)';
+    ctx.beginPath(); ctx.roundRect(first.x, h - 78 * u, Math.min(180 * u, w * 0.4), 30 * u, 14 * u); ctx.fill();
     ctx.fillStyle = '#1E293B';
-    ctx.fillText(caption || 'So cute ♡', w * 0.28, h - 82 * s);
+    ctx.fillText(caption || 'So cute ♡', first.x + Math.min(90 * u, w * 0.2), h - 63 * u);
   } else if (template.id === 'finder-desktop-2cut') {
-    drawTopMenuBar(ctx, w, s, 'Tue 09:41');
+    drawTopMenuBar(ctx, w, first.y - 6 * u, u, 'Tue 09:41');
+    const noteY = Math.max(first.y + first.height + 16 * u, h - 78 * u);
     ctx.fillStyle = '#FEF08A';
-    ctx.beginPath(); ctx.roundRect(w * 0.06, h - 96 * s, 96 * s, 56 * s, 6 * s); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(first.x, noteY, 94 * u, 46 * u, 6 * u); ctx.fill();
     ctx.fillStyle = '#422006';
-    ctx.font = `italic 700 ${Math.round(12 * s)}px "Caveat", cursive, sans-serif`;
+    ctx.font = `italic 700 ${Math.round(12 * u)}px "Caveat", cursive, sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(caption || 'keep this!', w * 0.06 + 48 * s, h - 68 * s);
+    ctx.fillText(caption || 'keep this!', first.x + 47 * u, noteY + 23 * u);
   } else if (template.id === 'win98-nostalgia-4cut') {
+    const topH = Math.min(24 * u, Math.max(16 * u, first.y - 6 * u));
     ctx.fillStyle = '#0A246A';
-    ctx.fillRect(10 * s, 10 * s, w - 20 * s, 26 * s);
+    ctx.fillRect(10 * u, 8 * u, w - 20 * u, topH);
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = `700 ${Math.round(12 * s)}px "JetBrains Mono", monospace`;
+    ctx.font = `700 ${Math.round(11 * u)}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText('BOOTHERA.EXE', 18 * s, 23 * s);
+    ctx.fillText('BOOTHERA.EXE', 16 * u, 8 * u + topH / 2);
     ctx.textAlign = 'right';
-    ctx.fillText('_  □  ×', w - 18 * s, 23 * s);
-    const barY = h - 34 * s;
+    ctx.fillText('_  □  ×', w - 16 * u, 8 * u + topH / 2);
+    const barY = h - 30 * u;
     ctx.fillStyle = '#C0C0C0';
-    ctx.fillRect(10 * s, barY, w - 20 * s, 24 * s);
+    ctx.fillRect(10 * u, barY, w - 20 * u, 22 * u);
     ctx.fillStyle = '#111827';
-    ctx.font = `700 ${Math.round(11 * s)}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'left';
-    if (!omitFooterLabel) ctx.fillText(`▶ START  |  ${caption || 'BOOTHERA.EXE'}`, 18 * s, barY + 12 * s);
+    if (!omitFooterLabel) ctx.fillText(`▶ START  |  ${caption || 'BOOTHERA.EXE'}`, 16 * u, barY + 11 * u);
   } else if (template.id === 'music-player-story') {
-    drawGlassMusicCard(ctx, w * 0.085, h * 0.72, w * 0.83, h * 0.175, s, caption || 'Our Soundtrack');
+    const top = Math.max(first.y + first.height, second.y + second.height) + 18 * u;
+    const cardH = Math.min(130 * u, Math.max(76 * u, h - top - 24 * u));
+    drawGlassMusicCard(ctx, first.x, top, first.width, cardH, u, caption || 'Our Soundtrack');
   }
   ctx.restore();
 }

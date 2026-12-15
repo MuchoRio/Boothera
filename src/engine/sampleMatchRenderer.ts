@@ -183,7 +183,7 @@ export async function renderSampleMatchCanvas(
 
   for (const panel of geometry.panels) {
     if (activeTemplate) {
-      drawFrameSlotChromeBeforeCut(ctx, activeTemplate, { ...panel, cutIndex: panel.panelIndex, radius: geometry.panelRadius, slotIndices: [panel.panelIndex] }, panel.panelIndex, geometry, normalizedCap);
+      drawFrameSlotChromeBeforeCut(ctx, activeTemplate, { ...panel, cutIndex: panel.panelIndex, radius: geometry.panelRadius, slotIndices: [panel.panelIndex] }, panel.panelIndex, { ...geometry, slotRects: geometry.panels }, normalizedCap);
     }
     const isSample = panel.role === 'sample';
     const img = isSample ? (sampleImgs[panel.pairIndex] ?? null) : (userImgs[panel.userShotIndex] ?? null);

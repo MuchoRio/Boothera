@@ -100,7 +100,7 @@ export async function renderPhotoStrip(
   if (activeTemplate) drawFrameTemplateBackdrop(ctx, activeTemplate, geometry, heroImage);
 
   for (const cut of geometry.cuts) {
-    if (activeTemplate) drawFrameSlotChromeBeforeCut(ctx, activeTemplate, cut, cut.cutIndex, geometry, normalizedCap);
+    if (activeTemplate) drawFrameSlotChromeBeforeCut(ctx, activeTemplate, cut, cut.cutIndex, { ...geometry, slotRects: geometry.cuts }, normalizedCap);
     const cutOverlay = resolveOverlayForCut(cut.cutIndex, options.frameOverlay, options.cutOverlayOverrides, options.splitMode);
     const cutShape = getTemplateCutShape(activeTemplate, cut.cutIndex) ?? getCutShapeForIndex(cut.cutIndex, cutOverlay);
     const allFilled = cut.slotIndices.every((idx) => Boolean(loadedImages[idx]));

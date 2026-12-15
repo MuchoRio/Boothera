@@ -190,5 +190,17 @@ describe('frameGallery', () => {
         }),
       ).not.toThrow();
     }
+
+    const fakeHero = { naturalWidth: 1200, naturalHeight: 900 } as HTMLImageElement;
+    const digitalTpls = filterFrameGalleryTemplates('digital', 'all');
+    const layoutIds: ReadonlyArray<ReturnType<typeof getLayoutPreset>['id']> = ['1cut', '2cut', '3cut', '4cut', '6cut', 'story'];
+    for (const tpl of digitalTpls) {
+      for (const lId of layoutIds) {
+        const g = computeStripGeometry(getLayoutPreset(lId), 1, 'full', lId === tpl.layoutId ? tpl.collageSlots : undefined);
+        expect(() => drawFrameTemplateBackdrop(ctx, tpl, g, fakeHero)).not.toThrow();
+        g.cuts.forEach((c, idx) => expect(() => drawFrameSlotChromeBeforeCut(ctx, tpl, c, idx, { ...g, slotRects: g.cuts }, tpl.defaultCaption)).not.toThrow());
+        expect(() => drawFrameTemplateForeground(ctx, tpl, { ...g, slotRects: g.cuts }, false, tpl.defaultCaption)).not.toThrow();
+      }
+    }
   });
 });
