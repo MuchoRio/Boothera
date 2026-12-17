@@ -1,3 +1,7 @@
+import type { EffectOptions, FilterId, FilterPreset, FramePreset, PaperBackgroundConfig } from './boothStyling';
+
+export * from './boothStyling';
+
 export type LayoutId = '1cut' | '2cut' | '3cut' | '4cut' | '6cut' | 'story';
 
 export type SplitMode = 'full' | 'half';
@@ -37,82 +41,9 @@ export interface GalleryFrameSelection {
   nonce: number;
 }
 
-export type GrainLevel = 'off' | 'subtle' | 'strong';
-
-export type FilterId =
-  | 'original'
-  | 'seongsu'
-  | 'haru'
-  | 'warm35'
-  | 'noir'
-  | 'milktea'
-  | 'peach'
-  | 'tokyo'
-  | 'kodak'
-  | 'y2k'
-  | 'dream'
-  | 'sepia';
-
-export type FrameId = 'white' | 'obsidian' | 'cream' | 'blush' | 'sky' | 'matcha';
-
-export type PaperPatternId =
-  | 'quilted'
-  | 'puff-hearts'
-  | 'pearls'
-  | 'ribbed'
-  | 'waffle'
-  | 'fluted'
-  | 'puff-stars'
-  | 'linen'
-  | 'foil'
-  | 'polka'
-  | 'waves'
-  | 'swirl'
-  | 'wavy-checker'
-  | 'terrazzo'
-  | 'aura'
-  | 'scallop'
-  | 'hearts'
-  | 'bows'
-  | 'clouds'
-  | 'confetti'
-  | 'sparkles'
-  | 'diagonal'
-  | 'gingham'
-  | 'checker'
-  | 'stripes'
-  | 'grid'
-  | 'stars';
-
-export type PaperPatternScale = 'compact' | 'normal' | 'bold';
-
-export type PaperPatternRelief = 'flat' | 'raised' | 'deboss';
-
-export type StripFrameStyle = 'framed' | 'seamless';
-
-export type StripPanelRatioPreset = 'auto' | '4:3' | '1:1' | '3:4' | '16:9';
-
 export type MotionClipDuration = 0 | 1.5 | 2;
 
 export type MotionPlaybackStyle = 'loop' | 'boomerang';
-
-export type EffectTargetSide = 'both' | 'left' | 'right';
-
-export interface PaperBackgroundConfig {
-  mode: 'preset' | 'custom-color' | 'pattern' | 'image';
-  customColor: string;
-  patternId: PaperPatternId;
-  patternColor: string;
-  patternScale?: PaperPatternScale;
-  patternRelief?: PaperPatternRelief;
-  imageDataUrl: string | null;
-  imageFit: 'cover' | 'tile';
-  framed1Cut?: boolean;
-  stripFrameStyle?: StripFrameStyle;
-  panelRatio?: StripPanelRatioPreset;
-  frameTemplateId?: string | null;
-  customFrameOverlayUrl?: string | null;
-}
 
 export interface PoseCustomization {
   couplePoses: string[];
@@ -136,53 +67,6 @@ export interface CapturedShot {
   motionFrames?: string[];
   source: 'camera' | 'upload';
   capturedAt: number;
-}
-
-export type PrintWindowTone = 'warm-bw' | 'grain-bw' | 'color-pop';
-
-export type PrintWindowAlign = 'left' | 'center' | 'right';
-
-export type PrintWindowFontId = 'gaegu' | 'nanum-pen' | 'caveat';
-
-export type PrintWindowOutputMode = 'scene' | 'box-only';
-
-export interface PrintWindowConfig {
-  enabled: boolean;
-  outputMode: PrintWindowOutputMode;
-  tone: PrintWindowTone;
-  align: PrintWindowAlign;
-  widthPct: number;
-  heightPct: number;
-  offsetX: number;
-  offsetY: number;
-  noteText: string;
-  noteFont: PrintWindowFontId;
-  noteOffsetX: number;
-  noteOffsetY: number;
-  staggeredNote: boolean;
-  targetSide?: EffectTargetSide;
-  targetCuts?: number[] | null;
-}
-
-export type MoodLightPresetId = 'red-flash' | 'infrared' | 'sunset' | 'midnight';
-
-export type MoodLightSpotId = 'face' | 'center' | 'top-left' | 'top-right';
-
-export interface MoodLightConfig {
-  enabled: boolean;
-  preset: MoodLightPresetId;
-  spot: MoodLightSpotId;
-  intensity: number;
-  targetSide?: EffectTargetSide;
-  targetCuts?: number[] | null;
-}
-
-export interface EffectOptions {
-  vignette: boolean;
-  grainLevel: GrainLevel;
-  ledDateStamp: boolean;
-  printWindow: PrintWindowConfig;
-  moodLight: MoodLightConfig;
 }
 
 export interface StripSticker {
@@ -209,25 +93,6 @@ export interface LayoutPreset {
   footerHeight: number;
   slotAspect: number;
   slotRadius: number;
-}
-
-export interface FilterPreset {
-  id: FilterId;
-  label: string;
-  cssFilter: string;
-  overlayRgba: string | null;
-  grainAlpha: number;
-  swatchColor: string;
-}
-
-export interface FramePreset {
-  id: FrameId;
-  label: string;
-  bgColor: string;
-  inkColor: string;
-  mutedInkColor: string;
-  slotBgColor: string;
-  borderColor: string;
 }
 
 export interface CornerRadii {

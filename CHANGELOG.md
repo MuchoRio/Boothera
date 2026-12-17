@@ -4,6 +4,12 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.32.1] - 2026-12-17
+
+### Changed
+- **DRY Live Zoom Cycle (`SampleLiveToolbar.tsx`)**: Replaced the inline `cycleZoom` closure with shared `cycleCameraZoomPreset` from `src/config/cameraOptics.ts`, matching `ViewfinderToolbar.tsx`.
+- **Modular Type Architecture (`booth.ts`, `boothStyling.ts`)**: Extracted paper pattern, filter, frame preset, print window, mood light, and panel ratio types into pure leaf module `src/types/boothStyling.ts` (`138L`) and re-exported them cleanly from `src/types/booth.ts` (`162L`) with zero breaking import changes.
+
 ## [1.32.0] - 2026-12-17
 
 ### Added

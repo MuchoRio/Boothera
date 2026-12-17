@@ -1,5 +1,5 @@
 import { FlipHorizontal2, Grid3x3, Maximize2, SwitchCamera } from 'lucide-react';
-import { CAMERA_ZOOM_PRESETS, formatZoomLabel } from '../config/cameraOptics';
+import { cycleCameraZoomPreset, formatZoomLabel } from '../config/cameraOptics';
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
 
 interface SampleLiveToolbarProps {
@@ -34,12 +34,6 @@ export function SampleLiveToolbar({
     if (next) onSwitchCamera(next.deviceId);
   };
 
-  const cycleZoom = () => {
-    const idx = CAMERA_ZOOM_PRESETS.findIndex((p) => Math.abs(cameraZoom - p) < 0.01);
-    const next = CAMERA_ZOOM_PRESETS[(idx + 1) % CAMERA_ZOOM_PRESETS.length] ?? 1;
-    onChangeZoom(next);
-  };
-
   const zoomLabel = formatZoomLabel(cameraZoom);
   const zoomHighlighted = Math.abs(cameraZoom - 1) >= 0.01;
 
@@ -62,7 +56,7 @@ export function SampleLiveToolbar({
         type="button"
         disabled={isCapturing}
         aria-pressed={zoomHighlighted}
-        onClick={cycleZoom}
+        onClick={() => onChangeZoom(cycleCameraZoomPreset(cameraZoom))}
         aria-label={`Camera zoom ${zoomLabel}, tap to change`}
         title="Tap to cycle 0.5x / 1x / 1.5x / 2x / 4x"
         className="font-mono-tabular inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold disabled:opacity-45"
