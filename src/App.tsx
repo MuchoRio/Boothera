@@ -3,6 +3,7 @@ import { stepCameraZoom } from './config/cameraOptics';
 import { FEATURE_FLAGS } from './config/featureFlags';
 import { BoothHeader } from './components/BoothHeader';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
+import { ExportSaveModal } from './components/ExportSaveModal';
 import { WelcomeCover } from './components/WelcomeCover';
 import { STUDIO_STORAGE_KEYS, storageGet } from './engine/studioStorage';
 import { useCameraStream } from './hooks/useCameraStream';
@@ -286,9 +287,8 @@ export function App() {
           />
         </Suspense>
       )}
-      <DeleteConfirmModal
-        request={deleteConfirm.pendingRequest} onCancel={deleteConfirm.cancelDelete} onConfirm={deleteConfirm.confirmDelete}
-      />
+      <DeleteConfirmModal request={deleteConfirm.pendingRequest} onCancel={deleteConfirm.cancelDelete} onConfirm={deleteConfirm.confirmDelete} />
+      <ExportSaveModal />
     </div>
   );
 }

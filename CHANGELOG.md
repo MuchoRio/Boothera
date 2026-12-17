@@ -4,6 +4,14 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.26.1] - 2026-12-17
+
+### Fixed
+- **iOS & In-App Browser (Instagram/TikTok/Facebook/LINE) Export Save Sheet (`exportDelivery.ts`, `ExportSaveModal.tsx`, `slotOperations.ts`, `useBoothSession.ts`, `useSampleMatch.ts`, `App.tsx`)**:
+  - Detected iOS Safari/iPadOS and social in-app WebViews (`Instagram`, `TikTok`, `Facebook`, `LINE`, `Snapchat`, `WhatsApp`) where `<a download>` on `blob:` URLs opens a dead-end image tab with no download button, routing exports to a dedicated in-app `ExportSaveModal` while preserving instant 1-click downloads on desktop and standard Android browsers (and extending blob URL revoke timeout from `1s` to `60s`).
+  - Converted exported PNG/GIF blobs to `data:` URLs inside `ExportSaveModal` with touch callout enabled so iOS WKWebView press-and-hold **Save to Photos** works reliably alongside a fresh-gesture native **Save / Share to Photos** button (`navigator.share({ files })`).
+  - Added unit test coverage in `src/tests/exportDelivery.test.ts` validating iOS, iPadOS, in-app WebView detection, and save-sheet pub/sub delivery.
+
 ## [1.26.0] - 2026-12-15
 
 ### Added

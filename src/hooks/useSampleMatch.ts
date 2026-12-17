@@ -267,7 +267,8 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     try {
       const { exportSampleMatchPng } = await import('../engine/sampleMatchExporter');
       const { blob, filename } = await exportSampleMatchPng(baseRenderOpts);
-      triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`);
+      const outcome = triggerBlobDownload(blob, filename);
+      setStatusNotice(outcome === 'modal' ? 'Photo ready: tap Share or press & hold to save.' : `Saved ${filename}`);
     } catch (err) { setStatusNotice(err instanceof Error ? err.message : 'Failed to export Pose Match PNG.'); }
     finally { if (mountedRef.current) setIsExporting(false); }
   }, [baseRenderOpts, filledCount, isExporting]);
@@ -278,7 +279,8 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     try {
       const { exportSampleMatchMotion } = await import('../engine/sampleMatchExporter');
       const { blob, filename } = await exportSampleMatchMotion(baseRenderOpts, settings.motionStyle, format);
-      triggerBlobDownload(blob, filename); setStatusNotice(`Saved ${filename}`);
+      const outcome = triggerBlobDownload(blob, filename);
+      setStatusNotice(outcome === 'modal' ? 'Clip ready: tap Share or download below.' : `Saved ${filename}`);
     } catch (err) { setStatusNotice(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`); }
     finally { if (mountedRef.current) setExportingMotionFormat(null); }
   }, [baseRenderOpts, exportingMotionFormat, filledCount, settings.motionStyle]);

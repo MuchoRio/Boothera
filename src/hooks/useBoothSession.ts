@@ -261,8 +261,8 @@ export function useBoothSession(
     setStatusNotice(null);
     try {
       const { blob, filename } = await exportStripPng(slotState.shots, stripRenderOpts);
-      triggerBlobDownload(blob, filename);
-      setStatusNotice(`Saved ${filename}`);
+      const outcome = triggerBlobDownload(blob, filename);
+      setStatusNotice(outcome === 'modal' ? 'Photo ready: tap Share or press & hold to save.' : `Saved ${filename}`);
     } catch (err) { setStatusNotice(err instanceof Error ? err.message : 'Failed to export PNG strip.'); }
     finally { if (mountedRef.current) setIsExporting(false); }
   }, [filledCount, isExporting, slotState.shots, stripRenderOpts]);
@@ -273,8 +273,8 @@ export function useBoothSession(
     setStatusNotice(`Encoding ${format.toUpperCase()}...`);
     try {
       const { blob, filename } = await exportStripMotion(slotState.shots, stripRenderOpts, motionStyle, format);
-      triggerBlobDownload(blob, filename);
-      setStatusNotice(`Saved ${filename}`);
+      const outcome = triggerBlobDownload(blob, filename);
+      setStatusNotice(outcome === 'modal' ? 'Clip ready: tap Share or download below.' : `Saved ${filename}`);
     } catch (err) { setStatusNotice(err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}.`); }
     finally { if (mountedRef.current) setExportingMotionFormat(null); }
   }, [exportingMotionFormat, filledCount, motionStyle, slotState.shots, stripRenderOpts]);

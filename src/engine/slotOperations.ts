@@ -1,4 +1,5 @@
 import type { CaptureSide, CapturedShot, SplitMode } from '../types/booth';
+import { deliverExportBlob, type ExportDeliveryOutcome } from './exportDelivery';
 
 export function createEmptySlots(count: number): Array<CapturedShot | null> {
   return Array.from({ length: count }, () => null);
@@ -138,13 +139,6 @@ export function mergeUploadedShots(
   return next;
 }
 
-export function triggerBlobDownload(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+export function triggerBlobDownload(blob: Blob, filename: string): ExportDeliveryOutcome {
+  return deliverExportBlob(blob, filename);
 }
