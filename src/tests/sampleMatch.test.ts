@@ -7,6 +7,7 @@ import {
   MAX_SAMPLE_ASPECT,
   MIN_SAMPLE_ASPECT,
   SAMPLE_PANEL_ASPECT,
+  SAMPLE_PANEL_RATIO_OPTIONS,
   buildSampleMatchPanels,
   clampSamplePanelAspect,
   computeLiveStackMaxWidthPx,
@@ -17,7 +18,9 @@ import {
   formatSampleLabelFromPath,
   getUserSlotCountForSampleMatch,
   pickRandomSampleId,
+  resolveFixedSamplePanelAspect,
   resolveLiveSampleLayout,
+  resolvePairPanelAspect,
   resolveSampleForPair,
   selectSampleCaptureTargets,
 } from '../config/sampleLibrary';
@@ -288,5 +291,35 @@ describe('sampleMatch', () => {
     const shuffled = shuffleAllPairSampleIds(BUILTIN_SAMPLE_ASSETS, 3, threePairApply, () => 0.25);
     expect(shuffled).toHaveLength(3);
     expect(new Set(shuffled).size).toBe(3);
+  });
+
+  it('locks uniform panel aspect ratios across mixed-size multi-pair poses when panelRatio is fixed', () => {
+    expect(SAMPLE_PANEL_RATIO_OPTIONS.map((o) => o.id)).toEqual(['auto', '4:3', '1:1', '3:4', '16:9']);
+    expect(resolveFixedSamplePanelAspect(undefined)).toBeNull();
+    expect(resolveFixedSamplePanelAspect('auto')).toBeNull();
+    expect(resolveFixedSamplePanelAspect('4:3')).toBeCloseTo(4 / 3, 4);
+    expect(resolveFixedSamplePanelAspect('1:1')).toBe(1);
+    expect(resolveFixedSamplePanelAspect('3:4')).toBeCloseTo(0.75, 4);
+    expect(resolveFixedSamplePanelAspect('16:9')).toBeCloseTo(16 / 9, 4);
+
+    expect(resolvePairPanelAspect(0.65, 'auto')).toBeCloseTo(0.65, 4);
+    expect(resolvePairPanelAspect(0.65, '1:1')).toBe(1);
+
+    const mixedAspects = [0.56, 1.78, 1.0];
+    const lockedStack = computeSampleMatchGeometry(
+      { ...DEFAULT_SAMPLE_MATCH_CONFIG, pairCount: 3, outputLayout: 'stack', panelRatio: '1:1' },
+      1,
+      mixedAspects,
+    );
+    expect(lockedStack.panels).toHaveLength(6);
+    expect(new Set(lockedStack.panels.map((p) => `${p.width}x${p.height}`)).size).toBe(1);
+
+    const lockedSide = computeSampleMatchGeometry(
+      { ...DEFAULT_SAMPLE_MATCH_CONFIG, pairCount: 3, outputLayout: 'side', panelRatio: '4:3' },
+      1,
+      mixedAspects,
+    );
+    expect(new Set(lockedSide.panels.map((p) => p.height)).size).toBe(1);
+    expect(lockedSide.panels[0]!.width / lockedSide.panels[0]!.height).toBeCloseTo(4 / 3, 1);
   });
 });

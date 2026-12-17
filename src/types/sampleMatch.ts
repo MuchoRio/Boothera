@@ -14,6 +14,8 @@ export type SampleCategory = 'solo' | 'duo' | 'trio' | 'group';
 
 export type SampleCategoryFilter = 'all' | SampleCategory;
 
+export type SamplePanelRatioPreset = 'auto' | '4:3' | '1:1' | '3:4' | '16:9';
+
 export interface SampleAssetItem {
   id: string;
   filename: string;
@@ -34,6 +36,7 @@ export interface SampleMatchConfig {
   filterOnlyUser: boolean;
   cutStyle?: FrameOverlayId;
   cutStyleOnlyUser?: boolean;
+  panelRatio?: SamplePanelRatioPreset;
 }
 
 export interface SampleMatchPanelSpec {

@@ -1,6 +1,6 @@
 import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { getCutShapeForIndex } from '../config/frameOverlays';
-import { buildSampleMatchPanels, clampSamplePanelAspect } from '../config/sampleLibrary';
+import { buildSampleMatchPanels, resolvePairPanelAspect } from '../config/sampleLibrary';
 import type {
   CapturedShot,
   FilterPreset,
@@ -82,7 +82,7 @@ export function computeSampleMatchGeometry(
     let cursorY = paddingTop;
     const panels: SampleMatchPanelRect[] = [];
     for (let pair = 0; pair < config.pairCount; pair += 1) {
-      const aspect = clampSamplePanelAspect(pairAspects?.[pair]);
+      const aspect = resolvePairPanelAspect(pairAspects?.[pair], config.panelRatio);
       const rowHeight = Math.round(leftWidth / aspect);
       const firstSpec = specs[pair * 2];
       const secondSpec = specs[pair * 2 + 1];
@@ -113,7 +113,7 @@ export function computeSampleMatchGeometry(
 
   let cursorY = paddingTop;
   const panels: SampleMatchPanelRect[] = specs.map((spec, idx) => {
-    const aspect = clampSamplePanelAspect(pairAspects?.[spec.pairIndex]);
+    const aspect = resolvePairPanelAspect(pairAspects?.[spec.pairIndex], config.panelRatio);
     const panelHeight = Math.round(panelWidth / aspect);
     if (idx > 0) {
       const prevPair = specs[idx - 1]?.pairIndex ?? 0;
@@ -156,8 +156,8 @@ export async function renderSampleMatchCanvas(
 
   const resolvedAspects = Array.from({ length: options.config.pairCount }, (_, idx) => {
     const img = sampleImgs[idx];
-    if (img && img.naturalWidth > 0 && img.naturalHeight > 0) return clampSamplePanelAspect(img.naturalWidth / img.naturalHeight);
-    return clampSamplePanelAspect(options.pairAspects?.[idx]);
+    const natural = img && img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : undefined;
+    return resolvePairPanelAspect(natural ?? options.pairAspects?.[idx], options.config.panelRatio);
   });
 
   const geometry = computeSampleMatchGeometry(options.config, scale, resolvedAspects);

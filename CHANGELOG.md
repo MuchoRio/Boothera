@@ -4,6 +4,14 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.28.0] - 2026-12-17
+
+### Added
+- **Uniform `Panel Ratio` Selector & Quick `Crop Pose` for Pose Match (`PoseRatioControls.tsx`, `sampleLibrary.ts`, `sampleMatchRenderer.ts`, `useSampleAssets.ts`, `useSampleMatch.ts`, `SampleMatchControls.tsx`, `SampleMatchWorkspace.tsx`)**:
+  - Added a `Panel Ratio` (`Auto | 4:3 | 1:1 | 3:4 | 16:9`) segmented control right inside `Pose Match -> Layout` so mixed-aspect pose photos lock to a clean uniform panel shape across live viewfinder, camera/upload crop targets, and 2x PNG / GIF / Video exports.
+  - Added a 1-click **`Crop Pose`** button directly next to `Panel Ratio` that opens `PhotoCropModal` (automatically locked to the active `Panel Ratio` preset when fixed) so users can pan, zoom, flip, or rotate each pose's focal point cleanly inside any frame shape.
+  - Added unit tests in `src/tests/sampleMatch.test.ts` verifying fixed aspect ratio overrides and uniform multi-pair geometry across both `stack` and `side` layouts.
+
 ## [1.27.0] - 2026-12-17
 
 ### Added

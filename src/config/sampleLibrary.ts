@@ -7,6 +7,7 @@ import type {
   SampleMatchConfig,
   SampleMatchPanelSpec,
   SamplePairCount,
+  SamplePanelRatioPreset,
   SamplePosition,
 } from '../types/sampleMatch';
 
@@ -27,6 +28,30 @@ export function clampSamplePanelAspect(rawAspect: number | undefined): number {
     return SAMPLE_PANEL_ASPECT;
   }
   return Math.min(MAX_SAMPLE_ASPECT, Math.max(MIN_SAMPLE_ASPECT, rawAspect));
+}
+
+export const SAMPLE_PANEL_RATIO_OPTIONS: ReadonlyArray<{
+  id: SamplePanelRatioPreset;
+  label: string;
+  ratio: number | null;
+}> = [
+  { id: 'auto', label: 'Auto', ratio: null },
+  { id: '4:3', label: '4:3', ratio: 4 / 3 },
+  { id: '1:1', label: '1:1', ratio: 1 },
+  { id: '3:4', label: '3:4', ratio: 3 / 4 },
+  { id: '16:9', label: '16:9', ratio: 16 / 9 },
+];
+
+export function resolveFixedSamplePanelAspect(panelRatio?: SamplePanelRatioPreset): number | null {
+  const opt = SAMPLE_PANEL_RATIO_OPTIONS.find((item) => item.id === panelRatio);
+  return opt?.ratio ? clampSamplePanelAspect(opt.ratio) : null;
+}
+
+export function resolvePairPanelAspect(
+  naturalAspect: number | undefined,
+  panelRatio?: SamplePanelRatioPreset,
+): number {
+  return resolveFixedSamplePanelAspect(panelRatio) ?? clampSamplePanelAspect(naturalAspect);
 }
 
 export function resolveLiveSampleLayout(

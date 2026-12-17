@@ -6,10 +6,11 @@ import type {
 } from '../types/booth';
 import type {
   SampleAssetItem, SampleCaptureMode, SampleCategory, SampleFrameStyle,
-  SampleMatchConfig, SampleOutputLayout, SamplePairCount, SamplePosition,
+  SampleMatchConfig, SampleOutputLayout, SamplePairCount, SamplePanelRatioPreset, SamplePosition,
 } from '../types/sampleMatch';
 import { PoseCaptureControls } from './PoseCaptureControls';
 import { PosePairExamples } from './PosePairExamples';
+import { PoseRatioControls } from './PoseRatioControls';
 import { PoseStyleTabPanel } from './PoseStyleTabPanel';
 import { SampleFramedFinishControls } from './SampleFramedFinishControls';
 import { SampleGalleryPicker } from './SampleGalleryPicker';
@@ -39,6 +40,7 @@ interface SampleMatchControlsProps {
   onUploadCustomSample: (file: File, category: SampleCategory) => void; onUploadPoseFile?: (file: File, category: SampleCategory) => void; onEditActivePose?: () => void;
   onChangePosition: (pos: SamplePosition) => void; onChangeOutputLayout: (layout: SampleOutputLayout) => void;
   onChangeFrameStyle: (style: SampleFrameStyle) => void; onChangePairCount: (count: SamplePairCount) => void;
+  onChangePanelRatio?: (ratio: SamplePanelRatioPreset) => void;
   onChangeCaptureMode: (mode: SampleCaptureMode) => void; onChangeTimer: (sec: TimerSeconds) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void; onSelectFilter: (id: FilterId) => void;
   onChangeEffects: (next: SampleEffectOptions) => void;
@@ -61,7 +63,7 @@ export function SampleMatchControls({
   activePairIndex, activePairSampleId, filterId, effects, frameId, frame, paperBackground,
   caption, showDateStamp, timerSeconds,
   onSelectPairIndex, onSelectSample, onApplyPosePack, onShuffleAllPairs, onUploadCustomSample, onUploadPoseFile, onEditActivePose, onChangePosition,
-  onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangeCaptureMode,
+  onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangePanelRatio, onChangeCaptureMode,
   onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onChangeEffects, onChangeCutStyle, onChangeCutStyleOnlyUser, onSelectFrame,
   onChangePaperBackground, onUploadPaperImage, onClearPaperImage,
   onOpenFrameGallery, onSelectStudioMode,
@@ -175,6 +177,16 @@ export function SampleMatchControls({
             frame={frame}
             onChangePairCount={onChangePairCount}
           />
+
+          {onChangePanelRatio && (
+            <PoseRatioControls
+              panelRatio={config.panelRatio ?? 'auto'}
+              pairCount={config.pairCount}
+              activePairIndex={activePairIndex}
+              onChangePanelRatio={onChangePanelRatio}
+              onEditActivePose={onEditActivePose}
+            />
+          )}
 
           <PoseCaptureControls
             pairCount={config.pairCount}

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { isWideZoom } from '../config/cameraOptics';
+import { resolveFixedSamplePanelAspect } from '../config/sampleLibrary';
 import { loadImageFileAsDataUrl } from '../engine/captureFrame';
 import type { DeleteConfirmRequest } from '../engine/deleteConfirmPolicy';
 import type { useCameraStream } from '../hooks/useCameraStream';
@@ -16,7 +17,7 @@ import { SampleMatchStage } from './SampleMatchStage';
 
 type CropModalState =
   | { kind: 'shot'; slotIdx: number; url: string; aspect: number }
-  | { kind: 'pose'; label: string; url: string; category: SampleCategory }
+  | { kind: 'pose'; label: string; url: string; category: SampleCategory; lockedAspect?: number }
   | null;
 
 interface SampleMatchWorkspaceProps {
@@ -108,6 +109,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
       label: `${active.label} Edit`,
       url: active.url,
       category: active.category,
+      lockedAspect: resolveFixedSamplePanelAspect(sampleMatch.config.panelRatio) ?? undefined,
     });
   };
 
@@ -235,6 +237,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onChangeOutputLayout={sampleMatch.setOutputLayout}
             onChangeFrameStyle={sampleMatch.setFrameStyle}
             onChangePairCount={sampleMatch.setPairCount}
+            onChangePanelRatio={sampleMatch.setPanelRatio}
             onChangeCaptureMode={sampleMatch.setCaptureMode}
             onChangeTimer={props.onChangeTimer}
             onChangeFilterOnlyUser={sampleMatch.setFilterOnlyUser}
@@ -263,7 +266,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           open
           title={cropModal.kind === 'pose' ? `Edit Pose Shape · ${cropModal.label}` : `Crop Pair 0${cropModal.slotIdx + 1}`}
           imageUrl={cropModal.url}
-          lockedAspect={cropModal.kind === 'shot' ? cropModal.aspect : undefined}
+          lockedAspect={cropModal.kind === 'shot' ? cropModal.aspect : cropModal.lockedAspect}
           hasMotionClip={cropModal.kind === 'shot' && Boolean(sampleMatch.userShots[cropModal.slotIdx]?.motionFrames && sampleMatch.userShots[cropModal.slotIdx]!.motionFrames!.length > 1)}
           confirmLabel={cropModal.kind === 'pose' ? 'Use Pose' : 'Apply Crop'}
           onCancel={() => setCropModal(null)}

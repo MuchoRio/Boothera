@@ -3,13 +3,14 @@ import {
   BUILTIN_SAMPLE_ASSETS,
   clampSamplePanelAspect,
   createCustomSampleAsset,
+  resolvePairPanelAspect,
   resolveSampleForPair,
 } from '../config/sampleLibrary';
 import { loadImageFileAsDataUrl } from '../engine/captureFrame';
 import type { SampleAssetItem, SampleCategory, SampleMatchConfig } from '../types/sampleMatch';
 
 export function useSampleAssets(
-  config: Pick<SampleMatchConfig, 'sampleId' | 'pairSampleIds' | 'pairCount'>,
+  config: Pick<SampleMatchConfig, 'sampleId' | 'pairSampleIds' | 'pairCount' | 'panelRatio'>,
   safePairIndex: number,
   setConfig: React.Dispatch<React.SetStateAction<SampleMatchConfig>>,
   setStatusNotice: (msg: string | null) => void,
@@ -43,8 +44,8 @@ export function useSampleAssets(
   }, [aspectByUrl, pairSamples]);
 
   const pairAspects = useMemo(
-    () => pairSamples.map((s) => clampSamplePanelAspect(s ? aspectByUrl[s.url] : undefined)),
-    [aspectByUrl, pairSamples],
+    () => pairSamples.map((s) => resolvePairPanelAspect(s ? aspectByUrl[s.url] : undefined, config.panelRatio)),
+    [aspectByUrl, config.panelRatio, pairSamples],
   );
 
   const addEditedCustomSample = useCallback((rawName: string, dataUrl: string, category: SampleCategory = 'solo', pairIdx?: number) => {

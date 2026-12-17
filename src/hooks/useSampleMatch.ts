@@ -21,7 +21,7 @@ import type {
 } from '../types/booth';
 import type {
   SampleAssetItem, SampleCaptureMode, SampleFrameStyle, SampleMatchConfig,
-  SampleOutputLayout, SamplePairCount, SamplePosition,
+  SampleOutputLayout, SamplePairCount, SamplePanelRatioPreset, SamplePosition,
 } from '../types/sampleMatch';
 
 interface SharedSampleSettings {
@@ -123,6 +123,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   const setFilterOnlyUser = useCallback((filterOnlyUser: boolean) => patchConfig({ filterOnlyUser }), [patchConfig]);
   const setCutStyle = useCallback((cutStyle: FrameOverlayId) => patchConfig({ cutStyle }), [patchConfig]);
   const setCutStyleOnlyUser = useCallback((cutStyleOnlyUser: boolean) => patchConfig({ cutStyleOnlyUser }), [patchConfig]);
+  const setPanelRatio = useCallback((panelRatio: SamplePanelRatioPreset) => patchConfig({ panelRatio }), [patchConfig]);
 
   const applySamplePosePack = useCallback((packId: string) => {
     const pack = SAMPLE_POSE_PACKS.find((p) => p.id === packId);
@@ -291,7 +292,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     isCameraOpen, setIsCameraOpen, isCapturing, isRecordingMotion, activeCountdown, flashActive, isExporting,
     exportingMotionFormat, isExportingMotion: exportingMotionFormat !== null,
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition, swapPosition, setOutputLayout,
-    toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, setCutStyle, setCutStyleOnlyUser,
+    toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, setCutStyle, setCutStyleOnlyUser, setPanelRatio,
     applySamplePosePack, shuffleAllPairs, uploadCustomSample: assets.uploadCustomSample, addEditedCustomSample: assets.addEditedCustomSample,
     startCapture, cancelCapture, uploadUserPhotos, replaceUserShot, clearUserShots, retakeSlot, retakeAll, downloadPng, downloadMotion, ...stickerState,
   };
