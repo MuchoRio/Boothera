@@ -7,7 +7,7 @@ import {
   SlidersHorizontal,
   SplitSquareHorizontal,
 } from 'lucide-react';
-import { isWideZoom } from '../config/cameraOptics';
+import { cycleCameraZoomPreset, formatZoomLabel } from '../config/cameraOptics';
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
 import type { CaptureSide, SplitMode } from '../types/booth';
 import { CameraOpticsSection } from './CameraOpticsSection';
@@ -101,22 +101,29 @@ export function ViewfinderToolbar(props: ViewfinderToolbarProps) {
           <span>{cameraViewMode === 'slot' ? 'Slot View' : 'Hybrid'}</span>
         </button>
 
-        <button
-          type="button"
-          disabled={isCapturing}
-          onClick={() => onChangeCameraZoom(isWideZoom(cameraZoom) ? 1 : 0.5)}
-          aria-pressed={isWideZoom(cameraZoom)}
-          aria-label="Toggle 0.5x wide angle camera"
-          className="font-mono-tabular inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold disabled:opacity-45"
-          style={{
-            backgroundColor: isWideZoom(cameraZoom) ? 'var(--hb-accent)' : 'var(--hb-surface)',
-            borderColor: isWideZoom(cameraZoom) ? 'var(--hb-accent)' : 'var(--hb-border)',
-            color: isWideZoom(cameraZoom) ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
-          }}
-        >
-          <Maximize2 className="h-3.5 w-3.5" />
-          <span>0.5x</span>
-        </button>
+        {(() => {
+          const zoomLabel = formatZoomLabel(cameraZoom);
+          const zoomHighlighted = Math.abs(cameraZoom - 1) >= 0.01;
+          return (
+            <button
+              type="button"
+              disabled={isCapturing}
+              onClick={() => onChangeCameraZoom(cycleCameraZoomPreset(cameraZoom))}
+              aria-pressed={zoomHighlighted}
+              aria-label={`Camera zoom ${zoomLabel}, tap to change`}
+              title="Tap to cycle 0.5x / 1x / 1.5x / 2x / 4x"
+              className="font-mono-tabular inline-flex h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold disabled:opacity-45"
+              style={{
+                backgroundColor: zoomHighlighted ? 'var(--hb-accent)' : 'var(--hb-surface)',
+                borderColor: zoomHighlighted ? 'var(--hb-accent)' : 'var(--hb-border)',
+                color: zoomHighlighted ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
+              }}
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span>{zoomLabel}</span>
+            </button>
+          );
+        })()}
 
         <button
           type="button"

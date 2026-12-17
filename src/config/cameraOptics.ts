@@ -41,6 +41,11 @@ export function formatZoomLabel(zoom: number): string {
   return `${formatted}x`;
 }
 
+export function cycleCameraZoomPreset(current: number): number {
+  const idx = CAMERA_ZOOM_PRESETS.findIndex((preset) => Math.abs(current - preset) < 0.01);
+  return CAMERA_ZOOM_PRESETS[(idx + 1) % CAMERA_ZOOM_PRESETS.length] ?? CAMERA_ZOOM_DEFAULT;
+}
+
 export function composeVideoFilter(baseCssFilter: string, brightnessPct: number): string {
   const safeBrightness = clampCameraBrightness(brightnessPct);
   if (safeBrightness === CAMERA_BRIGHTNESS_DEFAULT) {

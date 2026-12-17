@@ -31,7 +31,7 @@ interface StripPreviewPanelProps {
   selectedStickerId: string | null; caption: string; showDateStamp: boolean; soundEnabled: boolean;
   filledCount: number; canUndo: boolean; isCapturing: boolean; isExporting: boolean; exportingMotionFormat?: 'gif' | 'video' | null;
   motionStyle: MotionPlaybackStyle; onToggleMotionStyle: () => void; onDownloadMotion: (format: 'gif' | 'video') => void;
-  statusNotice: string | null; replaySignal?: number; isEditStripOpen: boolean; hasStripDecor: boolean;
+  statusNotice: string | null; replaySignal?: number;
   onToggleEditStrip: () => void; onSelectSticker: (id: string | null) => void;
   onMoveSticker: (id: string, xPct: number, yPct: number) => void;
   onChangeEffects: (next: EffectOptions) => void; onUndo: () => void; onResetSession: () => void;
@@ -44,7 +44,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     shots, layout, splitMode, filter, styleOverrides, frame, paperBackground, frameOverlay, cutPoseIds, bakePoseOverlay,
     effects, stickers, selectedStickerId, caption, showDateStamp, soundEnabled,
     filledCount, canUndo, isCapturing, isExporting, exportingMotionFormat = null, motionStyle, onToggleMotionStyle, onDownloadMotion,
-    statusNotice, replaySignal, isEditStripOpen, hasStripDecor, onToggleEditStrip,
+    statusNotice, replaySignal, onToggleEditStrip,
     onSelectSticker, onMoveSticker, onChangeEffects, onUndo, onResetSession, onDownloadStrip,
     onOpenCamera, onUploadFiles, inlineCamera,
   } = props;
@@ -181,8 +181,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     >
       <DispenserHeader
         filledCount={filledCount} slotCount={geometry.slots.length} canUndo={canUndo}
-        isCapturing={isCapturing} isEditStripOpen={isEditStripOpen} hasStripDecor={hasStripDecor}
-        onToggleEditStrip={onToggleEditStrip} onUndo={onUndo} onResetSession={onResetSession}
+        isCapturing={isCapturing} onUndo={onUndo} onResetSession={onResetSession}
       />
 
       <DispenserChute
@@ -228,7 +227,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
             filter={filter} styleOverrides={styleOverrides} effects={effects} frame={frame} paperBackground={paperBackground}
             activeCountdown={inlineCamera.activeCountdown} focusSlot={inlineCamera.focusSlot}
             shots={shots} cuts={geometry.cuts} slots={geometry.slots} isCapturing={isCapturing}
-            flashActive={inlineCamera.flashActive} layoutAspect={layout.slotAspect}
+            flashActive={inlineCamera.flashActive} layoutAspect={effectiveLayout.slotAspect}
             onSelectSlot={inlineCamera.onSelectSlot} onTriggerUpload={() => fileInputRef.current?.click()}
           />
         ) : (

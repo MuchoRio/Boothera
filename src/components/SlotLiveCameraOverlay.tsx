@@ -16,7 +16,7 @@ import type {
   StripGeometry,
   StyleOverridesMap,
 } from '../types/booth';
-import { CompositionGridLines } from './CameraZoomPill';
+import { CompositionGridLines } from './CompositionGridLines';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
 import { ViewfinderPrintWindow } from './ViewfinderPrintWindow';

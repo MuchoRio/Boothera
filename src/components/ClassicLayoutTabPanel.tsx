@@ -1,26 +1,46 @@
 import type { ReactNode } from 'react';
 import { BORDERLESS_FRAME_STYLE } from '../config/effectTargets';
 import { LAYOUT_PRESETS } from '../config/presets';
-import type { LayoutId, SplitMode, StripFrameStyle, StudioShootMode } from '../types/booth';
+import type {
+  LayoutId,
+  SplitMode,
+  StripFrameStyle,
+  StripPanelRatioPreset,
+  StudioShootMode,
+} from '../types/booth';
 import { StudioModeSwitcher } from './StudioModeSwitcher';
+
+const CLASSIC_PANEL_RATIO_OPTIONS: ReadonlyArray<{ id: StripPanelRatioPreset; label: string }> = [
+  { id: 'auto', label: 'Auto' },
+  { id: '4:3', label: '4:3' },
+  { id: '1:1', label: '1:1' },
+  { id: '3:4', label: '3:4' },
+  { id: '16:9', label: '16:9' },
+];
 
 interface ClassicLayoutTabPanelProps {
   splitMode: SplitMode;
   layoutId: LayoutId;
+  panelRatio: StripPanelRatioPreset;
+  hasCollageSlots: boolean;
   currentFrameStyle: StripFrameStyle;
   framedControls: ReactNode;
   onSelectStudioMode?: (mode: StudioShootMode) => void;
   onSelectLayout: (id: LayoutId) => void;
+  onChangePanelRatio: (ratio: StripPanelRatioPreset) => void;
   onChangeFrameStyle: (style: StripFrameStyle) => void;
 }
 
 export function ClassicLayoutTabPanel({
   splitMode,
   layoutId,
+  panelRatio,
+  hasCollageSlots,
   currentFrameStyle,
   framedControls,
   onSelectStudioMode,
   onSelectLayout,
+  onChangePanelRatio,
   onChangeFrameStyle,
 }: ClassicLayoutTabPanelProps) {
   return (
@@ -75,6 +95,44 @@ export function ClassicLayoutTabPanel({
             );
           })}
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
+          Panel Ratio
+        </p>
+        {hasCollageSlots ? (
+          <p
+            className="rounded-xl border px-3 py-2 text-xs"
+            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-muted)' }}
+          >
+            Collage template controls custom slot shapes.
+          </p>
+        ) : (
+          <div
+            className="grid grid-cols-5 gap-1 rounded-xl border p-1"
+            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)' }}
+          >
+            {CLASSIC_PANEL_RATIO_OPTIONS.map((opt) => {
+              const active = panelRatio === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChangePanelRatio(opt.id)}
+                  className="font-mono-tabular h-9 shrink-0 whitespace-nowrap rounded-lg px-1 text-xs font-semibold transition-colors"
+                  style={{
+                    backgroundColor: active ? 'var(--hb-ink)' : 'transparent',
+                    color: active ? 'var(--hb-surface)' : 'var(--hb-muted)',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="space-y-2">

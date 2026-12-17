@@ -90,6 +90,8 @@ export type PaperPatternRelief = 'flat' | 'raised' | 'deboss';
 
 export type StripFrameStyle = 'framed' | 'seamless';
 
+export type StripPanelRatioPreset = 'auto' | '4:3' | '1:1' | '3:4' | '16:9';
+
 export type MotionClipDuration = 0 | 1.5 | 2;
 
 export type MotionPlaybackStyle = 'loop' | 'boomerang';
@@ -107,6 +109,7 @@ export interface PaperBackgroundConfig {
   imageFit: 'cover' | 'tile';
   framed1Cut?: boolean;
   stripFrameStyle?: StripFrameStyle;
+  panelRatio?: StripPanelRatioPreset;
   frameTemplateId?: string | null;
   customFrameOverlayUrl?: string | null;
 }

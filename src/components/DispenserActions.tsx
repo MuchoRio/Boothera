@@ -1,13 +1,10 @@
-import { Camera, Download, PenLine, SmilePlus, Trash2, Undo2, Upload } from 'lucide-react';
+import { Camera, Download, SmilePlus, Trash2, Undo2, Upload } from 'lucide-react';
 
 interface DispenserHeaderProps {
   filledCount: number;
   slotCount: number;
   canUndo: boolean;
   isCapturing: boolean;
-  isEditStripOpen: boolean;
-  hasStripDecor: boolean;
-  onToggleEditStrip: () => void;
   onUndo: () => void;
   onResetSession: () => void;
 }
@@ -17,12 +14,18 @@ export function DispenserHeader({
   slotCount,
   canUndo,
   isCapturing,
-  isEditStripOpen,
-  hasStripDecor,
-  onToggleEditStrip,
   onUndo,
   onResetSession,
 }: DispenserHeaderProps) {
+  const actions = [
+    ...(canUndo
+      ? [{ disabled: isCapturing, onClick: onUndo, label: 'Undo last frame change', title: 'Undo', icon: Undo2 }]
+      : []),
+    ...(filledCount > 0
+      ? [{ disabled: isCapturing, onClick: onResetSession, label: 'Reset session photos', title: 'Reset', icon: Trash2 }]
+      : []),
+  ];
+
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
       <div className="min-w-0">
@@ -34,49 +37,24 @@ export function DispenserHeader({
         </p>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
-        <button
-          type="button"
-          disabled={isCapturing}
-          aria-expanded={isEditStripOpen}
-          aria-label="Edit strip stickers, stamp, and cuts"
-          onClick={onToggleEditStrip}
-          className="relative inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold disabled:opacity-45"
-          style={{
-            backgroundColor: isEditStripOpen ? 'var(--hb-accent)' : 'var(--hb-surface-alt)',
-            borderColor: isEditStripOpen ? 'var(--hb-accent)' : 'var(--hb-border)',
-            color: isEditStripOpen ? 'var(--hb-accent-ink)' : 'var(--hb-ink)',
-          }}
-        >
-          <PenLine className="h-3.5 w-3.5" />
-          <span>Edit</span>
-          {!isEditStripOpen && hasStripDecor && (
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: 'var(--hb-accent)' }}
-            />
-          )}
-        </button>
-
-        {[
-          { disabled: !canUndo || isCapturing, onClick: onUndo, label: 'Undo last frame change', title: 'Undo', icon: Undo2 },
-          { disabled: filledCount === 0 || isCapturing, onClick: onResetSession, label: 'Reset session photos', title: 'Reset', icon: Trash2 },
-        ].map(({ disabled, onClick, label, title, icon: Icon }) => (
-          <button
-            key={title}
-            type="button"
-            disabled={disabled}
-            onClick={onClick}
-            aria-label={label}
-            title={title}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border disabled:opacity-45"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-          >
-            <Icon className="h-4 w-4" />
-          </button>
-        ))}
-      </div>
+      {actions.length > 0 && (
+        <div className="flex shrink-0 items-center gap-1.5">
+          {actions.map(({ disabled, onClick, label, title, icon: Icon }) => (
+            <button
+              key={title}
+              type="button"
+              disabled={disabled}
+              onClick={onClick}
+              aria-label={label}
+              title={title}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border disabled:opacity-45"
+              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+            >
+              <Icon className="h-4 w-4" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { Layers } from 'lucide-react';
 import { BORDERLESS_FRAME_STYLE, isStripSeamless } from '../config/effectTargets';
+import { getFrameGalleryTemplate } from '../config/frameGallery';
 import { getLayoutPreset } from '../config/presets';
 import { hasAnyGuideOverlay } from '../config/slotStyleOverrides';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
 import type {
   CapturedShot, EffectOptions, FilterId, FrameOverlayId, LayoutId, SplitMode,
-  StripCutGroup, StripFrameStyle, StripSlotRect, StripSticker, StudioShootMode,
+  StripCutGroup, StripFrameStyle, StripPanelRatioPreset, StripSlotRect, StripSticker, StudioShootMode,
 } from '../types/booth';
 import { ClassicLayoutTabPanel } from './ClassicLayoutTabPanel';
 import { ClassicStickersTabPanel } from './ClassicStickersTabPanel';
@@ -72,6 +73,9 @@ export function ClassicStripControls(props: ClassicStripControlsProps) {
 
   const isBorderless = isStripSeamless(layoutId, frameConfig.paperBackground, frameConfig.frameId);
   const currentFrameStyle: StripFrameStyle = isBorderless ? BORDERLESS_FRAME_STYLE : 'framed';
+  const activeTemplate = getFrameGalleryTemplate(frameConfig.paperBackground.frameTemplateId);
+  const hasCollageSlots = Boolean(activeTemplate?.collageSlots && activeTemplate.collageSlots.length === slotCount);
+  const panelRatio: StripPanelRatioPreset = frameConfig.paperBackground.panelRatio ?? 'auto';
   const totalSlots = splitMode === 'half' ? slotCount * 2 : slotCount;
   const activePreset = getLayoutPreset(layoutId);
   const targetGuide: FrameOverlayId = splitMode === 'half' ? 'poses' : 'solo-guides';
@@ -79,6 +83,10 @@ export function ClassicStripControls(props: ClassicStripControlsProps) {
 
   const setFrameStyle = (style: StripFrameStyle) => {
     frameConfig.setPaperBackground((prev) => ({ ...prev, stripFrameStyle: style, framed1Cut: style === 'framed' }));
+  };
+
+  const setPanelRatio = (ratio: StripPanelRatioPreset) => {
+    frameConfig.setPaperBackground((prev) => ({ ...prev, panelRatio: ratio }));
   };
 
   const ensureGuideEnabled = () => {
@@ -154,10 +162,13 @@ export function ClassicStripControls(props: ClassicStripControlsProps) {
         <ClassicLayoutTabPanel
           splitMode={splitMode}
           layoutId={layoutId}
+          panelRatio={panelRatio}
+          hasCollageSlots={hasCollageSlots}
           currentFrameStyle={currentFrameStyle}
           framedControls={framedControls}
           onSelectStudioMode={onSelectStudioMode}
           onSelectLayout={onSelectLayout}
+          onChangePanelRatio={setPanelRatio}
           onChangeFrameStyle={setFrameStyle}
         />
       )}

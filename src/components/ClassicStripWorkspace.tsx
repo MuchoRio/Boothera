@@ -214,9 +214,7 @@ export default function ClassicStripWorkspace({
               exportingMotionFormat={session.exportingMotionFormat} motionStyle={session.motionStyle}
               onToggleMotionStyle={() => session.setMotionStyle((p) => (p === 'boomerang' ? 'loop' : 'boomerang'))}
               onDownloadMotion={session.downloadMotion}
-              statusNotice={session.statusNotice} replaySignal={replaySignal} isEditStripOpen={setupTab === 'stickers'}
-              hasStripDecor={session.stickers.length > 0}
-              onToggleEditStrip={openStickersTab}
+              statusNotice={session.statusNotice} replaySignal={replaySignal} onToggleEditStrip={openStickersTab}
               onSelectSticker={session.setSelectedStickerId} onMoveSticker={session.moveSticker} onChangeEffects={session.setEffects}
               onUndo={session.undoLastChange} onResetSession={requestResetSession} onDownloadStrip={session.downloadStrip}
               onOpenCamera={() => openCameraView()} onUploadFiles={(files) => session.uploadFiles(files)}

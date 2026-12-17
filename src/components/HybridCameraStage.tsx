@@ -18,7 +18,7 @@ import type {
 } from '../types/booth';
 export type { InlineCameraProps } from '../types/inlineCamera';
 import { CameraEmptyState } from './CameraEmptyState';
-import { CompositionGridLines } from './CameraZoomPill';
+import { CompositionGridLines } from './CompositionGridLines';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
 import { InlineMiniStrip } from './InlineMiniStrip';
 import { ViewfinderGuides } from './ViewfinderGuides';

@@ -11,8 +11,21 @@ import type {
   SplitMode,
   StripCutGroup,
   StripGeometry,
+  StripPanelRatioPreset,
   StripSlotRect,
 } from '../types/booth';
+
+const CLASSIC_PANEL_RATIO_MAP: Readonly<Record<Exclude<StripPanelRatioPreset, 'auto'>, number>> = {
+  '4:3': 4 / 3,
+  '1:1': 1,
+  '3:4': 3 / 4,
+  '16:9': 16 / 9,
+};
+
+export function resolveClassicPanelRatio(preset?: StripPanelRatioPreset): number | null {
+  if (!preset || preset === 'auto') return null;
+  return CLASSIC_PANEL_RATIO_MAP[preset] ?? null;
+}
 
 export function resolveEffectiveLayout(
   layout: LayoutPreset,
@@ -21,31 +34,33 @@ export function resolveEffectiveLayout(
   paperBackground?: PaperBackgroundConfig,
   frameId?: FrameId,
 ): LayoutPreset {
-  const seamless = isStripSeamless(layout.id, paperBackground, frameId);
+  const customAspect = resolveClassicPanelRatio(paperBackground?.panelRatio);
+  const baseLayout = customAspect ? { ...layout, slotAspect: customAspect } : layout;
+  const seamless = isStripSeamless(baseLayout.id, paperBackground, frameId);
   if (printWindow.enabled && printWindow.outputMode === 'box-only' && splitMode === 'full') {
     const safeW = Number.isFinite(printWindow.widthPct) ? printWindow.widthPct || 0.36 : 0.36;
     const safeH = Number.isFinite(printWindow.heightPct) ? printWindow.heightPct || 0.80 : 0.80;
     const wPct = Math.min(0.56, Math.max(0.28, safeW));
     const hPct = Math.min(0.90, Math.max(0.62, safeH));
-    const isSingle = layout.id === '1cut';
+    const isSingle = baseLayout.id === '1cut';
     return {
-      ...layout,
-      baseWidth: isSingle ? 540 : layout.columns === 1 ? 340 : 620,
-      paddingX: seamless ? 0 : isSingle ? 28 : layout.columns === 1 ? 22 : 28,
+      ...baseLayout,
+      baseWidth: isSingle ? 540 : baseLayout.columns === 1 ? 340 : 620,
+      paddingX: seamless ? 0 : isSingle ? 28 : baseLayout.columns === 1 ? 22 : 28,
       paddingTop: seamless ? 0 : isSingle ? 28 : 22,
       gap: seamless || isSingle ? 0 : 14,
       footerHeight: seamless ? 0 : 72,
-      slotRadius: seamless ? 0 : isSingle ? 8 : layout.slotRadius,
-      slotAspect: (layout.slotAspect * wPct) / hPct,
+      slotRadius: seamless ? 0 : isSingle ? 8 : baseLayout.slotRadius,
+      slotAspect: (baseLayout.slotAspect * wPct) / hPct,
     };
   }
   if (seamless) {
-    return { ...layout, paddingX: 0, paddingTop: 0, gap: 0, footerHeight: 0, slotRadius: 0 };
+    return { ...baseLayout, paddingX: 0, paddingTop: 0, gap: 0, footerHeight: 0, slotRadius: 0 };
   }
-  if (layout.id === '1cut') {
-    return { ...layout, paddingX: 38, paddingTop: 38, footerHeight: 82, slotRadius: 8 };
+  if (baseLayout.id === '1cut') {
+    return { ...baseLayout, paddingX: 38, paddingTop: 38, footerHeight: 82, slotRadius: 8 };
   }
-  return layout;
+  return baseLayout;
 }
 
 export interface CropRect {

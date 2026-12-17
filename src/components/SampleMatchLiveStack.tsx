@@ -12,7 +12,7 @@ import { isPoseFitContainActive } from '../engine/poseFitMath';
 import type { CameraStatus, CapturedShot, FilterPreset, FramePreset, PaperBackgroundConfig } from '../types/booth';
 import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../types/sampleMatch';
 import { CameraEmptyState } from './CameraEmptyState';
-import { CompositionGridLines } from './CameraZoomPill';
+import { CompositionGridLines } from './CompositionGridLines';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
 import { LiveFrameTemplateOverlay } from './LiveFrameTemplateOverlay';
 import { LivePaperBackdrop } from './LivePaperBackdrop';

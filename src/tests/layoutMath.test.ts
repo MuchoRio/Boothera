@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cycleCameraZoomPreset } from '../config/cameraOptics';
 import { DEFAULT_CAPTION, LAYOUT_PRESETS } from '../config/presets';
 import {
   buildExportFilename,
@@ -9,7 +10,35 @@ import {
   formatLedDateStamp,
   getSlotAspect,
   getTotalSlotCount,
+  resolveClassicPanelRatio,
+  resolveEffectiveLayout,
 } from '../engine/layoutMath';
+import type { PaperBackgroundConfig, PrintWindowConfig } from '../types/booth';
+
+const BASE_PRINT_WINDOW: PrintWindowConfig = {
+  enabled: false,
+  outputMode: 'scene',
+  tone: 'warm-bw',
+  align: 'center',
+  widthPct: 0.36,
+  heightPct: 0.8,
+  offsetX: 0,
+  offsetY: 0,
+  noteText: '',
+  noteFont: 'gaegu',
+  noteOffsetX: 0,
+  noteOffsetY: 0,
+  staggeredNote: false,
+};
+
+const BASE_PAPER_BG: PaperBackgroundConfig = {
+  mode: 'preset',
+  customColor: '#ffffff',
+  patternId: 'diagonal',
+  patternColor: '#d6d3d1',
+  imageDataUrl: null,
+  imageFit: 'cover',
+};
 
 describe('layoutMath', () => {
   it('computes valid non-overlapping slot geometry for full and half modes', () => {
@@ -59,5 +88,50 @@ describe('layoutMath', () => {
     expect(formatDateStamp(fixedDate)).toBe('2026.12.02');
     expect(formatLedDateStamp(fixedDate)).toBe("'26 12 02");
     expect(buildExportFilename('4cut', 'half', fixedDate)).toBe('boothera-4cut-half-20261202-160509.png');
+  });
+
+  it('overrides Classic strip slot aspect via paperBackground.panelRatio in full and half modes', () => {
+    const fourCut = LAYOUT_PRESETS.find((p) => p.id === '4cut')!;
+    expect(resolveClassicPanelRatio('auto')).toBeNull();
+    expect(resolveClassicPanelRatio('1:1')).toBe(1);
+    expect(resolveClassicPanelRatio('3:4')).toBeCloseTo(3 / 4);
+    expect(resolveClassicPanelRatio('16:9')).toBeCloseTo(16 / 9);
+
+    const autoLayout = resolveEffectiveLayout(fourCut, BASE_PRINT_WINDOW, 'full', {
+      ...BASE_PAPER_BG,
+      panelRatio: 'auto',
+    });
+    expect(autoLayout.slotAspect).toBeCloseTo(fourCut.slotAspect);
+
+    const squareLayout = resolveEffectiveLayout(fourCut, BASE_PRINT_WINDOW, 'full', {
+      ...BASE_PAPER_BG,
+      panelRatio: '1:1',
+    });
+    expect(squareLayout.slotAspect).toBe(1);
+    expect(getSlotAspect(squareLayout, 'full')).toBe(1);
+    expect(getSlotAspect(squareLayout, 'half')).toBe(0.5);
+
+    const squareGeo = computeStripGeometry(squareLayout, 1, 'full');
+    expect(squareGeo.slots[0]!.width).toBe(squareGeo.slots[0]!.height);
+
+    const portraitLayout = resolveEffectiveLayout(fourCut, BASE_PRINT_WINDOW, 'full', {
+      ...BASE_PAPER_BG,
+      panelRatio: '3:4',
+    });
+    const wideLayout = resolveEffectiveLayout(fourCut, BASE_PRINT_WINDOW, 'half', {
+      ...BASE_PAPER_BG,
+      panelRatio: '16:9',
+    });
+    expect(portraitLayout.slotAspect).toBeCloseTo(3 / 4);
+    expect(wideLayout.slotAspect).toBeCloseTo(16 / 9);
+    expect(getSlotAspect(wideLayout, 'half')).toBeCloseTo(8 / 9);
+  });
+
+  it('cycles camera zoom across unified 0.5x / 1x / 1.5x / 2x / 4x presets', () => {
+    expect(cycleCameraZoomPreset(0.5)).toBe(1);
+    expect(cycleCameraZoomPreset(1)).toBe(1.5);
+    expect(cycleCameraZoomPreset(1.5)).toBe(2);
+    expect(cycleCameraZoomPreset(2)).toBe(4);
+    expect(cycleCameraZoomPreset(4)).toBe(0.5);
   });
 });

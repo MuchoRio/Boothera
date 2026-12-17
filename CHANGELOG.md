@@ -4,6 +4,15 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.32.0] - 2026-12-17
+
+### Added
+- **Classic `Panel Ratio` Parity (`booth.ts`, `layoutMath.ts`, `ClassicLayoutTabPanel.tsx`, `ClassicStripControls.tsx`, `StripPreviewPanel.tsx`)**: Added a 5-preset `Panel Ratio` selector (`Auto | 4:3 | 1:1 | 3:4 | 16:9`) to Free Strip & Split L | R `Layout` controls, persisted in `PaperBackgroundConfig.panelRatio`, and automatically hidden behind a helper note when an asymmetric collage template is active; propagated resolved `slotAspect` across live Hybrid viewfinder, Slot capture, crop modals, and 2x PNG / GIF / Video exports.
+
+### Changed
+- **Unified Classic Dispenser & Zoom Cycle (`DispenserActions.tsx`, `ViewfinderToolbar.tsx`, `cameraOptics.ts`)**: Removed the redundant `Edit` button from `DispenserHeader`, rendered `Undo` and `Reset` buttons only when actionable (`canUndo` / `filledCount > 0`), and upgraded `ViewfinderToolbar` zoom toggle from `0.5x`-only to the full `0.5x / 1x / 1.5x / 2x / 4x` cycle matching Pose Match.
+- **Dead Code Removal (`CompositionGridLines.tsx`, `SampleMatchLiveStack.tsx`, `HybridCameraStage.tsx`, `SlotLiveCameraOverlay.tsx`)**: Extracted `CompositionGridLines` into its own dedicated module and deleted unused `CameraZoomPill.tsx`.
+
 ## [1.31.0] - 2026-12-17
 
 ### Changed
