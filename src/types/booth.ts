@@ -158,5 +158,6 @@ export interface StripRenderOptions {
   showDateStamp: boolean;
   scale?: number;
   date?: Date;
+  skipForeground?: boolean;
   shouldAbort?: () => boolean;
 }

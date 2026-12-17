@@ -226,13 +226,15 @@ export async function renderPhotoStrip(
     ctx.restore();
   }
 
-  if (activeTemplate) {
-    drawFrameTemplateForeground(ctx, activeTemplate, { ...geometry, slotRects: geometry.cuts }, !skipDefaultFooter, normalizedCap);
+  if (!options.skipForeground) {
+    if (activeTemplate) {
+      drawFrameTemplateForeground(ctx, activeTemplate, { ...geometry, slotRects: geometry.cuts }, !skipDefaultFooter, normalizedCap);
+    }
+    if (!isSeamless && loadedCustomFrameOverlay && loadedCustomFrameOverlay.naturalWidth > 0) {
+      ctx.drawImage(loadedCustomFrameOverlay, 0, 0, geometry.width, geometry.height);
+    }
+    drawStickers(ctx, options.stickers, geometry.width, geometry.height, scale, options.selectedStickerId);
   }
-  if (!isSeamless && loadedCustomFrameOverlay && loadedCustomFrameOverlay.naturalWidth > 0) {
-    ctx.drawImage(loadedCustomFrameOverlay, 0, 0, geometry.width, geometry.height);
-  }
-  drawStickers(ctx, options.stickers, geometry.width, geometry.height, scale, options.selectedStickerId);
 }
 
 export async function exportStripPng(

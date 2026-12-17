@@ -14,10 +14,12 @@ import type {
   PaperBackgroundConfig,
   SplitMode,
   StripGeometry,
+  StripSticker,
   StyleOverridesMap,
 } from '../types/booth';
 import { CompositionGridLines } from './CompositionGridLines';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
+import { SlotLiveForegroundCanvas } from './SlotLiveForegroundCanvas';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
 import { ViewfinderPrintWindow } from './ViewfinderPrintWindow';
 
@@ -43,6 +45,8 @@ interface SlotLiveCameraOverlayProps {
   isSeamless?: boolean;
   frameOverlay: FrameOverlayId;
   cutPoseIds: ReadonlyArray<string>;
+  caption: string;
+  stickers: ReadonlyArray<StripSticker>;
   effects: EffectOptions;
   activeCountdown: number | null;
   flashActive: boolean;
@@ -56,7 +60,7 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
     mirror, cameraZoom, hasHardwareWide, cameraBrightness, showCompositionGrid,
     ghostOverlay, ghostOpacity, ghostFlip, filter, styleOverrides,
     frame, paperBackground, isSeamless = false, frameOverlay, cutPoseIds,
-    effects, activeCountdown, flashActive, isCapturing, onSelectSlot,
+    caption, stickers, effects, activeCountdown, flashActive, isCapturing, onSelectSlot,
   } = props;
 
   const isCameraReady = cameraStatus === 'ready';
@@ -167,6 +171,15 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
           maskColor={activeTemplate?.bgColor ?? '#161514'}
         />
       )}
+
+      <SlotLiveForegroundCanvas
+        geometry={geometry}
+        activeTemplate={activeTemplate}
+        customFrameOverlayUrl={paperBackground.customFrameOverlayUrl}
+        isSeamless={isSeamless}
+        caption={caption}
+        stickers={stickers}
+      />
 
       {geometry.slots.map((slot) => {
         if (slot.index === activeSlot.index) return null;

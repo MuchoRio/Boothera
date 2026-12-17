@@ -12,8 +12,11 @@ import { shouldRenderAmbientBackdrop } from '../engine/frameArtOsCollage';
 import { resolveFrameAnchors } from '../engine/frameArtMotifs';
 import { traceCutShapePath } from '../engine/frameShapes';
 import { computeStripGeometry } from '../engine/layoutMath';
+import { renderPhotoStrip } from '../engine/canvasRenderer';
+import { DEFAULT_MOOD_LIGHT } from '../engine/moodLightRenderer';
+import { DEFAULT_PRINT_WINDOW } from '../engine/printWindowRenderer';
 import { renderSampleMatchCanvas } from '../engine/sampleMatchRenderer';
-import type { CutShapeId } from '../types/booth';
+import type { CutShapeId, StripRenderOptions } from '../types/booth';
 import type { SampleMatchConfig } from '../types/sampleMatch';
 
 function createMockContext2D(): CanvasRenderingContext2D {
@@ -34,6 +37,7 @@ function createMockContext2D(): CanvasRenderingContext2D {
     clearRect: vi.fn(),
     fillRect: vi.fn(),
     strokeRect: vi.fn(),
+    rect: vi.fn(),
     drawImage: vi.fn(),
     beginPath: vi.fn(),
     closePath: vi.fn(),
@@ -50,6 +54,7 @@ function createMockContext2D(): CanvasRenderingContext2D {
     stroke: vi.fn(),
     translate: vi.fn(),
     rotate: vi.fn(),
+    scale: vi.fn(),
     fillText: vi.fn(),
     strokeText: vi.fn(),
     measureText: vi.fn(() => ({ width: 40 })),
@@ -224,5 +229,44 @@ describe('frameGallery', () => {
     const g = computeStripGeometry(getLayoutPreset(chatTpl.layoutId), 1, 'full', chatTpl.collageSlots);
     drawFrameTemplateBackdrop(ctx, chatTpl, g, { naturalWidth: 800, naturalHeight: 600 } as HTMLImageElement, wafflePaper);
     expect(ctx.drawImage).not.toHaveBeenCalled();
+  });
+
+  it('skips template foreground and stickers cleanly in renderPhotoStrip when skipForeground is true', async () => {
+    const baseOptions: StripRenderOptions = {
+      layout: getLayoutPreset('4cut'),
+      splitMode: 'full',
+      filter: getFilterPreset('original'),
+      frame: getFramePreset('cream'),
+      paperBackground: { ...DEFAULT_PAPER_BACKGROUND, frameTemplateId: 'toasty' },
+      frameOverlay: 'none',
+      bakePoseOverlay: false,
+      effects: {
+        vignette: false,
+        grainLevel: 'off',
+        ledDateStamp: false,
+        printWindow: DEFAULT_PRINT_WINDOW,
+        moodLight: DEFAULT_MOOD_LIGHT,
+      },
+      stickers: [{ id: 's1', content: 'STAR-TAG', xPct: 0.5, yPct: 0.5, size: 20, rotation: 0, outlined: false }],
+      caption: 'TOASTY DAY',
+      showDateStamp: false,
+      scale: 1,
+    };
+
+    const fullCtx = createMockContext2D();
+    await renderPhotoStrip({ width: 0, height: 0, getContext: () => fullCtx } as unknown as HTMLCanvasElement, [], baseOptions);
+    const fullTexts = vi.mocked(fullCtx.fillText).mock.calls.map((c) => c[0]);
+    expect(fullTexts).toContain('sweet day');
+    expect(fullTexts).toContain('STAR-TAG');
+
+    const slotCtx = createMockContext2D();
+    await renderPhotoStrip(
+      { width: 0, height: 0, getContext: () => slotCtx } as unknown as HTMLCanvasElement,
+      [],
+      { ...baseOptions, skipForeground: true },
+    );
+    const slotTexts = vi.mocked(slotCtx.fillText).mock.calls.map((c) => c[0]);
+    expect(slotTexts).not.toContain('sweet day');
+    expect(slotTexts).not.toContain('STAR-TAG');
   });
 });

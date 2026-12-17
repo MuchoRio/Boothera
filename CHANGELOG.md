@@ -4,6 +4,11 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.32.2] - 2026-12-17
+
+### Fixed
+- **Classic Slot Live View Foreground Z-Order (`SlotLiveForegroundCanvas.tsx`, `SlotLiveCameraOverlay.tsx`, `StripPreviewPanel.tsx`, `canvasRenderer.ts`, `booth.ts`)**: Separated illustrated `Photo Hug` frame foreground artwork, custom transparent PNG overlays, and stickers onto `SlotLiveForegroundCanvas` (`z-[15]`–`z-[17]`) rendered above the active `<video>` element (`z-0`), and added `StripRenderOptions.skipForeground` so Slot Live View avoids duplicate canvas draws and keeps frame mascots visible over live camera feeds.
+
 ## [1.32.1] - 2026-12-17
 
 ### Changed

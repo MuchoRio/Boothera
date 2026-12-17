@@ -139,8 +139,8 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
     renderPhotoStrip(targetCanvas, motion.activeShots, {
       layout, splitMode, filter, slotFilterOverrides: styleOverrides?.slotFilters,
       frame, paperBackground, frameOverlay, cutOverlayOverrides: styleOverrides?.cutOverlays,
-      cutPoseIds, bakePoseOverlay, effects, stickers, selectedStickerId, caption, showDateStamp, scale: 1,
-      shouldAbort: () => cancelled || seq !== renderSeqRef.current,
+      cutPoseIds, bakePoseOverlay, effects, stickers, selectedStickerId, caption, showDateStamp,
+      scale: 1, skipForeground: isSlotView, shouldAbort: () => cancelled || seq !== renderSeqRef.current,
     }).then(() => {
       if (cancelled || seq !== renderSeqRef.current) return;
       if (canvas.width !== targetCanvas.width) canvas.width = targetCanvas.width;
@@ -248,7 +248,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
                 showCompositionGrid={inlineCamera.showCompositionGrid} ghostOverlay={inlineCamera.ghostOverlay}
                 ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip} filter={filter} styleOverrides={styleOverrides}
                 frame={frame} paperBackground={paperBackground} isSeamless={isSeamless} frameOverlay={frameOverlay} cutPoseIds={cutPoseIds}
-                effects={effects} activeCountdown={inlineCamera.activeCountdown} flashActive={inlineCamera.flashActive}
+                caption={caption} stickers={stickers} effects={effects} activeCountdown={inlineCamera.activeCountdown} flashActive={inlineCamera.flashActive}
                 isCapturing={isCapturing} onSelectSlot={inlineCamera.onSelectSlot}
               />
             )}
