@@ -6,7 +6,7 @@ import type {
 } from '../types/booth';
 import type {
   SampleAssetItem, SampleCaptureMode, SampleCategory, SampleFrameStyle,
-  SampleMatchConfig, SampleOutputLayout, SamplePairCount, SamplePanelRatioPreset, SamplePosition,
+  SampleMatchConfig, SampleOutputLayout, SamplePairCount, SamplePanelRatioPreset, SamplePoseFit, SamplePosition,
 } from '../types/sampleMatch';
 import { PoseCaptureControls } from './PoseCaptureControls';
 import { PosePairExamples } from './PosePairExamples';
@@ -41,7 +41,7 @@ interface SampleMatchControlsProps {
   onEditActivePose?: () => void; isActivePoseEdited?: boolean; onResetActivePose?: () => void; onRemoveCustomSample?: (id: string) => void;
   onChangePosition: (pos: SamplePosition) => void; onChangeOutputLayout: (layout: SampleOutputLayout) => void;
   onChangeFrameStyle: (style: SampleFrameStyle) => void; onChangePairCount: (count: SamplePairCount) => void;
-  onChangePanelRatio?: (ratio: SamplePanelRatioPreset) => void;
+  onChangePanelRatio?: (ratio: SamplePanelRatioPreset) => void; onChangePoseFit?: (fit: SamplePoseFit) => void;
   onChangeCaptureMode: (mode: SampleCaptureMode) => void; onChangeTimer: (sec: TimerSeconds) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void; onSelectFilter: (id: FilterId) => void;
   onChangeEffects: (next: SampleEffectOptions) => void;
@@ -65,7 +65,7 @@ export function SampleMatchControls({
   caption, showDateStamp, timerSeconds,
   onSelectPairIndex, onSelectSample, onApplyPosePack, onShuffleAllPairs, onUploadCustomSample, onUploadPoseFile, onEditActivePose,
   isActivePoseEdited, onResetActivePose, onRemoveCustomSample, onChangePosition,
-  onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangePanelRatio, onChangeCaptureMode,
+  onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangePanelRatio, onChangePoseFit, onChangeCaptureMode,
   onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onChangeEffects, onChangeCutStyle, onChangeCutStyleOnlyUser, onSelectFrame,
   onChangePaperBackground, onUploadPaperImage, onClearPaperImage,
   onOpenFrameGallery, onSelectStudioMode,
@@ -182,9 +182,10 @@ export function SampleMatchControls({
 
           {onChangePanelRatio && (
             <PoseRatioControls
-              panelRatio={config.panelRatio ?? 'auto'} pairCount={config.pairCount} activePairIndex={activePairIndex}
+              panelRatio={config.panelRatio ?? 'auto'} poseFit={config.poseFit ?? 'fill'}
+              pairCount={config.pairCount} activePairIndex={activePairIndex}
               isActivePoseEdited={isActivePoseEdited} onChangePanelRatio={onChangePanelRatio}
-              onEditActivePose={onEditActivePose} onResetActivePose={onResetActivePose}
+              onChangePoseFit={onChangePoseFit} onEditActivePose={onEditActivePose} onResetActivePose={onResetActivePose}
             />
           )}
 

@@ -21,7 +21,7 @@ import type {
 } from '../types/booth';
 import type {
   SampleAssetItem, SampleCaptureMode, SampleFrameStyle, SampleMatchConfig,
-  SampleOutputLayout, SamplePairCount, SamplePanelRatioPreset, SamplePosition,
+  SampleOutputLayout, SamplePairCount, SamplePanelRatioPreset, SamplePoseFit, SamplePosition,
 } from '../types/sampleMatch';
 
 interface SharedSampleSettings {
@@ -117,6 +117,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   const setCutStyle = useCallback((cutStyle: FrameOverlayId) => patchConfig({ cutStyle }), [patchConfig]);
   const setCutStyleOnlyUser = useCallback((cutStyleOnlyUser: boolean) => patchConfig({ cutStyleOnlyUser }), [patchConfig]);
   const setPanelRatio = useCallback((panelRatio: SamplePanelRatioPreset) => patchConfig({ panelRatio }), [patchConfig]);
+  const setPoseFit = useCallback((poseFit: SamplePoseFit) => patchConfig({ poseFit }), [patchConfig]);
 
   const applySamplePosePack = useCallback((packId: string) => {
     const pack = SAMPLE_POSE_PACKS.find((p) => p.id === packId);
@@ -285,7 +286,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     isCameraOpen, setIsCameraOpen, isCapturing, isRecordingMotion, activeCountdown, flashActive, isExporting,
     exportingMotionFormat, isExportingMotion: exportingMotionFormat !== null,
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition, swapPosition, setOutputLayout,
-    toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, setCutStyle, setCutStyleOnlyUser, setPanelRatio,
+    toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, setCutStyle, setCutStyleOnlyUser, setPanelRatio, setPoseFit,
     applySamplePosePack, shuffleAllPairs, uploadCustomSample: assets.uploadCustomSample, addEditedCustomSample: assets.addEditedCustomSample,
     savePoseCropOverride: assets.savePoseCropOverride, resetPoseCropOverride: assets.resetPoseCropOverride,
     removeCustomSample: assets.removeCustomSample, isSampleEdited: assets.isSampleEdited,

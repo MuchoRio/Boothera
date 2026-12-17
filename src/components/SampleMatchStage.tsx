@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildSampleMatchPanels, type SampleLiveLayoutMode, type SampleLiveLayoutPreference } from '../config/sampleLibrary';
+import { hitTestSamplePanelAtPoint } from '../engine/poseFitMath';
 import { computeSampleMatchGeometry, renderSampleMatchCanvas } from '../engine/sampleMatchRenderer';
 import { playPrintDeliver } from '../engine/shutterAudio';
+import { hitTestSticker } from '../engine/stickerRenderer';
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
 import { useMotionPlayback } from '../hooks/useMotionPlayback';
 import { useStickerDrag } from '../hooks/useStickerDrag';
@@ -40,6 +42,7 @@ interface SampleMatchStageProps {
   onSelectSticker: (id: string | null) => void; onMoveSticker: (id: string, xPct: number, yPct: number) => void; onOpenStickers: () => void;
   onClearUserShots: () => void; onRetakeSlot: (idx: number) => void; onCropSlot: (idx: number) => void; onRetakeAll: () => void;
   onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void; onDownloadMotion: (format: 'gif' | 'video') => void;
+  onEditPosePair?: (pairIndex: number) => void;
 }
 
 export function SampleMatchStage(props: SampleMatchStageProps) {
@@ -52,7 +55,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     onCloseCamera, onStartCapture, onCancelCapture, onSelectUserSlot, onToggleMirror,
     onChangeZoom, onToggleWideCam, onToggleGrid, onChangeTimer, onChangeMotionDuration, onToggleMotionStyle,
     onChangeCaptureMode, onToggleOutputLayout, onSwapPosition, onSelectSticker, onMoveSticker, onOpenStickers,
-    onClearUserShots, onRetakeSlot, onCropSlot, onRetakeAll, onUploadUserPhotos, onDownloadPng, onDownloadMotion,
+    onClearUserShots, onRetakeSlot, onCropSlot, onRetakeAll, onUploadUserPhotos, onDownloadPng, onDownloadMotion, onEditPosePair,
   } = props;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -61,16 +64,14 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const deliveryTimerRef = useRef<number | null>(null);
   const prevFilledRef = useRef(filledCount);
   const pendingDeliveryRef = useRef(false);
+  const poseClickRef = useRef<{ pairIndex: number; x: number; y: number } | null>(null);
   const [liveLayoutPref, setLiveLayoutPref] = useState<SampleLiveLayoutPreference>('auto');
   const [trayView, setTrayView] = useState<'fit' | 'zoom'>('fit');
   const [fontsReadyTick, setFontsReadyTick] = useState(0);
   const [isDelivering, setIsDelivering] = useState(false);
   const [justDelivered, setJustDelivered] = useState(false);
 
-  const panels = useMemo(
-    () => buildSampleMatchPanels(config.pairCount, config.samplePosition),
-    [config.pairCount, config.samplePosition],
-  );
+  const panels = useMemo(() => buildSampleMatchPanels(config.pairCount, config.samplePosition), [config.pairCount, config.samplePosition]);
   const geometry = useMemo(() => computeSampleMatchGeometry(config, 1, pairAspects), [config, pairAspects]);
   const isSide = config.outputLayout === 'side';
   const isTallStack = (!isSide && config.pairCount > 1) || geometry.height / Math.max(1, geometry.width) > 1.45;
@@ -86,28 +87,41 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const liveLayout: SampleLiveLayoutMode = liveLayoutPref === 'auto' ? config.outputLayout : liveLayoutPref;
   const motion = useMotionPlayback(userShots, motionStyle, isCameraOpen);
 
-  useEffect(() => {
-    setLiveLayoutPref('auto');
-  }, [config.outputLayout]);
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    handlePointerDown(e);
+    poseClickRef.current = null;
+    if (!onEditPosePair) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const normX = (e.clientX - rect.left) / rect.width;
+    const normY = (e.clientY - rect.top) / rect.height;
+    if (stickers.length > 0 && hitTestSticker(stickers, normX, normY, geometry.width, geometry.height)) return;
+    const hitPanel = hitTestSamplePanelAtPoint(normX, normY, geometry);
+    if (hitPanel) poseClickRef.current = { pairIndex: hitPanel.pairIndex, x: e.clientX, y: e.clientY };
+  };
+  const handleCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    handlePointerUp();
+    const pending = poseClickRef.current;
+    poseClickRef.current = null;
+    if (pending && onEditPosePair && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) <= 6) {
+      onEditPosePair(pending.pairIndex);
+    }
+  };
+  const handleCanvasPointerCancel = () => { handlePointerUp(); poseClickRef.current = null; };
+
+  useEffect(() => { setLiveLayoutPref('auto'); }, [config.outputLayout]);
 
   const triggerDelivery = useCallback(() => {
     if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
-    setIsDelivering(false);
-    setJustDelivered(false);
+    setIsDelivering(false); setJustDelivered(false);
     if (soundEnabled) playPrintDeliver();
     window.requestAnimationFrame(() => {
       setIsDelivering(true);
-      deliveryTimerRef.current = window.setTimeout(() => {
-        setIsDelivering(false);
-        setJustDelivered(true);
-        deliveryTimerRef.current = null;
-      }, 1450);
+      deliveryTimerRef.current = window.setTimeout(() => { setIsDelivering(false); setJustDelivered(true); deliveryTimerRef.current = null; }, 1450);
     });
   }, [soundEnabled]);
 
-  useEffect(() => () => {
-    if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
-  }, []);
+  useEffect(() => () => { if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current); }, []);
 
   useEffect(() => {
     if (filledCount < userSlotCount) {
@@ -135,9 +149,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   }, []);
 
   useEffect(() => {
-    if (isCameraOpen) {
-      window.requestAnimationFrame(() => onReattachStream());
-    }
+    if (isCameraOpen) window.requestAnimationFrame(() => onReattachStream());
   }, [config.pairCount, config.samplePosition, focusUserSlot, isCameraOpen, liveLayout, onReattachStream]);
 
   useEffect(() => {
@@ -188,11 +200,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     : `${orderTag} · ${isSide ? 'SIDE' : 'STACK'} · ${framed ? 'FRAMED' : 'BORDERLESS'}`;
 
   return (
-    <section
-      aria-label="Pose Match Preview"
-      className="flex flex-col rounded-2xl border p-3 sm:p-4"
-      style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
-    >
+    <section aria-label="Pose Match Preview" className="flex flex-col rounded-2xl border p-3 sm:p-4" style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}>
       <PoseMatchHeader
         filledCount={filledCount} userSlotCount={userSlotCount} isCameraOpen={isCameraOpen}
         isTallStack={isTallStack} isCapturing={isCapturing} trayView={trayView}
@@ -228,9 +236,10 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
           <div className="relative inline-block w-full" style={{ maxWidth: stageMaxWidthCss }}>
             <canvas
               ref={canvasRef}
-              onPointerDown={handlePointerDown} onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp}
-              className={`block w-full rounded-[2px] shadow-md ${stickers.length > 0 ? 'touch-none cursor-grab active:cursor-grabbing' : ''}`}
+              onPointerDown={handleCanvasPointerDown} onPointerMove={handlePointerMove}
+              onPointerUp={handleCanvasPointerUp} onPointerCancel={handleCanvasPointerCancel}
+              title={onEditPosePair ? 'Click any pose panel to crop or adjust framing' : undefined}
+              className={`block w-full rounded-[2px] shadow-md ${stickers.length > 0 ? 'touch-none cursor-grab active:cursor-grabbing' : onEditPosePair ? 'cursor-pointer' : ''}`}
               style={{ height: 'auto', aspectRatio: `${geometry.width} / ${geometry.height}` }}
             />
           </div>
@@ -242,12 +251,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       )}
 
       {!isCameraOpen && motion.hasMotion && (
-        <MotionExportBar
-          isPlaying={motion.isPlaying} onTogglePlay={motion.togglePlay}
-          motionStyle={motionStyle} onToggleStyle={onToggleMotionStyle}
-          exportingFormat={exportingMotionFormat} isDisabled={isCapturing || filledCount === 0}
-          onSaveGif={() => onDownloadMotion('gif')} onSaveVideo={() => onDownloadMotion('video')}
-        />
+          <MotionExportBar isPlaying={motion.isPlaying} onTogglePlay={motion.togglePlay} motionStyle={motionStyle} onToggleStyle={onToggleMotionStyle} exportingFormat={exportingMotionFormat} isDisabled={isCapturing || filledCount === 0} onSaveGif={() => onDownloadMotion('gif')} onSaveVideo={() => onDownloadMotion('video')} />
       )}
 
       {isCameraOpen ? (
@@ -269,24 +273,12 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
       )}
 
       <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="hidden"
+        ref={fileInputRef} type="file" accept="image/*" multiple className="hidden"
         aria-label="Upload photos for Pose Match"
-        onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) {
-            onUploadUserPhotos(e.target.files);
-            e.target.value = '';
-          }
-        }}
+        onChange={(e) => { if (e.target.files?.length) { onUploadUserPhotos(e.target.files); e.target.value = ''; } }}
       />
-
       {statusNotice && (
-        <p role="status" className="mt-2 text-center text-xs font-medium" style={{ color: 'var(--hb-muted)' }}>
-          {statusNotice}
-        </p>
+        <p role="status" className="mt-2 text-center text-xs font-medium" style={{ color: 'var(--hb-muted)' }}>{statusNotice}</p>
       )}
     </section>
   );

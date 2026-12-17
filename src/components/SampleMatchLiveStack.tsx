@@ -7,6 +7,7 @@ import {
   type SampleLiveLayoutMode,
 } from '../config/sampleLibrary';
 import { clampCaption, formatDateStamp } from '../engine/layoutMath';
+import { isPoseFitContainActive } from '../engine/poseFitMath';
 import type { CameraStatus, CapturedShot, FilterPreset, FramePreset, PaperBackgroundConfig } from '../types/booth';
 import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../types/sampleMatch';
 import { CameraEmptyState } from './CameraEmptyState';
@@ -16,35 +17,16 @@ import { LiveFrameTemplateOverlay } from './LiveFrameTemplateOverlay';
 import { LivePaperBackdrop } from './LivePaperBackdrop';
 
 interface SampleMatchLiveStackProps {
-  config: SampleMatchConfig;
-  liveLayout: SampleLiveLayoutMode;
-  pairSamples: ReadonlyArray<SampleAssetItem | null>;
-  pairAspects: ReadonlyArray<number>;
-  userShots: ReadonlyArray<CapturedShot | null>;
-  userSlotCount: number;
-  focusUserSlot: number;
-  filter: FilterPreset;
-  vignette?: boolean;
-  frame: FramePreset;
-  paperBackground?: PaperBackgroundConfig;
-  caption: string;
-  showDateStamp?: boolean;
-  videoRef: React.RefObject<HTMLVideoElement | null>;
-  cameraStatus: CameraStatus;
-  cameraError: string | null;
-  mirror: boolean;
-  cameraZoom: number;
-  cameraBrightness: number;
-  showCompositionGrid: boolean;
-  hasHardwareWide: boolean;
-  isCapturing: boolean;
-  activeCountdown: number | null;
-  flashActive: boolean;
-  onStartCamera: () => void;
-  onTriggerUpload: () => void;
-  onChangeZoom: (val: number) => void;
-  onSelectUserSlot: (idx: number) => void;
-  onChangeCaptureMode: (mode: SampleCaptureMode) => void;
+  config: SampleMatchConfig; liveLayout: SampleLiveLayoutMode;
+  pairSamples: ReadonlyArray<SampleAssetItem | null>; pairAspects: ReadonlyArray<number>;
+  userShots: ReadonlyArray<CapturedShot | null>; userSlotCount: number; focusUserSlot: number;
+  filter: FilterPreset; vignette?: boolean; frame: FramePreset; paperBackground?: PaperBackgroundConfig;
+  caption: string; showDateStamp?: boolean; videoRef: React.RefObject<HTMLVideoElement | null>;
+  cameraStatus: CameraStatus; cameraError: string | null; mirror: boolean;
+  cameraZoom: number; cameraBrightness: number; showCompositionGrid: boolean;
+  hasHardwareWide: boolean; isCapturing: boolean; activeCountdown: number | null; flashActive: boolean;
+  onStartCamera: () => void; onTriggerUpload: () => void; onChangeZoom: (val: number) => void;
+  onSelectUserSlot: (idx: number) => void; onChangeCaptureMode: (mode: SampleCaptureMode) => void;
 }
 
 export function SampleMatchLiveStack({
@@ -76,8 +58,10 @@ export function SampleMatchLiveStack({
     Boolean(activeTemplate?.ambientPhotoBackdrop) ||
     (Boolean(activeTemplate) && (normalizedCap === activeTemplate!.defaultCaption || normalizedCap === 'BOOTHERA'));
   const liveRefWidth = isSideBySide ? 960 : 720;
+  const usePoseFitBlur = isPoseFitContainActive(config);
 
   const VIGNETTE_BG = { background: 'radial-gradient(circle, rgba(0,0,0,0) 56%, rgba(0,0,0,0.44) 100%)' } as const;
+  const sampleFilterCss = config.filterOnlyUser ? 'none' : filter.cssFilter;
   const samplePanel = (
     <div
       key="active-sample"
@@ -86,17 +70,20 @@ export function SampleMatchLiveStack({
       style={{ aspectRatio: String(activeAspect) }}
     >
       {activeSample ? (
-        <img
-          src={activeSample.url}
-          alt={activeSample.label}
-          className="h-full w-full object-cover"
-          style={{ filter: config.filterOnlyUser ? 'none' : filter.cssFilter }}
-        />
+        usePoseFitBlur ? (
+          <>
+            <img src={activeSample.url} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-md brightness-85 saturate-110" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/15" />
+            <img src={activeSample.url} alt={activeSample.label} className="relative z-[1] h-full w-full object-contain" style={{ filter: sampleFilterCss }} />
+          </>
+        ) : (
+          <img src={activeSample.url} alt={activeSample.label} className="h-full w-full object-cover" style={{ filter: sampleFilterCss }} />
+        )
       ) : (
         <div className="flex h-full items-center justify-center text-xs text-white/70">No pose selected</div>
       )}
       {vignette && !config.filterOnlyUser && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={VIGNETTE_BG} />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]" style={VIGNETTE_BG} />
       )}
       {applyToSample && (
         <CutStyleLiveCanvas

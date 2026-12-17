@@ -15,8 +15,9 @@ import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
 import { drawFrameSlotChromeBeforeCut, drawFrameTemplateBackdrop, drawFrameTemplateForeground } from './frameGalleryArt';
 import { traceCutShapePath } from './frameShapes';
 import { drawVignette, loadCachedImage } from './imageCache';
-import { clampCaption, computeCoverCropRect, formatDateStamp, formatLedDateStamp } from './layoutMath';
+import { clampCaption, formatDateStamp, formatLedDateStamp } from './layoutMath';
 import { drawFooterReadabilityPill, drawPaperBackground } from './paperRenderer';
+import { drawSamplePanelImage, isPoseFitContainActive } from './poseFitMath';
 import { drawStickers } from './stickerRenderer';
 
 export { exportSampleMatchMotion, exportSampleMatchPng } from './sampleMatchExporter';
@@ -180,6 +181,7 @@ export async function renderSampleMatchCanvas(
   }
 
   const cutStyle = options.config.cutStyle ?? 'none';
+  const usePoseFitBlur = isPoseFitContainActive(options.config);
 
   for (const panel of geometry.panels) {
     if (activeTemplate) {
@@ -196,10 +198,8 @@ export async function renderSampleMatchCanvas(
     ctx.clip();
 
     if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-      const crop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, panel.width / panel.height);
-      ctx.filter = applyFilter ? options.filter.cssFilter : 'none';
-      ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, panel.x, panel.y, panel.width, panel.height);
-      ctx.filter = 'none';
+      const filterCss = applyFilter ? options.filter.cssFilter : 'none';
+      drawSamplePanelImage(ctx, img, panel, filterCss, isSample && usePoseFitBlur);
       if (applyFilter && options.filter.overlayRgba) {
         ctx.fillStyle = options.filter.overlayRgba;
         ctx.fillRect(panel.x, panel.y, panel.width, panel.height);

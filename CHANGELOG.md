@@ -4,6 +4,15 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.29.0] - 2026-12-17
+
+### Added
+- **`Pose Fit: Fill | Fit (Full)` Mode with Ambient Blur Backdrop (`poseFitMath.ts`, `sampleMatchRenderer.ts`, `SampleMatchLiveStack.tsx`, `PoseRatioControls.tsx`, `useSampleMatch.ts`, `SampleMatchControls.tsx`, `SampleMatchWorkspace.tsx`)**:
+  - Added a `Pose Fit` segmented toggle (`Fill` vs `Fit (Full)`) directly beneath `Panel Ratio` whenever a fixed panel aspect ratio (`4:3`, `1:1`, `3:4`, `16:9`) is selected.
+  - Selecting **`Fit (Full)`** renders 100% of the pose image uncropped (`contain`) over a soft blurred ambient cover backdrop + subtle scrim, rendered identically across preview canvas, live viewfinder, and 2x PNG / GIF / Video exports (with downsampled canvas blur fallback for WebKit/iOS compatibility).
+- **1-Tap Canvas Pose Panel Crop (`SampleMatchStage.tsx`, `SampleMatchWorkspace.tsx`, `poseFitMath.ts`)**:
+  - Clicking any Pose panel (`role === 'sample'`) directly on the Pose Match preview canvas (when not dragging a sticker) selects that pair (`activePairIndex`) and opens `PhotoCropModal` on its lossless `originalUrl` for instant reframing.
+
 ## [1.28.1] - 2026-12-17
 
 ### Fixed

@@ -103,15 +103,14 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
     }
   };
 
-  const handleEditActivePose = () => {
-    const active = sampleMatch.pairSamples[sampleMatch.activePairIndex];
+  const handleEditActivePose = (pairIdx?: number) => {
+    const targetIdx = typeof pairIdx === 'number' ? pairIdx : sampleMatch.activePairIndex;
+    if (typeof pairIdx === 'number') sampleMatch.setActivePairIndex(pairIdx);
+    const active = sampleMatch.pairSamples[targetIdx];
     if (!active) return;
     setCropModal({
-      kind: 'edit-pose',
-      sampleId: active.id,
-      label: `${active.label} Edit`,
-      url: active.originalUrl ?? active.url,
-      isEdited: sampleMatch.isSampleEdited(active.id),
+      kind: 'edit-pose', sampleId: active.id, label: `${active.label} Edit`,
+      url: active.originalUrl ?? active.url, isEdited: sampleMatch.isSampleEdited(active.id),
       lockedAspect: resolveFixedSamplePanelAspect(sampleMatch.config.panelRatio) ?? undefined,
     });
   };
@@ -204,6 +203,7 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onUploadUserPhotos={(files) => sampleMatch.uploadUserPhotos(files)}
           onDownloadPng={sampleMatch.downloadPng}
           onDownloadMotion={sampleMatch.downloadMotion}
+          onEditPosePair={handleEditActivePose}
         />
         </div>
 
@@ -236,17 +236,13 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onSelectSample={sampleMatch.setSampleId}
             onApplyPosePack={sampleMatch.applySamplePosePack}
             onShuffleAllPairs={sampleMatch.shuffleAllPairs}
-            onUploadCustomSample={sampleMatch.uploadCustomSample}
-            onUploadPoseFile={handleOpenPoseUpload}
-            onEditActivePose={handleEditActivePose}
-            isActivePoseEdited={isActivePoseEdited}
+            onUploadCustomSample={sampleMatch.uploadCustomSample} onUploadPoseFile={handleOpenPoseUpload}
+            onEditActivePose={() => handleEditActivePose()} isActivePoseEdited={isActivePoseEdited}
             onResetActivePose={() => activePoseSample && sampleMatch.resetPoseCropOverride(activePoseSample.id)}
             onRemoveCustomSample={sampleMatch.removeCustomSample}
-            onChangePosition={sampleMatch.setSamplePosition}
-            onChangeOutputLayout={sampleMatch.setOutputLayout}
-            onChangeFrameStyle={sampleMatch.setFrameStyle}
-            onChangePairCount={sampleMatch.setPairCount}
-            onChangePanelRatio={sampleMatch.setPanelRatio}
+            onChangePosition={sampleMatch.setSamplePosition} onChangeOutputLayout={sampleMatch.setOutputLayout}
+            onChangeFrameStyle={sampleMatch.setFrameStyle} onChangePairCount={sampleMatch.setPairCount}
+            onChangePanelRatio={sampleMatch.setPanelRatio} onChangePoseFit={sampleMatch.setPoseFit}
             onChangeCaptureMode={sampleMatch.setCaptureMode}
             onChangeTimer={props.onChangeTimer}
             onChangeFilterOnlyUser={sampleMatch.setFilterOnlyUser}
