@@ -2,13 +2,12 @@ import { Layers } from 'lucide-react';
 import { BORDERLESS_FRAME_STYLE } from '../config/effectTargets';
 import type { SampleEffectOptions } from '../hooks/useStudioSettings';
 import type {
-  FilterId, FrameId, FrameOverlayId, FramePreset, PaperBackgroundConfig, StripSticker, StudioShootMode, TimerSeconds,
+  FilterId, FrameId, FrameOverlayId, FramePreset, PaperBackgroundConfig, StripSticker, StudioShootMode,
 } from '../types/booth';
 import type {
-  SampleAssetItem, SampleCaptureMode, SampleCategory, SampleFrameStyle,
-  SampleMatchConfig, SampleOutputLayout, SamplePairCount, SamplePanelRatioPreset, SamplePoseFit, SamplePosition,
+  SampleAssetItem, SampleCategory, SampleFrameStyle,
+  SampleMatchConfig, SamplePairCount, SamplePanelRatioPreset, SamplePoseFit,
 } from '../types/sampleMatch';
-import { PoseCaptureControls } from './PoseCaptureControls';
 import { PosePairExamples } from './PosePairExamples';
 import { PoseRatioControls } from './PoseRatioControls';
 import { PoseStyleTabPanel } from './PoseStyleTabPanel';
@@ -34,15 +33,13 @@ interface SampleMatchControlsProps {
   filledCount: number; stickerEditor: StickerEditorBridge;
   activePairIndex: number; activePairSampleId: string;
   filterId: FilterId; effects: SampleEffectOptions; frameId: FrameId; frame: FramePreset; paperBackground: PaperBackgroundConfig;
-  caption: string; showDateStamp: boolean; timerSeconds: TimerSeconds;
+  caption: string; showDateStamp: boolean;
   onSelectPairIndex: (idx: number) => void; onSelectSample: (id: string) => void;
   onApplyPosePack?: (packId: string) => void; onShuffleAllPairs?: (pool: readonly SampleAssetItem[]) => void;
   onUploadCustomSample: (file: File, category: SampleCategory) => void; onUploadPoseFile?: (file: File, category: SampleCategory) => void;
   onEditActivePose?: () => void; isActivePoseEdited?: boolean; onResetActivePose?: () => void; onRemoveCustomSample?: (id: string) => void;
-  onChangePosition: (pos: SamplePosition) => void; onChangeOutputLayout: (layout: SampleOutputLayout) => void;
   onChangeFrameStyle: (style: SampleFrameStyle) => void; onChangePairCount: (count: SamplePairCount) => void;
   onChangePanelRatio?: (ratio: SamplePanelRatioPreset) => void; onChangePoseFit?: (fit: SamplePoseFit) => void;
-  onChangeCaptureMode: (mode: SampleCaptureMode) => void; onChangeTimer: (sec: TimerSeconds) => void;
   onChangeFilterOnlyUser: (onlyUser: boolean) => void; onSelectFilter: (id: FilterId) => void;
   onChangeEffects: (next: SampleEffectOptions) => void;
   onChangeCutStyle: (style: FrameOverlayId) => void; onChangeCutStyleOnlyUser: (onlyUser: boolean) => void;
@@ -62,26 +59,15 @@ const SETUP_TABS: ReadonlyArray<{ id: PoseSetupTabId; label: string }> = [
 export function SampleMatchControls({
   config, samples, activeTab, onChangeTab, filledCount, stickerEditor,
   activePairIndex, activePairSampleId, filterId, effects, frameId, frame, paperBackground,
-  caption, showDateStamp, timerSeconds,
+  caption, showDateStamp,
   onSelectPairIndex, onSelectSample, onApplyPosePack, onShuffleAllPairs, onUploadCustomSample, onUploadPoseFile, onEditActivePose,
-  isActivePoseEdited, onResetActivePose, onRemoveCustomSample, onChangePosition,
-  onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangePanelRatio, onChangePoseFit, onChangeCaptureMode,
-  onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onChangeEffects, onChangeCutStyle, onChangeCutStyleOnlyUser, onSelectFrame,
+  isActivePoseEdited, onResetActivePose, onRemoveCustomSample,
+  onChangeFrameStyle, onChangePairCount, onChangePanelRatio, onChangePoseFit,
+  onChangeFilterOnlyUser, onSelectFilter, onChangeEffects, onChangeCutStyle, onChangeCutStyleOnlyUser, onSelectFrame,
   onChangePaperBackground, onUploadPaperImage, onClearPaperImage,
   onOpenFrameGallery, onSelectStudioMode,
   onChangeCaption, onToggleDateStamp,
 }: SampleMatchControlsProps) {
-  const isSide = config.outputLayout === 'side';
-  const orderOptions = isSide
-    ? [
-        { id: 'top' as const, title: 'Pose Left', sub: 'You on right' },
-        { id: 'bottom' as const, title: 'You Left', sub: 'Pose on right' },
-      ]
-    : [
-        { id: 'top' as const, title: 'Pose Top', sub: 'You below' },
-        { id: 'bottom' as const, title: 'You Top', sub: 'Pose below' },
-      ];
-
   const framedControls = config.frameStyle === 'framed' ? (
     <SampleFramedFinishControls
       frameId={frameId} onSelectFrame={onSelectFrame} paperBackground={paperBackground}
@@ -140,36 +126,6 @@ export function SampleMatchControls({
       {activeTab === 'layout' && (
         <div className="space-y-4">
           <StudioModeSwitcher activeMode="pose-match" onSelectMode={onSelectStudioMode} />
-          <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
-              Arrangement
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: 'stack' as const, title: 'Stack', sub: 'Top · Bottom' },
-                { id: 'side' as const, title: 'Side-by-Side', sub: 'Left · Right' },
-              ].map((opt) => {
-                const active = config.outputLayout === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onChangeOutputLayout(opt.id)}
-                    className="rounded-xl border px-3 py-2 text-left transition-colors"
-                    style={{
-                      backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
-                      borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
-                      color: active ? 'var(--hb-surface)' : 'var(--hb-ink)',
-                    }}
-                  >
-                    <div className="text-xs font-bold">{opt.title}</div>
-                    <div className="text-[11px] opacity-80">{opt.sub}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
 
           <PosePairExamples
             pairCount={config.pairCount}
@@ -186,42 +142,6 @@ export function SampleMatchControls({
               onChangePanelRatio={onChangePanelRatio} onChangePoseFit={onChangePoseFit}
             />
           )}
-
-          <PoseCaptureControls
-            pairCount={config.pairCount}
-            captureMode={config.captureMode}
-            timerSeconds={timerSeconds}
-            onChangeCaptureMode={onChangeCaptureMode}
-            onChangeTimer={onChangeTimer}
-          />
-
-          <div className="space-y-2">
-            <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
-              Order
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {orderOptions.map((opt) => {
-                const active = config.samplePosition === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onChangePosition(opt.id)}
-                    className="rounded-xl border px-3 py-2 text-left transition-colors"
-                    style={{
-                      backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
-                      borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
-                      color: active ? 'var(--hb-surface)' : 'var(--hb-ink)',
-                    }}
-                  >
-                    <div className="text-xs font-bold">{opt.title}</div>
-                    <div className="text-[11px] opacity-80">{opt.sub}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
 
           <div className="space-y-2">
             <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>

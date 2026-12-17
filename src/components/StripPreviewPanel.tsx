@@ -15,7 +15,6 @@ import type {
 } from '../types/booth';
 import type { InlineCameraProps } from '../types/inlineCamera';
 import { CameraEmptyState } from './CameraEmptyState';
-import { CameraZoomPill } from './CameraZoomPill';
 import { DispenserActionsFooter, DispenserHeader } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
 import { HybridCameraStage } from './HybridCameraStage';
@@ -206,26 +205,20 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
             showCompositionGrid={inlineCamera.showCompositionGrid} onToggleCompositionGrid={inlineCamera.onToggleCompositionGrid}
           />
         ) : undefined}
-        overlay={isSlotView ? (!isCameraReady ? (
+        overlay={isSlotView && !isCameraReady ? (
           <div className="absolute inset-0 z-10 bg-[#161514]/88">
             <CameraEmptyState
               cameraStatus={inlineCamera.cameraStatus} cameraError={inlineCamera.cameraError}
               onStartCamera={() => inlineCamera.onStartCamera()} onTriggerUpload={() => fileInputRef.current?.click()}
             />
           </div>
-        ) : (
-          <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center px-1.5">
-            <div className="pointer-events-auto max-w-full">
-              <CameraZoomPill zoom={inlineCamera.cameraZoom} onChangeZoom={inlineCamera.onChangeCameraZoom} disabled={isCapturing} />
-            </div>
-          </div>
-        )) : undefined}
+        ) : undefined}
       >
         {inlineCamera.isOpen && inlineCamera.viewMode === 'hybrid' ? (
             <HybridCameraStage
               videoRef={inlineCamera.videoRef} cameraStatus={inlineCamera.cameraStatus} cameraError={inlineCamera.cameraError}
               onStartCamera={inlineCamera.onStartCamera} mirror={inlineCamera.mirror} splitMode={splitMode}
-              cameraZoom={inlineCamera.cameraZoom} hasHardwareWide={inlineCamera.hasHardwareWide} onChangeCameraZoom={inlineCamera.onChangeCameraZoom}
+              cameraZoom={inlineCamera.cameraZoom} hasHardwareWide={inlineCamera.hasHardwareWide}
             cameraBrightness={inlineCamera.cameraBrightness} showCompositionGrid={inlineCamera.showCompositionGrid}
             showSplitLine={inlineCamera.showSplitLine} ghostOverlay={inlineCamera.ghostOverlay}
             ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip} frameOverlay={frameOverlay}

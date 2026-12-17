@@ -256,7 +256,6 @@ export default function ClassicStripWorkspace({
               layoutId={session.layoutId} onSelectLayout={session.setLayoutId}
               slotCount={session.layout.slotCount} splitMode={session.splitMode}
               onUseWideSingle={() => { session.setLayoutId('1cut'); session.setSplitMode('full'); onSplitModeChange?.('full'); }}
-              timerSeconds={session.timerSeconds} onChangeTimer={session.setTimerSeconds}
               filterId={session.filterId} onSelectFilter={session.setFilterId}
               effects={session.effects} onChangeEffects={session.setEffects} frameConfig={session.frameConfig}
               caption={session.caption} onChangeCaption={session.setCaption}

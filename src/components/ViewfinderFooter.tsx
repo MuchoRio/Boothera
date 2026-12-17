@@ -48,21 +48,16 @@ export function ViewfinderFooter({
       <button
         type="button"
         disabled={isCapturing}
-        onClick={cycleTimer}
-        aria-label={
-          timerSeconds === 0
-            ? 'Instant shutter (0s), tap to change'
-            : `Countdown timer ${timerSeconds} seconds, tap to change`
-        }
-        className="font-mono-tabular inline-flex h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-semibold disabled:opacity-60"
+        onClick={onCloseCamera}
+        className="inline-flex h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-semibold disabled:opacity-60"
         style={{
           backgroundColor: 'var(--hb-surface-alt)',
           borderColor: 'var(--hb-border)',
           color: 'var(--hb-ink)',
         }}
       >
-        <Timer className="h-3.5 w-3.5" />
-        <span>{timerSeconds}s</span>
+        <ArrowLeft className="h-4 w-4" />
+        <span>Back</span>
       </button>
 
       {onChangeMotionDuration && (
@@ -118,16 +113,22 @@ export function ViewfinderFooter({
       <button
         type="button"
         disabled={isCapturing}
-        onClick={onCloseCamera}
-        className="inline-flex h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-semibold disabled:opacity-60"
+        onClick={cycleTimer}
+        aria-label={
+          timerSeconds === 0
+            ? 'Instant shutter (0s), tap to change'
+            : `Countdown timer ${timerSeconds} seconds, tap to change`
+        }
+        title="Tap to change countdown timer (0s / 3s / 5s / 10s)"
+        className="font-mono-tabular inline-flex h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-xs font-semibold disabled:opacity-60"
         style={{
           backgroundColor: 'var(--hb-surface-alt)',
           borderColor: 'var(--hb-border)',
           color: 'var(--hb-ink)',
         }}
       >
-        <ArrowLeft className="h-4 w-4" />
-        <span>Strip</span>
+        <Timer className="h-3.5 w-3.5" />
+        <span>{timerSeconds}s</span>
       </button>
     </div>
   );

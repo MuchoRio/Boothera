@@ -4,6 +4,15 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.31.0] - 2026-12-17
+
+### Changed
+- **Clean Studio UI Overhaul (`PoseMatchHeader.tsx`, `SampleLiveToolbar.tsx`, `ViewfinderFooter.tsx`, `SampleMatchLiveStack.tsx`, `SampleMatchStage.tsx`, `SampleMatchControls.tsx`, `ClassicLayoutTabPanel.tsx`, `StripPreviewPanel.tsx`, `HybridCameraStage.tsx`)**:
+  - **Locked `Fit All` Preview**: Removed the `Fit All | Zoom` header toggle so tall strips always fit cleanly on one screen.
+  - **Consistent Header Controls (`Arrangement` + Dynamic `Order`)**: Moved `Stack | Side` and dynamic Order (`Pose Top` / `You Top` / `Pose Left` / `You Left`) permanently into the Pose Match stage header across all 3 states (`Before Take`, `Live Camera`, `After Take`), and show Clear (`Trash`) only when captured shots exist.
+  - **Optics-Only Live Toolbar & Unobstructed Video**: Removed floating `0.5x | 1x | 1.5x | 2x | 4x` pill overlays from live camera video across both Pose Match and Classic modes, replacing them with a compact zoom preset cycle button right beside `Flip Cam`, `3x3`, and `Mirror` inside `SampleLiveToolbar.tsx`.
+  - **Bottom-Right `Timer` & Streamlined 4-Block `Layout` Tab**: Moved countdown `Timer` (`0s / 3s / 5s / 10s`) to the bottom-right corner of `ViewfinderFooter.tsx`, moved `Back` + `Still` to the left, and removed duplicate `Arrangement`, `Timer`, `Take Pace`, and `Order` cards from both `Pose Match` and `Classic` `Layout` tabs (deleted unused `PoseCaptureControls.tsx`).
+
 ## [1.30.0] - 2026-12-17
 
 ### Added & Upgraded

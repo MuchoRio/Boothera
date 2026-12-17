@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { isWideZoom } from '../config/cameraOptics';
 import { resolveFixedSamplePanelAspect } from '../config/sampleLibrary';
 import { loadImageFileAsDataUrl } from '../engine/captureFrame';
 import type { DeleteConfirmRequest } from '../engine/deleteConfirmPolicy';
@@ -175,13 +174,12 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           onSelectUserSlot={(idx) => sampleMatch.setSelectedUserSlot(idx)}
           onToggleMirror={props.onToggleMirror}
           onChangeZoom={props.onChangeZoom}
-          onToggleWideCam={() => props.onChangeZoom(isWideZoom(props.cameraZoom) ? 1 : 0.5)}
           onToggleGrid={props.onToggleGrid}
           onChangeTimer={props.onChangeTimer}
           onChangeMotionDuration={props.onChangeMotionDuration}
           onToggleMotionStyle={props.onToggleMotionStyle}
           onChangeCaptureMode={sampleMatch.setCaptureMode}
-          onToggleOutputLayout={sampleMatch.toggleOutputLayout}
+          onChangeOutputLayout={sampleMatch.setOutputLayout}
           onSwapPosition={sampleMatch.swapPosition}
           onSelectSticker={sampleMatch.setSelectedStickerId}
           onMoveSticker={sampleMatch.moveSticker}
@@ -231,7 +229,6 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             paperBackground={props.paperBackground}
             caption={props.caption}
             showDateStamp={props.showDateStamp}
-            timerSeconds={props.timerSeconds}
             onSelectPairIndex={sampleMatch.setActivePairIndex}
             onSelectSample={sampleMatch.setSampleId}
             onApplyPosePack={sampleMatch.applySamplePosePack}
@@ -240,11 +237,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onEditActivePose={() => handleEditActivePose()} isActivePoseEdited={isActivePoseEdited}
             onResetActivePose={() => activePoseSample && sampleMatch.resetPoseCropOverride(activePoseSample.id)}
             onRemoveCustomSample={sampleMatch.removeCustomSample}
-            onChangePosition={sampleMatch.setSamplePosition} onChangeOutputLayout={sampleMatch.setOutputLayout}
             onChangeFrameStyle={sampleMatch.setFrameStyle} onChangePairCount={sampleMatch.setPairCount}
             onChangePanelRatio={sampleMatch.setPanelRatio} onChangePoseFit={sampleMatch.setPoseFit}
-            onChangeCaptureMode={sampleMatch.setCaptureMode}
-            onChangeTimer={props.onChangeTimer}
             onChangeFilterOnlyUser={sampleMatch.setFilterOnlyUser}
             onSelectFilter={props.onSelectFilter}
             onChangeEffects={props.onChangeEffects}

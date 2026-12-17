@@ -5,7 +5,7 @@ import { hasAnyGuideOverlay } from '../config/slotStyleOverrides';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
 import type {
   CapturedShot, EffectOptions, FilterId, FrameOverlayId, LayoutId, SplitMode,
-  StripCutGroup, StripFrameStyle, StripSlotRect, StripSticker, StudioShootMode, TimerSeconds,
+  StripCutGroup, StripFrameStyle, StripSlotRect, StripSticker, StudioShootMode,
 } from '../types/booth';
 import { ClassicLayoutTabPanel } from './ClassicLayoutTabPanel';
 import { ClassicStickersTabPanel } from './ClassicStickersTabPanel';
@@ -23,8 +23,6 @@ interface ClassicStripControlsProps {
   slotCount: number;
   splitMode: SplitMode;
   onUseWideSingle: () => void;
-  timerSeconds: TimerSeconds;
-  onChangeTimer: (sec: TimerSeconds) => void;
   filterId: FilterId;
   onSelectFilter: (id: FilterId) => void;
   effects: EffectOptions;
@@ -67,7 +65,7 @@ const SETUP_TABS: ReadonlyArray<{ id: ClassicSetupTabId; label: string }> = [
 export function ClassicStripControls(props: ClassicStripControlsProps) {
   const {
     activeTab, onChangeTab, layoutId, onSelectLayout, slotCount, splitMode, onUseWideSingle,
-    timerSeconds, onChangeTimer, filterId, onSelectFilter, effects, onChangeEffects, frameConfig,
+    filterId, onSelectFilter, effects, onChangeEffects, frameConfig,
     caption, onChangeCaption, showDateStamp, onToggleDateStamp,
     onOpenFrameGallery, onSelectStudioMode,
   } = props;
@@ -156,12 +154,10 @@ export function ClassicStripControls(props: ClassicStripControlsProps) {
         <ClassicLayoutTabPanel
           splitMode={splitMode}
           layoutId={layoutId}
-          timerSeconds={timerSeconds}
           currentFrameStyle={currentFrameStyle}
           framedControls={framedControls}
           onSelectStudioMode={onSelectStudioMode}
           onSelectLayout={onSelectLayout}
-          onChangeTimer={onChangeTimer}
           onChangeFrameStyle={setFrameStyle}
         />
       )}

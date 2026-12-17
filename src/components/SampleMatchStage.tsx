@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { buildSampleMatchPanels, type SampleLiveLayoutMode, type SampleLiveLayoutPreference } from '../config/sampleLibrary';
+import { buildSampleMatchPanels } from '../config/sampleLibrary';
 import { hitTestSamplePanelAtPoint } from '../engine/poseFitMath';
 import { computeSampleMatchGeometry, renderSampleMatchCanvas } from '../engine/sampleMatchRenderer';
 import { playPrintDeliver } from '../engine/shutterAudio';
@@ -11,7 +11,7 @@ import type {
   CameraStatus, CapturedShot, EffectOptions, FilterPreset, FramePreset,
   MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig, StripSticker, TimerSeconds,
 } from '../types/booth';
-import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../types/sampleMatch';
+import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig, SampleOutputLayout } from '../types/sampleMatch';
 import { DispenserActionsFooter } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
 import { MotionExportBar } from './MotionExportBar';
@@ -35,10 +35,10 @@ interface SampleMatchStageProps {
   timerSeconds: TimerSeconds; motionDuration: MotionClipDuration; motionStyle: MotionPlaybackStyle;
   onStartCamera: () => void; onSwitchCamera: (deviceId: string) => void; onReattachStream: () => void;
   onOpenCamera: () => void; onCloseCamera: () => void; onStartCapture: () => void; onCancelCapture: () => void;
-  onSelectUserSlot: (idx: number) => void; onToggleMirror: () => void; onChangeZoom: (val: number) => void; onToggleWideCam: () => void;
+  onSelectUserSlot: (idx: number) => void; onToggleMirror: () => void; onChangeZoom: (val: number) => void;
   onToggleGrid: () => void; onChangeTimer: (sec: TimerSeconds) => void; onChangeMotionDuration: (sec: MotionClipDuration) => void;
   onToggleMotionStyle: () => void; onChangeCaptureMode: (mode: SampleCaptureMode) => void;
-  onToggleOutputLayout: () => void; onSwapPosition: () => void;
+  onChangeOutputLayout: (layout: SampleOutputLayout) => void; onSwapPosition: () => void;
   onSelectSticker: (id: string | null) => void; onMoveSticker: (id: string, xPct: number, yPct: number) => void; onOpenStickers: () => void;
   onClearUserShots: () => void; onRetakeSlot: (idx: number) => void; onCropSlot: (idx: number) => void; onRetakeAll: () => void;
   onUploadUserPhotos: (files: FileList) => void; onDownloadPng: () => void; onDownloadMotion: (format: 'gif' | 'video') => void;
@@ -53,8 +53,8 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness, hasHardwareWide,
     showCompositionGrid, timerSeconds, motionDuration, motionStyle, onStartCamera, onSwitchCamera, onReattachStream, onOpenCamera,
     onCloseCamera, onStartCapture, onCancelCapture, onSelectUserSlot, onToggleMirror,
-    onChangeZoom, onToggleWideCam, onToggleGrid, onChangeTimer, onChangeMotionDuration, onToggleMotionStyle,
-    onChangeCaptureMode, onToggleOutputLayout, onSwapPosition, onSelectSticker, onMoveSticker, onOpenStickers,
+    onChangeZoom, onToggleGrid, onChangeTimer, onChangeMotionDuration, onToggleMotionStyle,
+    onChangeCaptureMode, onChangeOutputLayout, onSwapPosition, onSelectSticker, onMoveSticker, onOpenStickers,
     onClearUserShots, onRetakeSlot, onCropSlot, onRetakeAll, onUploadUserPhotos, onDownloadPng, onDownloadMotion, onEditPosePair,
   } = props;
 
@@ -65,8 +65,6 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const prevFilledRef = useRef(filledCount);
   const pendingDeliveryRef = useRef(false);
   const poseClickRef = useRef<{ pairIndex: number; x: number; y: number } | null>(null);
-  const [liveLayoutPref, setLiveLayoutPref] = useState<SampleLiveLayoutPreference>('auto');
-  const [trayView, setTrayView] = useState<'fit' | 'zoom'>('fit');
   const [fontsReadyTick, setFontsReadyTick] = useState(0);
   const [isDelivering, setIsDelivering] = useState(false);
   const [justDelivered, setJustDelivered] = useState(false);
@@ -74,17 +72,14 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const panels = useMemo(() => buildSampleMatchPanels(config.pairCount, config.samplePosition), [config.pairCount, config.samplePosition]);
   const geometry = useMemo(() => computeSampleMatchGeometry(config, 1, pairAspects), [config, pairAspects]);
   const isSide = config.outputLayout === 'side';
-  const isTallStack = (!isSide && config.pairCount > 1) || geometry.height / Math.max(1, geometry.width) > 1.45;
   const stripAspect = geometry.width / Math.max(1, geometry.height);
   const maxAllowedWidth = isSide ? 580 : 440;
-  const fitWidthCss = `min(100%, ${maxAllowedWidth}px, calc(clamp(430px, 100dvh - 340px, 540px) * ${stripAspect.toFixed(4)}))`;
-  const zoomWidthCss = `min(100%, ${isSide ? 580 : (geometry.height / Math.max(1, geometry.width) > 1.55 ? 380 : 440)}px)`;
-  const stageMaxWidthCss = trayView === 'fit' ? fitWidthCss : zoomWidthCss;
+  const stageMaxWidthCss = `min(100%, ${maxAllowedWidth}px, calc(clamp(430px, 100dvh - 340px, 540px) * ${stripAspect.toFixed(4)}))`;
   const framed = config.frameStyle === 'framed';
   const { handlePointerDown, handlePointerMove, handlePointerUp } = useStickerDrag({
     width: geometry.width, height: geometry.height, stickers, onSelectSticker, onMoveSticker,
   });
-  const liveLayout: SampleLiveLayoutMode = liveLayoutPref === 'auto' ? config.outputLayout : liveLayoutPref;
+  const liveLayout = config.outputLayout;
   const motion = useMotionPlayback(userShots, motionStyle, isCameraOpen);
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -108,8 +103,6 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     }
   };
   const handleCanvasPointerCancel = () => { handlePointerUp(); poseClickRef.current = null; };
-
-  useEffect(() => { setLiveLayoutPref('auto'); }, [config.outputLayout]);
 
   const triggerDelivery = useCallback(() => {
     if (deliveryTimerRef.current !== null) window.clearTimeout(deliveryTimerRef.current);
@@ -202,22 +195,18 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   return (
     <section aria-label="Pose Match Preview" className="flex flex-col rounded-2xl border p-3 sm:p-4" style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}>
       <PoseMatchHeader
-        filledCount={filledCount} userSlotCount={userSlotCount} isCameraOpen={isCameraOpen}
-        isTallStack={isTallStack} isCapturing={isCapturing} trayView={trayView}
-        outputLayout={config.outputLayout} onChangeTrayView={setTrayView}
-        onToggleOutputLayout={onToggleOutputLayout} onSwapPosition={onSwapPosition} onClearUserShots={onClearUserShots}
+        filledCount={filledCount} userSlotCount={userSlotCount} isCameraOpen={isCameraOpen} isCapturing={isCapturing}
+        outputLayout={config.outputLayout} samplePosition={config.samplePosition}
+        onChangeOutputLayout={onChangeOutputLayout} onSwapPosition={onSwapPosition} onClearUserShots={onClearUserShots}
       />
 
       <DispenserChute
-        isDelivering={isDelivering} isLive={isCameraOpen}
-        scrollableViewport={!isCameraOpen && isTallStack && trayView === 'zoom'} statusText={statusText}
+        isDelivering={isDelivering} isLive={isCameraOpen} statusText={statusText}
         toolbar={isCameraOpen ? (
           <SampleLiveToolbar
-            samplePosition={config.samplePosition} liveLayout={liveLayout}
             showCompositionGrid={showCompositionGrid} mirror={mirror} cameraZoom={cameraZoom}
             devices={devices} selectedDeviceId={selectedDeviceId} isCapturing={isCapturing}
-            onSwapPosition={onSwapPosition} onToggleLiveLayout={() => setLiveLayoutPref(liveLayout === 'side' ? 'stack' : 'side')}
-            onToggleWideCam={onToggleWideCam} onToggleGrid={onToggleGrid} onToggleMirror={onToggleMirror} onSwitchCamera={onSwitchCamera}
+            onChangeZoom={onChangeZoom} onToggleGrid={onToggleGrid} onToggleMirror={onToggleMirror} onSwitchCamera={onSwitchCamera}
           />
         ) : undefined}
       >
@@ -229,7 +218,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
             mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness} hasHardwareWide={hasHardwareWide}
             showCompositionGrid={showCompositionGrid} isCapturing={isCapturing}
             activeCountdown={activeCountdown} flashActive={flashActive} onStartCamera={onStartCamera}
-            onTriggerUpload={() => fileInputRef.current?.click()} onChangeZoom={onChangeZoom}
+            onTriggerUpload={() => fileInputRef.current?.click()}
             onSelectUserSlot={onSelectUserSlot} onChangeCaptureMode={onChangeCaptureMode}
           />
         ) : (

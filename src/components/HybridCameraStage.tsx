@@ -18,7 +18,7 @@ import type {
 } from '../types/booth';
 export type { InlineCameraProps } from '../types/inlineCamera';
 import { CameraEmptyState } from './CameraEmptyState';
-import { CameraZoomPill, CompositionGridLines } from './CameraZoomPill';
+import { CompositionGridLines } from './CameraZoomPill';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
 import { InlineMiniStrip } from './InlineMiniStrip';
 import { ViewfinderGuides } from './ViewfinderGuides';
@@ -34,7 +34,6 @@ interface HybridCameraStageProps {
   mirror: boolean;
   cameraZoom: number;
   hasHardwareWide: boolean;
-  onChangeCameraZoom: (val: number) => void;
   cameraBrightness: number;
   showCompositionGrid: boolean;
   splitMode: SplitMode;
@@ -69,7 +68,7 @@ interface HybridCameraStageProps {
 export function HybridCameraStage(props: HybridCameraStageProps) {
   const {
     videoRef, cameraStatus, cameraError, onStartCamera,
-    mirror, cameraZoom, hasHardwareWide, onChangeCameraZoom, cameraBrightness, showCompositionGrid,
+    mirror, cameraZoom, hasHardwareWide, cameraBrightness, showCompositionGrid,
     splitMode, showSplitLine, ghostOverlay, ghostOpacity, ghostFlip,
     frameOverlay, customPoseIds, showIdeaCard, customRefImageUrl,
     onCycleCutPose, onToggleIdeaCard, onClearPoseRefImage,
@@ -225,11 +224,6 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
               onToggleCard={onToggleIdeaCard}
               onClearCustomRef={onClearPoseRefImage}
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex justify-center px-1.5">
-              <div className="pointer-events-auto max-w-full">
-                <CameraZoomPill zoom={cameraZoom} onChangeZoom={onChangeCameraZoom} disabled={isCapturing} />
-              </div>
-            </div>
           </>
         )}
 

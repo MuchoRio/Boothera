@@ -1,30 +1,26 @@
 import type { ReactNode } from 'react';
 import { BORDERLESS_FRAME_STYLE } from '../config/effectTargets';
-import { LAYOUT_PRESETS, TIMER_OPTIONS } from '../config/presets';
-import type { LayoutId, SplitMode, StripFrameStyle, StudioShootMode, TimerSeconds } from '../types/booth';
+import { LAYOUT_PRESETS } from '../config/presets';
+import type { LayoutId, SplitMode, StripFrameStyle, StudioShootMode } from '../types/booth';
 import { StudioModeSwitcher } from './StudioModeSwitcher';
 
 interface ClassicLayoutTabPanelProps {
   splitMode: SplitMode;
   layoutId: LayoutId;
-  timerSeconds: TimerSeconds;
   currentFrameStyle: StripFrameStyle;
   framedControls: ReactNode;
   onSelectStudioMode?: (mode: StudioShootMode) => void;
   onSelectLayout: (id: LayoutId) => void;
-  onChangeTimer: (sec: TimerSeconds) => void;
   onChangeFrameStyle: (style: StripFrameStyle) => void;
 }
 
 export function ClassicLayoutTabPanel({
   splitMode,
   layoutId,
-  timerSeconds,
   currentFrameStyle,
   framedControls,
   onSelectStudioMode,
   onSelectLayout,
-  onChangeTimer,
   onChangeFrameStyle,
 }: ClassicLayoutTabPanelProps) {
   return (
@@ -75,34 +71,6 @@ export function ClassicLayoutTabPanel({
                   ))}
                 </div>
                 <span className="shrink-0 whitespace-nowrap text-xs font-semibold">{preset.shortLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <p className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
-          Timer
-        </p>
-        <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Countdown timer seconds">
-          {TIMER_OPTIONS.map((sec) => {
-            const active = timerSeconds === sec;
-            return (
-              <button
-                key={sec}
-                type="button"
-                aria-pressed={active}
-                aria-label={sec === 0 ? 'Instant shutter (0 seconds)' : `${sec} seconds timer`}
-                onClick={() => onChangeTimer(sec)}
-                className="font-mono-tabular h-9 shrink-0 whitespace-nowrap rounded-lg border text-xs font-semibold transition-colors"
-                style={{
-                  backgroundColor: active ? 'var(--hb-ink)' : 'var(--hb-surface-alt)',
-                  borderColor: active ? 'var(--hb-ink)' : 'var(--hb-border)',
-                  color: active ? 'var(--hb-surface)' : 'var(--hb-ink)',
-                }}
-              >
-                {sec}s
               </button>
             );
           })}

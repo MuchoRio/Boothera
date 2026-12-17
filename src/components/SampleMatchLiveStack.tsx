@@ -12,7 +12,7 @@ import { isPoseFitContainActive } from '../engine/poseFitMath';
 import type { CameraStatus, CapturedShot, FilterPreset, FramePreset, PaperBackgroundConfig } from '../types/booth';
 import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../types/sampleMatch';
 import { CameraEmptyState } from './CameraEmptyState';
-import { CameraZoomPill, CompositionGridLines } from './CameraZoomPill';
+import { CompositionGridLines } from './CameraZoomPill';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
 import { LiveFrameTemplateOverlay } from './LiveFrameTemplateOverlay';
 import { LivePaperBackdrop } from './LivePaperBackdrop';
@@ -26,7 +26,7 @@ interface SampleMatchLiveStackProps {
   cameraStatus: CameraStatus; cameraError: string | null; mirror: boolean;
   cameraZoom: number; cameraBrightness: number; showCompositionGrid: boolean;
   hasHardwareWide: boolean; isCapturing: boolean; activeCountdown: number | null; flashActive: boolean;
-  onStartCamera: () => void; onTriggerUpload: () => void; onChangeZoom: (val: number) => void;
+  onStartCamera: () => void; onTriggerUpload: () => void;
   onSelectUserSlot: (idx: number) => void; onChangeCaptureMode: (mode: SampleCaptureMode) => void;
 }
 
@@ -35,7 +35,7 @@ export function SampleMatchLiveStack({
   filter, vignette = false, frame, paperBackground, caption, showDateStamp = true, videoRef, cameraStatus, cameraError, mirror,
   cameraZoom, cameraBrightness, showCompositionGrid, hasHardwareWide, isCapturing,
   activeCountdown, flashActive, onStartCamera, onTriggerUpload,
-  onChangeZoom, onSelectUserSlot, onChangeCaptureMode,
+  onSelectUserSlot, onChangeCaptureMode,
 }: SampleMatchLiveStackProps) {
   const isCameraReady = cameraStatus === 'ready';
   const framed = config.frameStyle === 'framed';
@@ -137,13 +137,6 @@ export function SampleMatchLiveStack({
           paperBackground={resolvedPaperBg} cutPoseIds={[]} drawPoses={false} maskColor={framed ? undefined : '#161514'}
           forcedCutShape={userTemplateShape} forcedBorderColor={activeTemplate?.slotBorderColor}
         />
-      )}
-      {isCameraReady && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center px-1.5">
-          <div className="pointer-events-auto max-w-full">
-            <CameraZoomPill zoom={cameraZoom} onChangeZoom={onChangeZoom} disabled={isCapturing} />
-          </div>
-        </div>
       )}
       {activeCountdown !== null && (
         <div aria-live="assertive" className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/30">
