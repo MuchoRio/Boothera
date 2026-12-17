@@ -86,39 +86,44 @@ export function SampleGalleryPicker({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={visibleSamples.length <= 1}
-            onClick={handleShuffle}
-            aria-label="Pick a random pose"
-            title="Pick a random pose"
-            className="inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold disabled:opacity-45"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-          >
-            <Shuffle className="h-3.5 w-3.5 shrink-0" />
-            <span>Shuffle</span>
-          </button>
-          {onEditActivePose && (
-            <button type="button" onClick={onEditActivePose} aria-label="Crop, flip, or reshape active pose" title="Edit active pose shape & orientation" className="inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold" style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}>
-              <Crop className="h-3.5 w-3.5 shrink-0" /><span>Edit</span>
-            </button>
-          )}
-          {isActivePoseEdited && onResetActivePose && (
-            <button type="button" onClick={onResetActivePose} aria-label="Restore active pose to original" title="Restore original pose" className="inline-flex h-9 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold" style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}>
-              <RotateCcw className="h-3.5 w-3.5 shrink-0" /><span>Reset</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => sampleInputRef.current?.click()}
-            className="inline-flex h-9 flex-[1.35] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-          >
-            <Upload className="h-3.5 w-3.5 shrink-0" />
-            <span>Upload Pose</span>
-          </button>
-        </div>
+        {(() => {
+          const showReset = Boolean(isActivePoseEdited && onResetActivePose);
+          const btnClass = `inline-flex h-9 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold ${showReset ? 'w-full' : ''}`;
+          const btnStyle = { backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' };
+          return (
+            <div className={showReset ? 'grid grid-cols-2 gap-1.5' : 'flex flex-wrap items-center gap-1.5'}>
+              <button type="button" disabled={visibleSamples.length <= 1} onClick={handleShuffle} aria-label="Pick a random pose" title="Pick a random pose" className={`${btnClass} ${showReset ? '' : 'flex-1'} disabled:opacity-45`} style={btnStyle}>
+                <Shuffle className="h-3.5 w-3.5 shrink-0" /><span>Shuffle</span>
+              </button>
+              {showReset ? (
+                <>
+                  <button type="button" onClick={() => sampleInputRef.current?.click()} className={btnClass} style={btnStyle}>
+                    <Upload className="h-3.5 w-3.5 shrink-0" /><span>Upload Pose</span>
+                  </button>
+                  {onEditActivePose && (
+                    <button type="button" onClick={onEditActivePose} aria-label="Crop, flip, or reshape active pose" title="Edit active pose shape & orientation" className={btnClass} style={btnStyle}>
+                      <Crop className="h-3.5 w-3.5 shrink-0" /><span>Edit</span>
+                    </button>
+                  )}
+                  <button type="button" onClick={onResetActivePose} aria-label="Restore active pose to original" title="Restore original pose" className={btnClass} style={btnStyle}>
+                    <RotateCcw className="h-3.5 w-3.5 shrink-0" /><span>Reset</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  {onEditActivePose && (
+                    <button type="button" onClick={onEditActivePose} aria-label="Crop, flip, or reshape active pose" title="Edit active pose shape & orientation" className={`${btnClass} flex-1`} style={btnStyle}>
+                      <Crop className="h-3.5 w-3.5 shrink-0" /><span>Edit</span>
+                    </button>
+                  )}
+                  <button type="button" onClick={() => sampleInputRef.current?.click()} className={`${btnClass} flex-[1.35] px-2.5`} style={btnStyle}>
+                    <Upload className="h-3.5 w-3.5 shrink-0" /><span>Upload Pose</span>
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })()}
         <input
           ref={sampleInputRef}
           type="file"

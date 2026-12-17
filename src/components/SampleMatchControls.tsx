@@ -183,9 +183,7 @@ export function SampleMatchControls({
           {onChangePanelRatio && (
             <PoseRatioControls
               panelRatio={config.panelRatio ?? 'auto'} poseFit={config.poseFit ?? 'fill'}
-              pairCount={config.pairCount} activePairIndex={activePairIndex}
-              isActivePoseEdited={isActivePoseEdited} onChangePanelRatio={onChangePanelRatio}
-              onChangePoseFit={onChangePoseFit} onEditActivePose={onEditActivePose} onResetActivePose={onResetActivePose}
+              onChangePanelRatio={onChangePanelRatio} onChangePoseFit={onChangePoseFit}
             />
           )}
 

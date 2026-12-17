@@ -4,6 +4,12 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.29.2] - 2026-12-17
+
+### Fixed
+- **Responsive 4-Button Pose Gallery Toolbar (`SampleGalleryPicker.tsx`)**: Switched the `Shuffle | Upload Pose | Edit | Reset` row to a balanced `2x2` grid (`grid-cols-2`, `min-w-0 w-full`) whenever `Reset` is visible (and `flex-wrap` + `min-w-0` in 3-button state) so `Upload Pose` never overflows past the inspector border on 360px sidebars or narrow mobile screens.
+- **Cleaner Layout Tab Controls (`PoseRatioControls.tsx`, `SampleMatchControls.tsx`)**: Removed the confusing single-pair `Crop Pose 01` / `Reset` buttons from the `Layout` tab (which did not have a pair selector) and kept a clear hint guiding users to tap any pose panel on the preview canvas directly or edit/reset per pair inside `Poses`.
+
 ## [1.29.1] - 2026-12-17
 
 ### Fixed
