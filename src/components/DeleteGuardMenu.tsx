@@ -36,10 +36,10 @@ export function DeleteGuardMenu({ status, onSelectChoice }: DeleteGuardMenuProps
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label={`Photo delete prompt: ${status.label}`}
+        aria-label={`Delete photo warning: ${status.label}`}
         aria-expanded={open}
         aria-haspopup="menu"
-        title={`Delete Alert: ${status.label}`}
+        title={`Delete Warning: ${status.label}`}
         className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors"
         style={{
           backgroundColor: 'var(--hb-surface)',
@@ -66,7 +66,7 @@ export function DeleteGuardMenu({ status, onSelectChoice }: DeleteGuardMenuProps
         >
           <div className="border-b px-2 pb-1.5" style={{ borderColor: 'var(--hb-border)' }}>
             <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
-              Delete Prompt
+              Delete Warning
             </p>
             <p className="text-xs font-semibold" style={{ color: 'var(--hb-ink)' }}>
               {status.label}

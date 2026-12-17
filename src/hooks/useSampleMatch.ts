@@ -40,6 +40,7 @@ interface PersistedPoseMeta {
 
 interface PersistedPoseMedia {
   customSamples?: SampleAssetItem[];
+  editedPoseUrls?: Record<string, string>;
   userShots?: Array<CapturedShot | null>;
 }
 
@@ -63,15 +64,10 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   const [exportingMotionFormat, setExportingMotionFormat] = useState<'gif' | 'video' | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
-  const runGuardRef = useRef(createRunGuard());
-  const mountedRef = useRef(true);
+  const runGuardRef = useRef(createRunGuard()); const mountedRef = useRef(true);
   const safePairIndex = Math.min(activePairIndex, config.pairCount - 1);
   const assets = useSampleAssets(config, safePairIndex, setConfig, setStatusNotice, mountedRef);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => { mountedRef.current = false; runGuardRef.current.cancel(); };
-  }, []);
+  useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; runGuardRef.current.cancel(); }; }, []);
 
   useEffect(() => {
     let active = true;
@@ -80,6 +76,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
       if (savedMeta?.config) setConfig((prev) => ({ ...prev, ...savedMeta.config }));
       const restoredSamples = savedMedia?.customSamples ?? savedMeta?.customSamples;
       if (Array.isArray(restoredSamples)) assets.setCustomSamples(restoredSamples.slice(0, 24));
+      if (savedMedia?.editedPoseUrls && typeof savedMedia.editedPoseUrls === 'object') assets.setEditedPoseUrls(savedMedia.editedPoseUrls);
       const targetCount = getUserSlotCountForSampleMatch(savedMeta?.config?.pairCount ?? 1);
       const restoredShots = savedMedia?.userShots ?? savedMeta?.userShots;
       if (Array.isArray(restoredShots)) setUserShots(resizeSlots(restoredShots, targetCount));
@@ -91,12 +88,8 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
   }, []);
 
   const persistedPoseMeta = useMemo<PersistedPoseMeta>(() => ({ config, stickers: [...stickerState.stickers] }), [config, stickerState.stickers]);
-  const persistedPoseMedia = useMemo<PersistedPoseMedia>(() => ({ customSamples: assets.customSamples, userShots }), [assets.customSamples, userShots]);
-
-  const handleStorageError = useCallback((err: { quotaExceeded?: boolean; message: string }) => {
-    if (mountedRef.current) setStatusNotice(err.quotaExceeded ? 'Browser storage is full. Export your strip or clear old shots to keep saving.' : err.message);
-  }, []);
-
+  const persistedPoseMedia = useMemo<PersistedPoseMedia>(() => ({ customSamples: assets.customSamples, editedPoseUrls: assets.editedPoseUrls, userShots }), [assets.customSamples, assets.editedPoseUrls, userShots]);
+  const handleStorageError = useCallback((err: { quotaExceeded?: boolean; message: string }) => { if (mountedRef.current) setStatusNotice(err.quotaExceeded ? 'Browser storage is full. Export your strip or clear old shots to keep saving.' : err.message); }, []);
   useDebouncedStorage(STUDIO_STORAGE_KEYS.poseSession, persistedPoseMeta, hydrated, 150);
   useDebouncedStorage(STUDIO_MEDIA_KEYS.poseMedia, persistedPoseMedia, hydrated, 250, { store: 'media', onError: handleStorageError });
 
@@ -294,6 +287,8 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     statusNotice, selectedUserSlot, setSelectedUserSlot, setSampleId, setSamplePosition, swapPosition, setOutputLayout,
     toggleOutputLayout, setFrameStyle, setPairCount, setCaptureMode, setFilterOnlyUser, setCutStyle, setCutStyleOnlyUser, setPanelRatio,
     applySamplePosePack, shuffleAllPairs, uploadCustomSample: assets.uploadCustomSample, addEditedCustomSample: assets.addEditedCustomSample,
+    savePoseCropOverride: assets.savePoseCropOverride, resetPoseCropOverride: assets.resetPoseCropOverride,
+    removeCustomSample: assets.removeCustomSample, isSampleEdited: assets.isSampleEdited,
     startCapture, cancelCapture, uploadUserPhotos, replaceUserShot, clearUserShots, retakeSlot, retakeAll, downloadPng, downloadMotion, ...stickerState,
   };
 }

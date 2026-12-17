@@ -31,6 +31,7 @@ import {
   shuffleAllPairSampleIds,
 } from '../config/samplePosePacks';
 import { computeSampleMatchGeometry } from '../engine/sampleMatchRenderer';
+import { removeCustomSampleFromPairs } from '../hooks/useSampleAssets';
 
 describe('sampleMatch', () => {
   it('auto-loads all built-in samples across Solo, Duo, Trio, and Group categories', () => {
@@ -321,5 +322,9 @@ describe('sampleMatch', () => {
     );
     expect(new Set(lockedSide.panels.map((p) => p.height)).size).toBe(1);
     expect(lockedSide.panels[0]!.width / lockedSide.panels[0]!.height).toBeCloseTo(4 / 3, 1);
+
+    expect(
+      removeCustomSampleFromPairs(['custom-1', 'builtin-duo-cat', 'custom-1'], 'custom-1', 'builtin-solo-default'),
+    ).toEqual(['builtin-solo-default', 'builtin-duo-cat', 'builtin-solo-default']);
   });
 });

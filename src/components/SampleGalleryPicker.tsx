@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Crop, FolderOpen, Search, Shuffle, Upload, X } from 'lucide-react';
+import { Crop, FolderOpen, RotateCcw, Search, Shuffle, Upload, X } from 'lucide-react';
 import {
   SAMPLE_CATEGORY_LABELS,
   filterAndSearchSamples,
@@ -25,6 +25,9 @@ interface SampleGalleryPickerProps {
   onUploadCustomSample: (file: File, category: SampleCategory) => void;
   onUploadPoseFile?: (file: File, category: SampleCategory) => void;
   onEditActivePose?: () => void;
+  isActivePoseEdited?: boolean;
+  onResetActivePose?: () => void;
+  onRemoveCustomSample?: (id: string) => void;
 }
 
 const FILTER_TABS: readonly SampleCategoryFilter[] = ['all', 'solo', 'duo', 'trio', 'group'];
@@ -41,6 +44,9 @@ export function SampleGalleryPicker({
   onUploadCustomSample,
   onUploadPoseFile,
   onEditActivePose,
+  isActivePoseEdited = false,
+  onResetActivePose,
+  onRemoveCustomSample,
 }: SampleGalleryPickerProps) {
   const [categoryFilter, setCategoryFilter] = useState<SampleCategoryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -94,16 +100,13 @@ export function SampleGalleryPicker({
             <span>Shuffle</span>
           </button>
           {onEditActivePose && (
-            <button
-              type="button"
-              onClick={onEditActivePose}
-              aria-label="Crop, flip, or reshape active pose"
-              title="Edit active pose shape & orientation"
-              className="inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold"
-              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-            >
-              <Crop className="h-3.5 w-3.5 shrink-0" />
-              <span>Edit</span>
+            <button type="button" onClick={onEditActivePose} aria-label="Crop, flip, or reshape active pose" title="Edit active pose shape & orientation" className="inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold" style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}>
+              <Crop className="h-3.5 w-3.5 shrink-0" /><span>Edit</span>
+            </button>
+          )}
+          {isActivePoseEdited && onResetActivePose && (
+            <button type="button" onClick={onResetActivePose} aria-label="Restore active pose to original" title="Restore original pose" className="inline-flex h-9 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-2 text-xs font-semibold" style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}>
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" /><span>Reset</span>
             </button>
           )}
           <button
@@ -224,28 +227,36 @@ export function SampleGalleryPicker({
           {visibleSamples.map((sample) => {
             const active = sample.id === selectedSampleId;
             return (
-              <button
+              <div
                 key={sample.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelectSample(sample.id)}
-                className="group overflow-hidden rounded-xl border text-left transition-all"
+                className="relative overflow-hidden rounded-xl border transition-all"
                 style={{
                   backgroundColor: 'var(--hb-surface-alt)',
                   borderColor: active ? 'var(--hb-accent)' : 'var(--hb-border)',
                   boxShadow: active ? '0 0 0 2px var(--hb-accent)' : undefined,
                 }}
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#161514]">
-                  <img src={sample.url} alt={sample.label} loading="lazy" decoding="async" className="h-full w-full object-contain" />
-                  <span className="font-mono-tabular absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
-                    {sample.isCustom ? 'Custom' : sample.category}
-                  </span>
-                </div>
-                <p className="truncate px-2 py-1.5 text-xs font-semibold" style={{ color: 'var(--hb-ink)' }}>
-                  {sample.label}
-                </p>
-              </button>
+                <button type="button" aria-pressed={active} onClick={() => onSelectSample(sample.id)} className="group block w-full text-left">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#161514]">
+                    <img src={sample.url} alt={sample.label} loading="lazy" decoding="async" className="h-full w-full object-contain" />
+                    <span className="font-mono-tabular absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                      {sample.isCustom ? 'Custom' : sample.category}
+                    </span>
+                  </div>
+                  <p className="truncate px-2 py-1.5 text-xs font-semibold" style={{ color: 'var(--hb-ink)' }}>{sample.label}</p>
+                </button>
+                {sample.isCustom && onRemoveCustomSample && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveCustomSample(sample.id)}
+                    aria-label={`Remove custom pose ${sample.label}`}
+                    title="Remove custom pose"
+                    className="absolute top-1.5 right-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/80 text-white transition-colors hover:bg-red-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
             );
           })}
         </div>

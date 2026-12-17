@@ -19,6 +19,7 @@ interface PhotoCropModalProps {
   confirmLabel?: string;
   onCancel: () => void;
   onConfirm: (result: { dataUrl: string; aspect: number }) => void;
+  onResetOriginal?: () => void;
 }
 
 export function PhotoCropModal({
@@ -30,6 +31,7 @@ export function PhotoCropModal({
   confirmLabel = 'Apply Crop',
   onCancel,
   onConfirm,
+  onResetOriginal,
 }: PhotoCropModalProps) {
   const [state, setState] = useState<CropTransformState>(DEFAULT_CROP_STATE);
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number }>({ w: 4, h: 3 });
@@ -269,24 +271,25 @@ export function PhotoCropModal({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t px-4 py-3" style={{ borderColor: 'var(--hb-border)' }}>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-xs font-semibold"
-            style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={isApplying}
-            onClick={handleConfirm}
-            className="inline-flex h-10 shrink-0 items-center rounded-full px-5 text-xs font-semibold disabled:opacity-45"
-            style={{ backgroundColor: 'var(--hb-accent)', color: 'var(--hb-accent-ink)' }}
-          >
-            {isApplying ? 'Applying...' : confirmLabel}
-          </button>
+        <div className={`flex items-center gap-2 border-t px-4 py-3 ${onResetOriginal ? 'justify-between' : 'justify-end'}`} style={{ borderColor: 'var(--hb-border)' }}>
+          {onResetOriginal && (
+            <button
+              type="button"
+              onClick={onResetOriginal}
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold"
+              style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" /><span>Restore Original</span>
+            </button>
+          )}
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={onCancel} className="inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-xs font-semibold" style={{ backgroundColor: 'var(--hb-surface-alt)', borderColor: 'var(--hb-border)', color: 'var(--hb-ink)' }}>
+              Cancel
+            </button>
+            <button type="button" disabled={isApplying} onClick={handleConfirm} className="inline-flex h-10 shrink-0 items-center rounded-full px-5 text-xs font-semibold disabled:opacity-45" style={{ backgroundColor: 'var(--hb-accent)', color: 'var(--hb-accent-ink)' }}>
+              {isApplying ? 'Applying...' : confirmLabel}
+            </button>
+          </div>
         </div>
       </div>
     </div>

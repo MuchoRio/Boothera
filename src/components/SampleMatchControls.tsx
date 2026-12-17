@@ -37,7 +37,8 @@ interface SampleMatchControlsProps {
   caption: string; showDateStamp: boolean; timerSeconds: TimerSeconds;
   onSelectPairIndex: (idx: number) => void; onSelectSample: (id: string) => void;
   onApplyPosePack?: (packId: string) => void; onShuffleAllPairs?: (pool: readonly SampleAssetItem[]) => void;
-  onUploadCustomSample: (file: File, category: SampleCategory) => void; onUploadPoseFile?: (file: File, category: SampleCategory) => void; onEditActivePose?: () => void;
+  onUploadCustomSample: (file: File, category: SampleCategory) => void; onUploadPoseFile?: (file: File, category: SampleCategory) => void;
+  onEditActivePose?: () => void; isActivePoseEdited?: boolean; onResetActivePose?: () => void; onRemoveCustomSample?: (id: string) => void;
   onChangePosition: (pos: SamplePosition) => void; onChangeOutputLayout: (layout: SampleOutputLayout) => void;
   onChangeFrameStyle: (style: SampleFrameStyle) => void; onChangePairCount: (count: SamplePairCount) => void;
   onChangePanelRatio?: (ratio: SamplePanelRatioPreset) => void;
@@ -62,7 +63,8 @@ export function SampleMatchControls({
   config, samples, activeTab, onChangeTab, filledCount, stickerEditor,
   activePairIndex, activePairSampleId, filterId, effects, frameId, frame, paperBackground,
   caption, showDateStamp, timerSeconds,
-  onSelectPairIndex, onSelectSample, onApplyPosePack, onShuffleAllPairs, onUploadCustomSample, onUploadPoseFile, onEditActivePose, onChangePosition,
+  onSelectPairIndex, onSelectSample, onApplyPosePack, onShuffleAllPairs, onUploadCustomSample, onUploadPoseFile, onEditActivePose,
+  isActivePoseEdited, onResetActivePose, onRemoveCustomSample, onChangePosition,
   onChangeOutputLayout, onChangeFrameStyle, onChangePairCount, onChangePanelRatio, onChangeCaptureMode,
   onChangeTimer, onChangeFilterOnlyUser, onSelectFilter, onChangeEffects, onChangeCutStyle, onChangeCutStyleOnlyUser, onSelectFrame,
   onChangePaperBackground, onUploadPaperImage, onClearPaperImage,
@@ -180,11 +182,9 @@ export function SampleMatchControls({
 
           {onChangePanelRatio && (
             <PoseRatioControls
-              panelRatio={config.panelRatio ?? 'auto'}
-              pairCount={config.pairCount}
-              activePairIndex={activePairIndex}
-              onChangePanelRatio={onChangePanelRatio}
-              onEditActivePose={onEditActivePose}
+              panelRatio={config.panelRatio ?? 'auto'} pairCount={config.pairCount} activePairIndex={activePairIndex}
+              isActivePoseEdited={isActivePoseEdited} onChangePanelRatio={onChangePanelRatio}
+              onEditActivePose={onEditActivePose} onResetActivePose={onResetActivePose}
             />
           )}
 
@@ -255,25 +255,16 @@ export function SampleMatchControls({
           selectedSampleId={activePairSampleId} onSelectPairIndex={onSelectPairIndex}
           onSelectSample={onSelectSample} onApplyPosePack={onApplyPosePack} onShuffleAllPairs={onShuffleAllPairs}
           onUploadCustomSample={onUploadCustomSample} onUploadPoseFile={onUploadPoseFile} onEditActivePose={onEditActivePose}
+          isActivePoseEdited={isActivePoseEdited} onResetActivePose={onResetActivePose} onRemoveCustomSample={onRemoveCustomSample}
         />
       )}
 
       {activeTab === 'style' && (
         <PoseStyleTabPanel
-          frameStyle={config.frameStyle}
-          framedControls={framedControls}
-          paperActive={paperBackground.mode !== 'preset' || frameId !== 'white'}
-          filterId={filterId}
-          filterOnlyUser={config.filterOnlyUser}
-          effects={effects}
-          cutStyle={config.cutStyle ?? 'none'}
-          cutStyleOnlyUser={Boolean(config.cutStyleOnlyUser)}
-          onEnableFramedStrip={() => onChangeFrameStyle('framed')}
-          onSelectFilter={onSelectFilter}
-          onChangeFilterOnlyUser={onChangeFilterOnlyUser}
-          onChangeEffects={onChangeEffects}
-          onChangeCutStyle={onChangeCutStyle}
-          onChangeCutStyleOnlyUser={onChangeCutStyleOnlyUser}
+          frameStyle={config.frameStyle} framedControls={framedControls} paperActive={paperBackground.mode !== 'preset' || frameId !== 'white'}
+          filterId={filterId} filterOnlyUser={config.filterOnlyUser} effects={effects} cutStyle={config.cutStyle ?? 'none'} cutStyleOnlyUser={Boolean(config.cutStyleOnlyUser)}
+          onEnableFramedStrip={() => onChangeFrameStyle('framed')} onSelectFilter={onSelectFilter} onChangeFilterOnlyUser={onChangeFilterOnlyUser}
+          onChangeEffects={onChangeEffects} onChangeCutStyle={onChangeCutStyle} onChangeCutStyleOnlyUser={onChangeCutStyleOnlyUser}
         />
       )}
 

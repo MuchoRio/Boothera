@@ -4,6 +4,14 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.28.1] - 2026-12-17
+
+### Fixed
+- **Lossless Pose Crop Override & Reset (`useSampleAssets.ts`, `useSampleMatch.ts`, `PhotoCropModal.tsx`, `PoseRatioControls.tsx`, `SampleGalleryPicker.tsx`, `SampleMatchControls.tsx`, `SampleMatchWorkspace.tsx`)**:
+  - Editing/cropping an existing pose now saves a non-destructive crop override in `editedPoseUrls` instead of creating permanent duplicate `CUSTOM` cards, and re-opening crop always loads `originalUrl`.
+  - Added 1-click **Reset** / **Restore Original** actions (next to `Crop Pose` in `Layout`, beside `Edit` in `Poses`, and inside `PhotoCropModal`) plus a remove (`×`) button on every `CUSTOM` pose card so unwanted custom poses can be deleted cleanly.
+- **Clearer `Delete Warning` Header Label (`DeleteGuardMenu.tsx`)**: Replaced ambiguous `"Delete Prompt"` heading with `"Delete Warning"` so users immediately recognize it as the photo delete confirmation toggle.
+
 ## [1.28.0] - 2026-12-17
 
 ### Added

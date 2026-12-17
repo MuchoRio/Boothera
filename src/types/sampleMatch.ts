@@ -22,6 +22,7 @@ export interface SampleAssetItem {
   label: string;
   category: SampleCategory;
   url: string;
+  originalUrl?: string;
   isCustom: boolean;
 }
 

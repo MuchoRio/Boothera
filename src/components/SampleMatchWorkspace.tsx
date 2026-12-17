@@ -17,7 +17,8 @@ import { SampleMatchStage } from './SampleMatchStage';
 
 type CropModalState =
   | { kind: 'shot'; slotIdx: number; url: string; aspect: number }
-  | { kind: 'pose'; label: string; url: string; category: SampleCategory; lockedAspect?: number }
+  | { kind: 'upload-pose'; label: string; url: string; category: SampleCategory; lockedAspect?: number }
+  | { kind: 'edit-pose'; sampleId: string; label: string; url: string; isEdited: boolean; lockedAspect?: number }
   | null;
 
 interface SampleMatchWorkspaceProps {
@@ -91,10 +92,11 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
     try {
       const dataUrl = await loadImageFileAsDataUrl(file, 1400);
       setCropModal({
-        kind: 'pose',
+        kind: 'upload-pose',
         label: file.name.replace(/\.[^.]+$/, '') || 'Custom Pose',
         url: dataUrl,
         category,
+        lockedAspect: resolveFixedSamplePanelAspect(sampleMatch.config.panelRatio) ?? undefined,
       });
     } catch {
       sampleMatch.uploadCustomSample(file, category);
@@ -105,13 +107,17 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
     const active = sampleMatch.pairSamples[sampleMatch.activePairIndex];
     if (!active) return;
     setCropModal({
-      kind: 'pose',
+      kind: 'edit-pose',
+      sampleId: active.id,
       label: `${active.label} Edit`,
-      url: active.url,
-      category: active.category,
+      url: active.originalUrl ?? active.url,
+      isEdited: sampleMatch.isSampleEdited(active.id),
       lockedAspect: resolveFixedSamplePanelAspect(sampleMatch.config.panelRatio) ?? undefined,
     });
   };
+
+  const activePoseSample = sampleMatch.pairSamples[sampleMatch.activePairIndex];
+  const isActivePoseEdited = sampleMatch.isSampleEdited(activePoseSample?.id);
 
   return (
     <main className="mx-auto w-full max-w-[1120px] 2xl:max-w-[1200px] flex-1 px-4 pt-3 pb-12 sm:px-6 sm:pt-4">
@@ -233,6 +239,9 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             onUploadCustomSample={sampleMatch.uploadCustomSample}
             onUploadPoseFile={handleOpenPoseUpload}
             onEditActivePose={handleEditActivePose}
+            isActivePoseEdited={isActivePoseEdited}
+            onResetActivePose={() => activePoseSample && sampleMatch.resetPoseCropOverride(activePoseSample.id)}
+            onRemoveCustomSample={sampleMatch.removeCustomSample}
             onChangePosition={sampleMatch.setSamplePosition}
             onChangeOutputLayout={sampleMatch.setOutputLayout}
             onChangeFrameStyle={sampleMatch.setFrameStyle}
@@ -264,15 +273,17 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
       {cropModal && (
         <PhotoCropModal
           open
-          title={cropModal.kind === 'pose' ? `Edit Pose Shape · ${cropModal.label}` : `Crop Pair 0${cropModal.slotIdx + 1}`}
+          title={cropModal.kind === 'shot' ? `Crop Pair 0${cropModal.slotIdx + 1}` : `Edit Pose Shape · ${cropModal.label}`}
           imageUrl={cropModal.url}
           lockedAspect={cropModal.kind === 'shot' ? cropModal.aspect : cropModal.lockedAspect}
           hasMotionClip={cropModal.kind === 'shot' && Boolean(sampleMatch.userShots[cropModal.slotIdx]?.motionFrames && sampleMatch.userShots[cropModal.slotIdx]!.motionFrames!.length > 1)}
-          confirmLabel={cropModal.kind === 'pose' ? 'Use Pose' : 'Apply Crop'}
+          confirmLabel={cropModal.kind === 'shot' ? 'Apply Crop' : 'Use Pose'}
+          onResetOriginal={cropModal.kind === 'edit-pose' && cropModal.isEdited ? () => { sampleMatch.resetPoseCropOverride(cropModal.sampleId); setCropModal(null); } : undefined}
           onCancel={() => setCropModal(null)}
           onConfirm={(res) => {
             if (cropModal.kind === 'shot') sampleMatch.replaceUserShot(cropModal.slotIdx, res.dataUrl);
-            else sampleMatch.addEditedCustomSample(cropModal.label, res.dataUrl, cropModal.category);
+            else if (cropModal.kind === 'edit-pose') sampleMatch.savePoseCropOverride(cropModal.sampleId, res.dataUrl);
+            else sampleMatch.addEditedCustomSample(cropModal.label, res.dataUrl, cropModal.category, undefined, cropModal.url);
             setCropModal(null);
           }}
         />
