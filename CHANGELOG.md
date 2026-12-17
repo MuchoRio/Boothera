@@ -4,6 +4,14 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.27.0] - 2026-12-17
+
+### Added
+- **12 Upscaled Unique Duo Cat Poses (`src/assets/samples/duo/`, `115` Total Built-in Poses)**:
+  - Deduplicated 15 submitted images via exact SHA-256 checksum matching against existing assets (automatically skipping 3 duplicates: `cat-cheek-cuddle-duo.jpg`, `cat-nerd-glasses.jpg`, and `cat-cool-sunglasses.jpg`).
+  - Added 12 distinct upscaled, denoised, unsharp-masked, and web-optimized Duo cat poses (`<= 148 KB` each): `cat-head-lean-duo.jpg`, `cat-dramatic-confront-duo.jpg`, `cat-wall-pin-duo.jpg`, `cat-paw-shake-duo.jpg`, `cat-head-pat-duo.jpg`, `cat-deadpan-kiss-duo.jpg`, `cat-tuxedo-hug-kiss-duo.jpg`, `cat-golden-stack-duo.jpg`, `cat-plush-hoodie-duo.jpg`, `kitten-blep-wink-duo.jpg`, `kitten-chin-rest-duo.jpg`, and `cat-whisper-gossip-duo.jpg`.
+  - Updated `src/tests/sampleMatch.test.ts` (`115` total / `45` Duo poses) and `README.md`.
+
 ## [1.26.1] - 2026-12-17
 
 ### Fixed
