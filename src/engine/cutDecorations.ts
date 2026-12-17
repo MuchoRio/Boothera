@@ -116,6 +116,56 @@ export function drawVhsDecorations(
   ctx.restore();
 }
 
+export interface CutOverlayInsets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export function getCutOverlayInsets(
+  width: number,
+  height: number,
+  overlay: FrameOverlayId,
+  scale = 1,
+): CutOverlayInsets {
+  if (overlay === 'polaroid') {
+    const inset = Math.max(5 * scale, Math.round(width * 0.025));
+    const bottom = Math.max(18 * scale, Math.round(height * 0.085));
+    return { top: inset, right: inset, bottom, left: inset };
+  }
+  if (overlay === 'bevel') {
+    const inset = Math.max(6 * scale, Math.min(width, height) * 0.036);
+    return { top: inset, right: inset, bottom: inset, left: inset };
+  }
+  if (overlay === 'contact') {
+    const bandH = Math.max(13 * scale, Math.round(height * 0.068));
+    return { top: bandH, right: 0, bottom: bandH, left: 0 };
+  }
+  return { top: 0, right: 0, bottom: 0, left: 0 };
+}
+
+export function getCutOverlayContentRect<T extends { x: number; y: number; width: number; height: number }>(
+  rect: T,
+  overlay: FrameOverlayId,
+  scale = 1,
+): { x: number; y: number; width: number; height: number } {
+  const ins = getCutOverlayInsets(rect.width, rect.height, overlay, scale);
+  return {
+    x: rect.x + ins.left,
+    y: rect.y + ins.top,
+    width: Math.max(1, rect.width - ins.left - ins.right),
+    height: Math.max(1, rect.height - ins.top - ins.bottom),
+  };
+}
+
+export function computeOverlayOuterAspect(innerAspect: number, overlay: FrameOverlayId): number {
+  if (!Number.isFinite(innerAspect) || innerAspect <= 0) return innerAspect;
+  if (overlay === 'polaroid') return 0.915 / (0.95 / innerAspect + 0.025);
+  if (overlay === 'contact') return 0.864 * innerAspect;
+  return innerAspect;
+}
+
 export function drawCutOverlayDecorations(
   ctx: CanvasRenderingContext2D,
   cut: StripCutGroup,

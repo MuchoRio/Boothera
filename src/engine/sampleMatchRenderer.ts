@@ -10,7 +10,7 @@ import type {
   StripSticker,
 } from '../types/booth';
 import type { SampleMatchConfig, SampleMatchPanelSpec } from '../types/sampleMatch';
-import { drawSinglePanelCutOverlay } from './cutDecorations';
+import { computeOverlayOuterAspect, drawSinglePanelCutOverlay, getCutOverlayContentRect } from './cutDecorations';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
 import { drawFrameSlotChromeBeforeCut, drawFrameTemplateBackdrop, drawFrameTemplateForeground } from './frameGalleryArt';
 import { traceCutShapePath } from './frameShapes';
@@ -71,6 +71,8 @@ export function computeSampleMatchGeometry(
   const footerHeight = framed ? Math.round(78 * safeScale) : 0;
   const panelRadius = framed ? Math.round(8 * safeScale) : 0;
   const specs = buildSampleMatchPanels(config.pairCount, config.samplePosition);
+  const autoOverlay = (!config.panelRatio || config.panelRatio === 'auto') && !config.cutStyleOnlyUser
+    ? (config.cutStyle ?? 'none') : 'none';
 
   if (config.outputLayout === 'side') {
     const width = Math.round(960 * safeScale);
@@ -83,7 +85,7 @@ export function computeSampleMatchGeometry(
     let cursorY = paddingTop;
     const panels: SampleMatchPanelRect[] = [];
     for (let pair = 0; pair < config.pairCount; pair += 1) {
-      const aspect = resolvePairPanelAspect(pairAspects?.[pair], config.panelRatio);
+      const aspect = computeOverlayOuterAspect(resolvePairPanelAspect(pairAspects?.[pair], config.panelRatio), autoOverlay);
       const rowHeight = Math.round(leftWidth / aspect);
       const firstSpec = specs[pair * 2];
       const secondSpec = specs[pair * 2 + 1];
@@ -114,7 +116,7 @@ export function computeSampleMatchGeometry(
 
   let cursorY = paddingTop;
   const panels: SampleMatchPanelRect[] = specs.map((spec, idx) => {
-    const aspect = resolvePairPanelAspect(pairAspects?.[spec.pairIndex], config.panelRatio);
+    const aspect = computeOverlayOuterAspect(resolvePairPanelAspect(pairAspects?.[spec.pairIndex], config.panelRatio), autoOverlay);
     const panelHeight = Math.round(panelWidth / aspect);
     if (idx > 0) {
       const prevPair = specs[idx - 1]?.pairIndex ?? 0;
@@ -192,6 +194,7 @@ export async function renderSampleMatchCanvas(
     const applyFilter = !isSample || !options.config.filterOnlyUser;
     const applyCutStyle = cutStyle !== 'none' && (!isSample || !options.config.cutStyleOnlyUser);
     const cutShape = getTemplateCutShape(activeTemplate, panel.panelIndex) ?? (applyCutStyle ? getCutShapeForIndex(panel.panelIndex, cutStyle) : 'rect');
+    const contentRect = applyCutStyle ? getCutOverlayContentRect(panel, cutStyle, scale) : panel;
 
     ctx.save();
     traceCutShapePath(ctx, panel.x, panel.y, panel.width, panel.height, geometry.panelRadius, cutShape);
@@ -199,36 +202,36 @@ export async function renderSampleMatchCanvas(
 
     if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
       const filterCss = applyFilter ? options.filter.cssFilter : 'none';
-      drawSamplePanelImage(ctx, img, panel, filterCss, isSample && usePoseFitBlur);
+      drawSamplePanelImage(ctx, img, contentRect, filterCss, isSample && usePoseFitBlur);
       if (applyFilter && options.filter.overlayRgba) {
         ctx.fillStyle = options.filter.overlayRgba;
-        ctx.fillRect(panel.x, panel.y, panel.width, panel.height);
+        ctx.fillRect(contentRect.x, contentRect.y, contentRect.width, contentRect.height);
       }
       if (applyFilter) {
         drawOrganicFilmGrain(
-          ctx, panel.x, panel.y, panel.width, panel.height,
+          ctx, contentRect.x, contentRect.y, contentRect.width, contentRect.height,
           resolveGrainAlpha(options.grainLevel, options.filter.grainAlpha),
           panel.panelIndex,
         );
       }
       if (options.vignette && (!isSample || !options.config.filterOnlyUser)) {
-        drawVignette(ctx, panel.x, panel.y, panel.width, panel.height);
+        drawVignette(ctx, contentRect.x, contentRect.y, contentRect.width, contentRect.height);
       }
       if (!isSample && options.ledDateStamp) {
         ctx.font = `600 ${Math.max(10, Math.round(12 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
         ctx.textAlign = 'right';
         ctx.textBaseline = 'bottom';
         ctx.fillStyle = 'rgba(255, 134, 48, 0.92)';
-        ctx.fillText(formatLedDateStamp(options.date), panel.x + panel.width - 10 * scale, panel.y + panel.height - 8 * scale);
+        ctx.fillText(formatLedDateStamp(options.date), contentRect.x + contentRect.width - 10 * scale, contentRect.y + contentRect.height - 8 * scale);
       }
     } else {
       ctx.fillStyle = activeTemplate ? activeTemplate.slotBgColor : options.frame.slotBgColor;
       ctx.fillRect(panel.x, panel.y, panel.width, panel.height);
       ctx.fillStyle = activeTemplate ? activeTemplate.inkColor : options.frame.mutedInkColor;
-      ctx.font = `600 ${Math.max(13, Math.round(panel.height * 0.11))}px "JetBrains Mono", ui-monospace, monospace`;
+      ctx.font = `600 ${Math.max(13, Math.round(contentRect.height * 0.11))}px "JetBrains Mono", ui-monospace, monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(panel.label, panel.x + panel.width / 2, panel.y + panel.height / 2);
+      ctx.fillText(panel.label, contentRect.x + contentRect.width / 2, contentRect.y + contentRect.height / 2);
     }
     if (applyCutStyle) {
       drawSinglePanelCutOverlay(ctx, panel.x, panel.y, panel.width, panel.height, geometry.panelRadius, panel.panelIndex, cutStyle, options.frame, options.paperBackground, scale, Boolean(img));

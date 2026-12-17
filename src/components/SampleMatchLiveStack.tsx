@@ -6,6 +6,7 @@ import {
   computeLiveStageMaxWidthCss,
   type SampleLiveLayoutMode,
 } from '../config/sampleLibrary';
+import { computeOverlayOuterAspect, getCutOverlayInsets } from '../engine/cutDecorations';
 import { clampCaption, formatDateStamp } from '../engine/layoutMath';
 import { isPoseFitContainActive } from '../engine/poseFitMath';
 import type { CameraStatus, CapturedShot, FilterPreset, FramePreset, PaperBackgroundConfig } from '../types/booth';
@@ -42,8 +43,10 @@ export function SampleMatchLiveStack({
   const activeAspect = pairAspects[focusUserSlot] ?? SAMPLE_PANEL_ASPECT;
   const isSideBySide = liveLayout === 'side';
   const wideActive = isWideZoom(cameraZoom);
-  const liveStageMaxWidth = computeLiveStageMaxWidthCss(liveLayout, activeAspect, framed, userSlotCount > 1);
   const cutStyle = config.cutStyle ?? 'none';
+  const autoOverlay = (!config.panelRatio || config.panelRatio === 'auto') && !config.cutStyleOnlyUser ? cutStyle : 'none';
+  const liveAspect = computeOverlayOuterAspect(activeAspect, autoOverlay);
+  const liveStageMaxWidth = computeLiveStageMaxWidthCss(liveLayout, liveAspect, framed, userSlotCount > 1);
   const resolvedPaperBg = paperBackground ?? DEFAULT_PAPER_BACKGROUND;
   const activeTemplate = framed ? getFrameGalleryTemplate(resolvedPaperBg.frameTemplateId) : null;
   const samplePanelIdx = config.samplePosition === 'top' ? focusUserSlot * 2 : focusUserSlot * 2 + 1;
@@ -52,7 +55,9 @@ export function SampleMatchLiveStack({
   const userTemplateShape = getTemplateCutShape(activeTemplate, userPanelIdx);
   const applyToSample = (cutStyle !== 'none' && !config.cutStyleOnlyUser) || Boolean(sampleTemplateShape && sampleTemplateShape !== 'rect');
   const applyToUser = cutStyle !== 'none' || Boolean(userTemplateShape && userTemplateShape !== 'rect');
-  const liveCutH = Math.round(480 / Math.max(0.5, activeAspect));
+  const liveCutH = Math.round(480 / Math.max(0.5, liveAspect));
+  const sIns = cutStyle !== 'none' && !config.cutStyleOnlyUser ? getCutOverlayInsets(480, liveCutH, cutStyle, 1) : null;
+  const hasSampleInsets = Boolean(sIns && (sIns.top || sIns.right || sIns.bottom || sIns.left));
   const normalizedCap = clampCaption(caption);
   const skipDefaultFooter =
     Boolean(activeTemplate?.ambientPhotoBackdrop) ||
@@ -62,29 +67,28 @@ export function SampleMatchLiveStack({
 
   const VIGNETTE_BG = { background: 'radial-gradient(circle, rgba(0,0,0,0) 56%, rgba(0,0,0,0.44) 100%)' } as const;
   const sampleFilterCss = config.filterOnlyUser ? 'none' : filter.cssFilter;
+  const sampleMediaBoxStyle: React.CSSProperties = hasSampleInsets && sIns
+    ? { position: 'absolute', overflow: 'hidden', top: `${(sIns.top / liveCutH) * 100}%`, right: `${(sIns.right / 480) * 100}%`, bottom: `${(sIns.bottom / liveCutH) * 100}%`, left: `${(sIns.left / 480) * 100}%` }
+    : { position: 'absolute', inset: 0, overflow: 'hidden' };
+  const sampleMediaInner = activeSample ? (
+    usePoseFitBlur ? (
+      <>
+        <img src={activeSample.url} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-md brightness-85 saturate-110" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/15" />
+        <img src={activeSample.url} alt={activeSample.label} className="relative z-[1] h-full w-full object-contain" style={{ filter: sampleFilterCss }} />
+      </>
+    ) : (
+      <img src={activeSample.url} alt={activeSample.label} className="h-full w-full object-cover" style={{ filter: sampleFilterCss }} />
+    )
+  ) : (
+    <div className="flex h-full items-center justify-center text-xs text-white/70">No pose selected</div>
+  );
   const samplePanel = (
-    <div
-      key="active-sample"
-      data-live-slot="true"
-      className={`relative w-full overflow-hidden bg-[#161514] ${framed ? 'rounded-[4px]' : ''}`}
-      style={{ aspectRatio: String(activeAspect) }}
-    >
-      {activeSample ? (
-        usePoseFitBlur ? (
-          <>
-            <img src={activeSample.url} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-md brightness-85 saturate-110" />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/15" />
-            <img src={activeSample.url} alt={activeSample.label} className="relative z-[1] h-full w-full object-contain" style={{ filter: sampleFilterCss }} />
-          </>
-        ) : (
-          <img src={activeSample.url} alt={activeSample.label} className="h-full w-full object-cover" style={{ filter: sampleFilterCss }} />
-        )
-      ) : (
-        <div className="flex h-full items-center justify-center text-xs text-white/70">No pose selected</div>
-      )}
-      {vignette && !config.filterOnlyUser && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]" style={VIGNETTE_BG} />
-      )}
+    <div key="active-sample" data-live-slot="true" className={`relative w-full overflow-hidden bg-[#161514] ${framed ? 'rounded-[4px]' : ''}`} style={{ aspectRatio: String(liveAspect) }}>
+      <div style={sampleMediaBoxStyle}>
+        {sampleMediaInner}
+        {vignette && !config.filterOnlyUser && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]" style={VIGNETTE_BG} />}
+      </div>
       {applyToSample && (
         <CutStyleLiveCanvas
           width={480} height={liveCutH}
@@ -102,7 +106,7 @@ export function SampleMatchLiveStack({
       key="active-camera"
       data-live-slot="true"
       className={`relative w-full overflow-hidden bg-[#201E1C] ${framed ? 'rounded-[4px]' : ''}`}
-      style={{ aspectRatio: String(activeAspect) }}
+      style={{ aspectRatio: String(liveAspect) }}
     >
       <video
         ref={videoRef} playsInline muted autoPlay
@@ -178,19 +182,13 @@ export function SampleMatchLiveStack({
           />
         )}
         {framed && paperBackground?.customFrameOverlayUrl && (
-          <img
-            src={paperBackground.customFrameOverlayUrl} alt="" aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[2] h-full w-full object-fill"
-          />
+          <img src={paperBackground.customFrameOverlayUrl} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2] h-full w-full object-fill" />
         )}
         <div className={`relative z-[1] ${isSideBySide ? `grid grid-cols-2 ${framed ? 'gap-1.5' : 'gap-0'}` : `flex flex-col ${framed ? 'gap-1.5' : 'gap-0'}`}`}>
           {orderedPanels}
         </div>
         {activeTemplate && (
-          <LiveFrameTemplateOverlay
-            template={activeTemplate} layer="foreground" referenceWidth={liveRefWidth}
-            omitFooterLabel={!skipDefaultFooter} caption={normalizedCap} zIndexClass="z-[3]"
-          />
+          <LiveFrameTemplateOverlay template={activeTemplate} layer="foreground" referenceWidth={liveRefWidth} omitFooterLabel={!skipDefaultFooter} caption={normalizedCap} zIndexClass="z-[3]" />
         )}
         {framed && (skipDefaultFooter ? (
           <div aria-hidden="true" className="h-9" />
@@ -206,13 +204,9 @@ export function SampleMatchLiveStack({
                   borderColor: isDarkInk ? 'rgba(23, 22, 21, 0.14)' : 'rgba(255, 255, 255, 0.18)',
                 } : undefined}
               >
-                <p className="font-mono-tabular text-[10px] font-bold leading-tight" style={{ color: frame.inkColor }}>
-                  {caption}
-                </p>
+                <p className="font-mono-tabular text-[10px] font-bold leading-tight" style={{ color: frame.inkColor }}>{caption}</p>
                 {showDateStamp && (
-                  <p className="font-mono-tabular text-[9px] font-medium leading-tight" style={{ color: frame.mutedInkColor }}>
-                    {formatDateStamp()}
-                  </p>
+                  <p className="font-mono-tabular text-[9px] font-medium leading-tight" style={{ color: frame.mutedInkColor }}>{formatDateStamp()}</p>
                 )}
               </div>
             </div>

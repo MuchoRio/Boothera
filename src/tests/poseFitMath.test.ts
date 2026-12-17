@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SAMPLE_MATCH_CONFIG } from '../config/sampleLibrary';
+import { computeOverlayOuterAspect, getCutOverlayContentRect, getCutOverlayInsets } from '../engine/cutDecorations';
 import { computeContainDrawRect, hitTestSamplePanelAtPoint, isPoseFitContainActive } from '../engine/poseFitMath';
 import { computeSampleMatchGeometry } from '../engine/sampleMatchRenderer';
 
@@ -100,5 +101,49 @@ describe('poseFitMath', () => {
         geomSwapped,
       ),
     ).toBeNull();
+  });
+
+  it('computes solid-border Cut Style insets and keeps Auto/Fit inner windows proportional & symmetrical', () => {
+    expect(getCutOverlayInsets(400, 400, 'none')).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+    const polaroidIns = getCutOverlayInsets(400, 400, 'polaroid', 1);
+    expect(polaroidIns).toEqual({ top: 10, right: 10, bottom: 34, left: 10 });
+    const bevelIns = getCutOverlayInsets(400, 400, 'bevel', 1);
+    expect(bevelIns.top).toBeCloseTo(14.4, 5);
+    expect(bevelIns.left).toBeCloseTo(14.4, 5);
+    expect(bevelIns.right).toBe(bevelIns.top);
+    expect(bevelIns.bottom).toBe(bevelIns.top);
+    expect(getCutOverlayInsets(400, 400, 'contact', 1)).toEqual({ top: 27, right: 0, bottom: 27, left: 0 });
+
+    const autoPolaroidGeom = computeSampleMatchGeometry(
+      { ...DEFAULT_SAMPLE_MATCH_CONFIG, outputLayout: 'side', cutStyle: 'polaroid', cutStyleOnlyUser: false, panelRatio: 'auto' },
+      1,
+      [1.0],
+    );
+    const posePanel = autoPolaroidGeom.panels[0]!;
+    const polaroidInner = getCutOverlayContentRect(posePanel, 'polaroid', 1);
+    expect(polaroidInner.width / polaroidInner.height).toBeCloseTo(1.0, 2);
+
+    const userOnlyGeom = computeSampleMatchGeometry(
+      { ...DEFAULT_SAMPLE_MATCH_CONFIG, outputLayout: 'side', cutStyle: 'polaroid', cutStyleOnlyUser: true, panelRatio: 'auto' },
+      1,
+      [1.0],
+    );
+    expect(userOnlyGeom.panels[0]!.width / userOnlyGeom.panels[0]!.height).toBeCloseTo(1.0, 2);
+
+    for (const targetAspect of [1.0, 4 / 3]) {
+      const outerAspect = computeOverlayOuterAspect(targetAspect, 'contact');
+      const outerW = 480;
+      const outerH = Math.round(outerW / outerAspect);
+      const inner = getCutOverlayContentRect({ x: 0, y: 0, width: outerW, height: outerH }, 'contact', 1);
+      expect(inner.width / inner.height).toBeCloseTo(targetAspect, 2);
+    }
+
+    const panel3x4 = { x: 20, y: 20, width: 420, height: 560 };
+    const content3x4 = getCutOverlayContentRect(panel3x4, 'polaroid', 1);
+    const fit = computeContainDrawRect(1000, 1000, content3x4.x, content3x4.y, content3x4.width, content3x4.height);
+    const topBlur = fit.y - content3x4.y;
+    const bottomBlur = content3x4.y + content3x4.height - (fit.y + fit.height);
+    expect(topBlur).toBeGreaterThan(20);
+    expect(Math.abs(topBlur - bottomBlur)).toBeLessThan(0.001);
   });
 });

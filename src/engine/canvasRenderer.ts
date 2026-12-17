@@ -5,28 +5,17 @@ import { getFilterPreset } from '../config/presets';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
 import type { CapturedShot, MoodLightConfig, MotionPlaybackStyle, SplitMode, StripCutGroup, StripRenderOptions, StripSlotRect } from '../types/booth';
-import { drawCutOverlayDecorations } from './cutDecorations';
+import { drawCutOverlayDecorations, getCutOverlayContentRect } from './cutDecorations';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
 import { drawVignette, loadCachedImage } from './imageCache';
 import { traceCutShapePath } from './frameShapes';
-import {
-  buildExportFilename,
-  clampCaption,
-  computeCoverCropRect,
-  computeStripGeometry,
-  formatDateStamp,
-  formatLedDateStamp,
-} from './layoutMath';
+import { buildExportFilename, clampCaption, computeCoverCropRect, computeStripGeometry, formatDateStamp, formatLedDateStamp } from './layoutMath';
 import { getMaxMotionFrameCount, getShotsAtMotionStep } from './motionCapture';
 import { exportAnimatedStripGif, exportAnimatedStripVideo } from './motionExporter';
 import { drawMoodLightOnCut } from './moodLightRenderer';
 import { drawFrameSlotChromeBeforeCut, drawFrameTemplateBackdrop, drawFrameTemplateForeground } from './frameGalleryArt';
 import { drawFooterReadabilityPill, drawPaperBackground } from './paperRenderer';
-import {
-  drawBoxOnlyPrintCut,
-  drawPrintWindowOnCut,
-  getPrintWindowToneSpec,
-} from './printWindowRenderer';
+import { drawBoxOnlyPrintCut, drawPrintWindowOnCut, getPrintWindowToneSpec } from './printWindowRenderer';
 import { drawStickers } from './stickerRenderer';
 
 function applyMoodLightForCut(
@@ -61,13 +50,7 @@ export async function renderPhotoStrip(
   options: StripRenderOptions,
 ): Promise<void> {
   const scale = options.scale ?? 1;
-  const effectiveLayout = resolveEffectiveLayout(
-    options.layout,
-    options.effects.printWindow,
-    options.splitMode,
-    options.paperBackground,
-    options.frame.id,
-  );
+  const effectiveLayout = resolveEffectiveLayout(options.layout, options.effects.printWindow, options.splitMode, options.paperBackground, options.frame.id);
   const isSeamless = isStripSeamless(options.layout.id, options.paperBackground, options.frame.id);
   const activeTemplate = isSeamless ? null : getFrameGalleryTemplate(options.paperBackground?.frameTemplateId);
   const geometry = computeStripGeometry(effectiveLayout, scale, options.splitMode, activeTemplate?.collageSlots);
@@ -104,6 +87,7 @@ export async function renderPhotoStrip(
     if (activeTemplate) drawFrameSlotChromeBeforeCut(ctx, activeTemplate, cut, cut.cutIndex, { ...geometry, slotRects: geometry.cuts }, normalizedCap);
     const cutOverlay = resolveOverlayForCut(cut.cutIndex, options.frameOverlay, options.cutOverlayOverrides, options.splitMode);
     const cutShape = getTemplateCutShape(activeTemplate, cut.cutIndex) ?? getCutShapeForIndex(cut.cutIndex, cutOverlay);
+    const contentRect = getCutOverlayContentRect(cut, cutOverlay, scale);
     const allFilled = cut.slotIndices.every((idx) => Boolean(loadedImages[idx]));
     const pw = options.effects.printWindow;
     const printTargetsCut = cut.slotIndices.some((idx) => {
@@ -134,36 +118,39 @@ export async function renderPhotoStrip(
       for (const slotIdx of cut.slotIndices) {
         const slot = geometry.slots[slotIdx];
         if (!slot) continue;
+        const sx = Math.max(slot.x, contentRect.x);
+        const sy = Math.max(slot.y, contentRect.y);
+        const drawSlot = { x: sx, y: sy, width: Math.max(1, Math.min(slot.x + slot.width, contentRect.x + contentRect.width) - sx), height: Math.max(1, Math.min(slot.y + slot.height, contentRect.y + contentRect.height) - sy) };
         const img = loadedImages[slot.index] ?? null;
 
         ctx.save();
         ctx.beginPath();
-        ctx.rect(slot.x, slot.y, slot.width, slot.height);
+        ctx.rect(drawSlot.x, drawSlot.y, drawSlot.width, drawSlot.height);
         ctx.clip();
 
         if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
           const slotFilter = getFilterPreset(resolveFilterIdForSlot(slot.index, options.filter.id, options.slotFilterOverrides));
-          const crop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, slot.width / slot.height);
+          const crop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, drawSlot.width / drawSlot.height);
           const pwAppliesHere = pw.enabled && shouldApplyEffectToSlot(pw.targetSide, pw.targetCuts, slot.side, cut.cutIndex);
           const outerOverride = pwAppliesHere ? getPrintWindowToneSpec(pw.tone).outerFilter : null;
           ctx.filter = outerOverride ?? slotFilter.cssFilter;
-          ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, slot.x, slot.y, slot.width, slot.height);
+          ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, drawSlot.x, drawSlot.y, drawSlot.width, drawSlot.height);
           ctx.filter = 'none';
 
           if (!outerOverride && slotFilter.overlayRgba) {
             ctx.fillStyle = slotFilter.overlayRgba;
-            ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
+            ctx.fillRect(drawSlot.x, drawSlot.y, drawSlot.width, drawSlot.height);
           }
           const grainAlpha = resolveGrainAlpha(options.effects.grainLevel, slotFilter.grainAlpha);
-          drawOrganicFilmGrain(ctx, slot.x, slot.y, slot.width, slot.height, grainAlpha, slot.index);
+          drawOrganicFilmGrain(ctx, drawSlot.x, drawSlot.y, drawSlot.width, drawSlot.height, grainAlpha, slot.index);
         } else {
           ctx.fillStyle = activeTemplate ? activeTemplate.slotBgColor : options.frame.slotBgColor;
-          ctx.fillRect(slot.x, slot.y, slot.width, slot.height);
+          ctx.fillRect(drawSlot.x, drawSlot.y, drawSlot.width, drawSlot.height);
           ctx.fillStyle = activeTemplate ? activeTemplate.inkColor : options.frame.mutedInkColor;
-          ctx.font = `600 ${Math.max(12, Math.round(slot.height * 0.12))}px "JetBrains Mono", ui-monospace, monospace`;
+          ctx.font = `600 ${Math.max(12, Math.round(drawSlot.height * 0.12))}px "JetBrains Mono", ui-monospace, monospace`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(slot.label, slot.x + slot.width / 2, slot.y + slot.height / 2);
+          ctx.fillText(slot.label, drawSlot.x + drawSlot.width / 2, drawSlot.y + drawSlot.height / 2);
         }
         ctx.restore();
       }
@@ -183,21 +170,17 @@ export async function renderPhotoStrip(
       }
     }
     if (options.effects.vignette && allFilled) {
-      drawVignette(ctx, cut.x, cut.y, cut.width, cut.height);
+      drawVignette(ctx, contentRect.x, contentRect.y, contentRect.width, contentRect.height);
     }
     drawCutOverlayDecorations(
-      ctx,
-      cut,
-      cutOverlay === options.frameOverlay ? options : { ...options, frameOverlay: cutOverlay },
-      scale,
-      allFilled,
+      ctx, cut, cutOverlay === options.frameOverlay ? options : { ...options, frameOverlay: cutOverlay }, scale, allFilled,
     );
     if (options.effects.ledDateStamp && allFilled) {
       ctx.font = `600 ${Math.max(10, Math.round(12 * scale))}px "JetBrains Mono", ui-monospace, monospace`;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'bottom';
       ctx.fillStyle = 'rgba(255, 134, 48, 0.92)';
-      ctx.fillText(formatLedDateStamp(options.date), cut.x + cut.width - 10 * scale, cut.y + cut.height - 8 * scale);
+      ctx.fillText(formatLedDateStamp(options.date), contentRect.x + contentRect.width - 10 * scale, contentRect.y + contentRect.height - 8 * scale);
     }
 
     if (options.splitMode === 'half' && !allFilled) {

@@ -4,6 +4,13 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.29.1] - 2026-12-17
+
+### Fixed
+- **Solid-Border Cut Style Inner Photo Viewport (`cutDecorations.ts`, `sampleMatchRenderer.ts`, `SampleMatchLiveStack.tsx`, `canvasRenderer.ts`)**:
+  - Fixed `Cut Style: Polaroid`, `Mat Bevel`, and `Contact Sheet` painting their bottom/side borders over the bottom edges of photos (e.g. Polaroid `NO.01` covering the bottom 8.5% of square poses in `Auto`, and creating asymmetric top vs bottom blur padding in `3:4 + Fit (Full)`).
+  - Photos, filters, film grain, vignette, and LED date stamps now render strictly inside `getCutOverlayContentRect()`, while `computeOverlayOuterAspect()` expands outer `Auto` panel height so the visible photo window preserves the pose's exact natural aspect ratio across Pose Match preview, live viewfinder, 2x PNG/GIF/Video exports, and Free Strip / Split L | R.
+
 ## [1.29.0] - 2026-12-17
 
 ### Added
