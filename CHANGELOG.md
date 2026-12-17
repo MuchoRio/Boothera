@@ -4,6 +4,15 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.30.0] - 2026-12-17
+
+### Added & Upgraded
+- **12 Net-New Unique Poses + 1 HD Upgrade (127 Total Built-In Poses: `58 Solo | 47 Duo | 15 Trio | 7 Group`)**:
+  - **7 Solo**: `monkey-rock-mirror-selfie.jpg`, `monkey-spa-mask-headband.jpg`, `monkey-bowlcut-stare.jpg`, `kitten-chin-paws-tilt.jpg`, `cat-squint-happy-blep.jpg`, `cat-golden-bigeyes-blep.jpg`, `cat-closeup-nose-blep.jpg`.
+  - **2 Duo**: `monkey-pot-bonk-duo.jpg`, `monkey-cozy-nap-duo.jpg`, plus **HD in-place upgrade** of `monkey-wink-shock.jpg` (replacing the rough white-cutout version with the full forest scene while preserving ID `builtin-duo-monkey-wink-shock`).
+  - **3 Trio**: `monkey-chihuahua-plush-trio.jpg`, `cat-paws-up-bed-trio.jpg`, `kitten-spoon-cuddle-trio.jpg`.
+  - Deduplicated 2 redundant images matching existing library entries (`cat-scarf-trio.jpg`, `dog-clingy-hug.jpg`), cleanly removed embedded watermarks/text (`@silentthoughtss.07`, `"us?"`, t-shirt caption, `"MEWS NEWS"`, `@woman_is_for_who`, `"0 Ultra"` box branding, `@evildogi`), cropped excess background to focus tightly on subjects, and Lanczos-upscaled (`900–1248px` long side, `<= 138 KB`).
+
 ## [1.29.2] - 2026-12-17
 
 ### Fixed

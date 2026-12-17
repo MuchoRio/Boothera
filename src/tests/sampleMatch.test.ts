@@ -42,10 +42,10 @@ describe('sampleMatch', () => {
     expect(extractSampleCategoryFromPath('../assets/samples/root-fallback.jpg')).toBe('duo');
 
     expect(formatSampleLabelFromPath('../assets/samples/duo/cat-gasp-think.jpg')).toBe('Cat Gasp Think');
-    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(115);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(51);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(45);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'trio').length).toBeGreaterThanOrEqual(12);
+    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(127);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(58);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(47);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'trio').length).toBeGreaterThanOrEqual(15);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(7);
 
     const names = new Set(BUILTIN_SAMPLE_ASSETS.map((s) => s.filename));
@@ -69,6 +69,9 @@ describe('sampleMatch', () => {
       'cat-head-lean-duo.jpg', 'cat-dramatic-confront-duo.jpg', 'cat-wall-pin-duo.jpg', 'cat-paw-shake-duo.jpg',
       'cat-head-pat-duo.jpg', 'cat-deadpan-kiss-duo.jpg', 'cat-tuxedo-hug-kiss-duo.jpg', 'cat-golden-stack-duo.jpg',
       'cat-plush-hoodie-duo.jpg', 'kitten-blep-wink-duo.jpg', 'kitten-chin-rest-duo.jpg', 'cat-whisper-gossip-duo.jpg',
+      'monkey-rock-mirror-selfie.jpg', 'monkey-spa-mask-headband.jpg', 'monkey-bowlcut-stare.jpg', 'kitten-chin-paws-tilt.jpg',
+      'cat-squint-happy-blep.jpg', 'cat-golden-bigeyes-blep.jpg', 'cat-closeup-nose-blep.jpg', 'monkey-pot-bonk-duo.jpg',
+      'monkey-cozy-nap-duo.jpg', 'monkey-chihuahua-plush-trio.jpg', 'cat-paws-up-bed-trio.jpg', 'kitten-spoon-cuddle-trio.jpg',
     ];
     for (const filename of requiredNames) {
       expect(names.has(filename)).toBe(true);
