@@ -1,4 +1,4 @@
-import type { FrameOverlayId } from './booth';
+import type { CaptureMode, FrameOverlayId } from './booth';
 
 export type SamplePosition = 'top' | 'bottom';
 
@@ -8,7 +8,7 @@ export type SampleFrameStyle = 'seamless' | 'framed';
 
 export type SamplePairCount = 1 | 2 | 3;
 
-export type SampleCaptureMode = 'auto' | 'single';
+export type SampleCaptureMode = CaptureMode;
 
 export type SampleCategory = 'solo' | 'duo' | 'trio' | 'group';
 

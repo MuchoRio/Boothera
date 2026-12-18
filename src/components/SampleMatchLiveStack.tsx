@@ -9,9 +9,10 @@ import {
 import { computeOverlayOuterAspect, getCutOverlayInsets } from '../engine/cutDecorations';
 import { clampCaption, formatDateStamp } from '../engine/layoutMath';
 import { isPoseFitContainActive } from '../engine/poseFitMath';
-import type { CameraStatus, CapturedShot, FilterPreset, FramePreset, PaperBackgroundConfig } from '../types/booth';
+import type { CameraStatus, CapturedShot, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds } from '../types/booth';
 import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../types/sampleMatch';
 import { CameraEmptyState } from './CameraEmptyState';
+import { CapturePaceToggle } from './CapturePaceToggle';
 import { CompositionGridLines } from './CompositionGridLines';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
 import { LiveFrameTemplateOverlay } from './LiveFrameTemplateOverlay';
@@ -22,7 +23,7 @@ interface SampleMatchLiveStackProps {
   pairSamples: ReadonlyArray<SampleAssetItem | null>; pairAspects: ReadonlyArray<number>;
   userShots: ReadonlyArray<CapturedShot | null>; userSlotCount: number; focusUserSlot: number;
   filter: FilterPreset; vignette?: boolean; frame: FramePreset; paperBackground?: PaperBackgroundConfig;
-  caption: string; showDateStamp?: boolean; videoRef: React.RefObject<HTMLVideoElement | null>;
+  caption: string; showDateStamp?: boolean; timerSeconds: TimerSeconds; videoRef: React.RefObject<HTMLVideoElement | null>;
   cameraStatus: CameraStatus; cameraError: string | null; mirror: boolean;
   cameraZoom: number; cameraBrightness: number; showCompositionGrid: boolean;
   hasHardwareWide: boolean; isCapturing: boolean; activeCountdown: number | null; flashActive: boolean;
@@ -32,7 +33,7 @@ interface SampleMatchLiveStackProps {
 
 export function SampleMatchLiveStack({
   config, liveLayout, pairSamples, pairAspects, userShots, userSlotCount, focusUserSlot,
-  filter, vignette = false, frame, paperBackground, caption, showDateStamp = true, videoRef, cameraStatus, cameraError, mirror,
+  filter, vignette = false, frame, paperBackground, caption, showDateStamp = true, timerSeconds, videoRef, cameraStatus, cameraError, mirror,
   cameraZoom, cameraBrightness, showCompositionGrid, hasHardwareWide, isCapturing,
   activeCountdown, flashActive, onStartCamera, onTriggerUpload,
   onSelectUserSlot, onChangeCaptureMode,
@@ -237,35 +238,12 @@ export function SampleMatchLiveStack({
             })}
           </div>
 
-          <div
-            role="group"
-            aria-label="Capture pace mode"
-            className="inline-flex items-center rounded-lg border p-0.5"
-            style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
-          >
-            {[
-              { id: 'auto' as const, label: 'Auto' },
-              { id: 'single' as const, label: '1-by-1' },
-            ].map((pace) => {
-              const active = config.captureMode === pace.id;
-              return (
-                <button
-                  key={pace.id}
-                  type="button"
-                  disabled={isCapturing}
-                  aria-pressed={active}
-                  onClick={() => onChangeCaptureMode(pace.id)}
-                  className="h-7 shrink-0 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors disabled:opacity-45"
-                  style={{
-                    backgroundColor: active ? 'var(--hb-ink)' : 'transparent',
-                    color: active ? 'var(--hb-surface)' : 'var(--hb-muted)',
-                  }}
-                >
-                  {pace.label}
-                </button>
-              );
-            })}
-          </div>
+          <CapturePaceToggle
+            captureMode={config.captureMode}
+            timerSeconds={timerSeconds}
+            isCapturing={isCapturing}
+            onChangeCaptureMode={onChangeCaptureMode}
+          />
         </div>
       )}
     </div>

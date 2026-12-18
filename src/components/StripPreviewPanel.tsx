@@ -5,6 +5,7 @@ import { getFilterPreset } from '../config/presets';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { resolveFilterIdForSlot } from '../config/slotStyleOverrides';
 import { renderPhotoStrip } from '../engine/canvasRenderer';
+import { resolveEffectiveCaptureMode } from '../engine/captureLifecycle';
 import { computeStripGeometry } from '../engine/layoutMath';
 import { playPrintDeliver } from '../engine/shutterAudio';
 import { useCanvasDrag } from '../hooks/useCanvasDrag';
@@ -15,6 +16,7 @@ import type {
 } from '../types/booth';
 import type { InlineCameraProps } from '../types/inlineCamera';
 import { CameraEmptyState } from './CameraEmptyState';
+import { CapturePaceToggle } from './CapturePaceToggle';
 import { DispenserActionsFooter, DispenserHeader } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
 import { HybridCameraStage } from './HybridCameraStage';
@@ -162,14 +164,17 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
   const activeSlotFilter = getFilterPreset(
     resolveFilterIdForSlot(inlineCamera.focusSlot, filter.id, styleOverrides?.slotFilters),
   );
+  const effectiveCaptureMode = resolveEffectiveCaptureMode(inlineCamera.captureMode, inlineCamera.timerSeconds);
   const frameTag = activeSlotObj
     ? (splitMode === 'half' ? `CUT ${activeSlotObj.label}` : `FRAME ${String(cutIndex + 1).padStart(2, '0')} / ${String(geometry.slots.length).padStart(2, '0')}`)
     : 'CUT 01L';
   const shutterLabel = inlineCamera.isSlotTargeted && activeSlotObj
     ? `Shoot ${activeSlotObj.label}`
-    : (splitMode === 'half' && inlineCamera.captureSide !== 'all'
-      ? `Shoot ${inlineCamera.captureSide === 'left' ? 'Left (L)' : 'Right (R)'}`
-      : `Start ${layout.shortLabel}`);
+    : (effectiveCaptureMode === 'single' && activeSlotObj
+      ? `Take ${activeSlotObj.label}`
+      : (splitMode === 'half' && inlineCamera.captureSide !== 'all'
+        ? `Shoot ${inlineCamera.captureSide === 'left' ? 'Left (L)' : 'Right (R)'}`
+        : `Start ${layout.shortLabel}`));
   const isCameraReady = inlineCamera.cameraStatus === 'ready';
 
   return (
@@ -187,7 +192,9 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
       <DispenserChute
         isDelivering={isDelivering} isLive={inlineCamera.isOpen}
         scrollableViewport={isSlotView && layout.id === '4cut'} viewportRef={trayViewportRef}
-        statusText={inlineCamera.isOpen ? `LIVE · ${frameTag}` : undefined}
+        statusText={inlineCamera.isOpen
+          ? (geometry.slots.length > 1 ? `LIVE · ${frameTag} · ${effectiveCaptureMode === 'single' ? '1-BY-1' : 'AUTO'}` : `LIVE · ${frameTag}`)
+          : undefined}
         toolbar={inlineCamera.isOpen ? (
           <ViewfinderToolbar
             cameraViewMode={inlineCamera.viewMode} onToggleCameraViewMode={inlineCamera.onToggleViewMode}
@@ -263,25 +270,26 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
           onSaveGif={() => onDownloadMotion('gif')} onSaveVideo={() => onDownloadMotion('video')}
         />
       )}
+      {inlineCamera.isOpen && geometry.slots.length > 1 && (
+        <div className="mt-2.5 flex justify-center">
+          <CapturePaceToggle captureMode={inlineCamera.captureMode} timerSeconds={inlineCamera.timerSeconds} isCapturing={isCapturing} onChangeCaptureMode={inlineCamera.onChangeCaptureMode} />
+        </div>
+      )}
       {inlineCamera.isOpen ? (
         <ViewfinderFooter
-          timerSeconds={inlineCamera.timerSeconds} onChangeTimer={inlineCamera.onChangeTimer}
-          motionDuration={inlineCamera.motionDuration} onChangeMotionDuration={inlineCamera.onChangeMotionDuration}
-          isRecordingMotion={inlineCamera.isRecordingMotion} isCapturing={isCapturing} isCameraReady={isCameraReady}
-          shutterLabel={shutterLabel} onCloseCamera={inlineCamera.onClose}
+          timerSeconds={inlineCamera.timerSeconds} onChangeTimer={inlineCamera.onChangeTimer} motionDuration={inlineCamera.motionDuration}
+          onChangeMotionDuration={inlineCamera.onChangeMotionDuration} isRecordingMotion={inlineCamera.isRecordingMotion}
+          isCapturing={isCapturing} isCameraReady={isCameraReady} shutterLabel={shutterLabel} onCloseCamera={inlineCamera.onClose}
           onStartCapture={inlineCamera.onStartCapture} onCancelCapture={inlineCamera.onCancelCapture}
         />
       ) : (
         <DispenserActionsFooter
           filledCount={filledCount} isCapturing={isCapturing} isExporting={isExporting}
-          showDeliveredBanner={justDelivered && filledCount > 0 && !isDelivering}
-          stickerCount={stickers.length}
-          onOpenCamera={onOpenCamera} onTriggerUpload={() => fileInputRef.current?.click()}
-          onOpenStickers={onToggleEditStrip} onDownloadStrip={onDownloadStrip}
+          showDeliveredBanner={justDelivered && filledCount > 0 && !isDelivering} stickerCount={stickers.length}
+          onOpenCamera={onOpenCamera} onTriggerUpload={() => fileInputRef.current?.click()} onOpenStickers={onToggleEditStrip} onDownloadStrip={onDownloadStrip}
         />
       )}
-      <input
-        ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" aria-label="Upload photos to strip slots"
+      <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" aria-label="Upload photos to strip slots"
         onChange={(e) => { if (e.target.files && e.target.files.length > 0) { onUploadFiles(e.target.files); e.target.value = ''; } }}
       />
       {statusNotice && <p role="status" className="mt-2 text-center text-xs font-medium" style={{ color: 'var(--hb-muted)' }}>{statusNotice}</p>}

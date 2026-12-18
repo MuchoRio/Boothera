@@ -2,14 +2,21 @@ import { isStripSeamless } from '../config/effectTargets';
 import { getFrameGalleryTemplate } from '../config/frameGallery';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import type {
+  CaptureMode,
   FrameId,
   LayoutPreset,
   PaperBackgroundConfig,
   PrintWindowConfig,
   SplitMode,
   StripSlotRect,
+  TimerSeconds,
 } from '../types/booth';
 import { computeStripGeometry, getSlotAspect } from './layoutMath';
+
+/** Resolve active capture pace: instant 0s timer always captures 1 shot per tap. */
+export function resolveEffectiveCaptureMode(captureMode: CaptureMode, timerSeconds: TimerSeconds): CaptureMode {
+  return timerSeconds === 0 ? 'single' : captureMode;
+}
 
 export interface ClassicAutoCloseParams {
   completed: boolean;

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildSampleMatchPanels } from '../config/sampleLibrary';
+import { resolveEffectiveCaptureMode } from '../engine/captureLifecycle';
 import { hitTestSamplePanelAtPoint } from '../engine/poseFitMath';
 import { computeSampleMatchGeometry, renderSampleMatchCanvas } from '../engine/sampleMatchRenderer';
 import { playPrintDeliver } from '../engine/shutterAudio';
@@ -178,17 +179,18 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
   const isRetakingTarget = userSlotCount === 1
     ? Boolean(userShots[0])
     : selectedUserSlot !== null && Boolean(userShots[selectedUserSlot]);
+  const effectiveCaptureMode = resolveEffectiveCaptureMode(config.captureMode, timerSeconds);
   const shutterLabel = userSlotCount === 1
     ? (isRetakingTarget ? 'Retake Photo' : (activeUserPanel ? `Shoot ${activeUserPanel.label}` : 'Shoot Photo'))
     : selectedUserSlot !== null
       ? `${isRetakingTarget ? 'Retake' : 'Shoot'} Pair 0${selectedUserSlot + 1}`
-      : config.captureMode === 'single'
+      : effectiveCaptureMode === 'single'
         ? `Take Pair 0${focusUserSlot + 1}`
         : remainingCount > 1 ? `Auto Shoot (${remainingCount})` : `Shoot Pair 0${focusUserSlot + 1}`;
   const orderTag = isSide ? (config.samplePosition === 'top' ? 'POSE LEFT' : 'YOU LEFT') : (config.samplePosition === 'top' ? 'POSE TOP' : 'YOU TOP');
   const statusText = isCameraOpen
     ? (userSlotCount > 1
-      ? `PAIR 0${focusUserSlot + 1}/${userSlotCount} · ${config.captureMode === 'single' ? '1-BY-1' : 'AUTO'} · ${timerSeconds}S`
+      ? `PAIR 0${focusUserSlot + 1}/${userSlotCount} · ${effectiveCaptureMode === 'single' ? '1-BY-1' : 'AUTO'} · ${timerSeconds}S`
       : `PAIR 01 · ${liveLayout === 'side' ? 'SIDE VIEW' : 'STACK VIEW'}`)
     : `${orderTag} · ${isSide ? 'SIDE' : 'STACK'} · ${framed ? 'FRAMED' : 'BORDERLESS'}`;
 
@@ -214,7 +216,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
           <SampleMatchLiveStack
             config={config} liveLayout={liveLayout} pairSamples={pairSamples} pairAspects={pairAspects} userShots={userShots}
             userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} vignette={effects.vignette} frame={frame}
-            paperBackground={paperBackground} caption={caption} showDateStamp={showDateStamp} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
+            paperBackground={paperBackground} caption={caption} showDateStamp={showDateStamp} timerSeconds={timerSeconds} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
             mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness} hasHardwareWide={hasHardwareWide}
             showCompositionGrid={showCompositionGrid} isCapturing={isCapturing}
             activeCountdown={activeCountdown} flashActive={flashActive} onStartCamera={onStartCamera}

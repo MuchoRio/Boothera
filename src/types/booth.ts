@@ -54,6 +54,8 @@ export interface PoseCustomization {
 
 export type TimerSeconds = 0 | 3 | 5 | 10;
 
+export type CaptureMode = 'auto' | 'single';
+
 export type ThemeMode = 'light' | 'dark';
 
 export type StudioPaletteId = 'forest' | 'cobalt' | 'orange' | 'espresso';

@@ -1,4 +1,4 @@
-import type { CaptureSide, CapturedShot, SplitMode } from '../types/booth';
+import type { CaptureMode, CaptureSide, CapturedShot, SplitMode } from '../types/booth';
 import { deliverExportBlob, type ExportDeliveryOutcome } from './exportDelivery';
 
 export function createEmptySlots(count: number): Array<CapturedShot | null> {
@@ -44,13 +44,20 @@ export function resolveCaptureTargets(
   shots: ReadonlyArray<CapturedShot | null>,
   splitMode: SplitMode,
   captureSide: CaptureSide,
+  captureMode: CaptureMode = 'auto',
 ): { targets: number[]; replaceAllSelected: boolean } {
   const candidates = getCandidateIndicesForSide(shots.length, splitMode, captureSide);
   const emptyCandidates = candidates.filter((idx) => shots[idx] === null);
   if (emptyCandidates.length > 0) {
-    return { targets: emptyCandidates, replaceAllSelected: false };
+    return {
+      targets: captureMode === 'single' ? [emptyCandidates[0]!] : emptyCandidates,
+      replaceAllSelected: false,
+    };
   }
-  return { targets: candidates, replaceAllSelected: true };
+  return {
+    targets: captureMode === 'single' ? [candidates[0]!] : candidates,
+    replaceAllSelected: true,
+  };
 }
 
 export function resolveUploadTargetIndices(

@@ -6,6 +6,7 @@ import { DEFAULT_PRINT_WINDOW } from '../config/printWindowConfig';
 import {
   computeOccludedSlotClipPath,
   resolveClassicSlotAspects,
+  resolveEffectiveCaptureMode,
   resolveFinishLabel,
   resolvePaperTab,
   shouldAutoCloseAfterClassicCapture,
@@ -116,5 +117,14 @@ describe('captureLifecycle', () => {
     expect(resolveFinishLabel('pattern', 'Studio White')).toBe('Pattern');
     expect(resolveFinishLabel('custom-color', 'Studio White')).toBe('Custom Color');
     expect(resolveFinishLabel('image', 'Studio White')).toBe('Custom Image');
+  });
+
+  it('enforces instant 0s single-shot capture while preserving Auto or 1-by-1 pace on timed countdowns', () => {
+    expect(resolveEffectiveCaptureMode('auto', 0)).toBe('single');
+    expect(resolveEffectiveCaptureMode('single', 0)).toBe('single');
+    expect(resolveEffectiveCaptureMode('auto', 3)).toBe('auto');
+    expect(resolveEffectiveCaptureMode('single', 3)).toBe('single');
+    expect(resolveEffectiveCaptureMode('auto', 5)).toBe('auto');
+    expect(resolveEffectiveCaptureMode('single', 10)).toBe('single');
   });
 });

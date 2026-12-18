@@ -1,6 +1,7 @@
 import type { CameraDeviceOption } from '../hooks/useCameraStream';
 import type {
   CameraStatus,
+  CaptureMode,
   CaptureSide,
   MotionClipDuration,
   TimerSeconds,
@@ -44,6 +45,8 @@ export interface InlineCameraProps {
   onClearPoseRefImage: () => void;
   timerSeconds: TimerSeconds;
   onChangeTimer: (seconds: TimerSeconds) => void;
+  captureMode: CaptureMode;
+  onChangeCaptureMode: (mode: CaptureMode) => void;
   motionDuration?: MotionClipDuration;
   onChangeMotionDuration?: (sec: MotionClipDuration) => void;
   isRecordingMotion?: boolean;

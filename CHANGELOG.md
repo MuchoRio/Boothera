@@ -4,6 +4,12 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.33.0] - 2026-12-18
+
+### Added & Changed
+- **Automatic `0s` Tap-Per-Shot (`1-by-1`) Across All Modes (`booth.ts`, `captureLifecycle.ts`, `slotOperations.ts`, `useSampleMatch.ts`, `useBoothSession.ts`)**: Setting timer to `0s` now automatically enters `1-by-1` tap-per-shot capture across Pose Match, Free Strip, and Split L | R, keeping the camera open and advancing slot-by-slot until all panels are filled.
+- **Unified `Auto | 1-by-1` Pace Control (`CapturePaceToggle.tsx`, `SampleMatchLiveStack.tsx`, `SampleMatchStage.tsx`, `StripPreviewPanel.tsx`, `ClassicStripWorkspace.tsx`)**: Brought the `Auto | 1-by-1` capture pace selector to multi-shot Classic modes (`Free Strip` and `Split L | R`) via shared `CapturePaceToggle`, displaying `1-by-1 · Tap per shot` when `0s` is active and interactive `Auto | 1-by-1` on `3s / 5s / 10s`.
+
 ## [1.32.2] - 2026-12-17
 
 ### Fixed

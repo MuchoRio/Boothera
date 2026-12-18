@@ -7,6 +7,7 @@ import {
   SAMPLE_POSE_PACKS, applyPosePackToPairIds, shuffleAllPairSampleIds,
 } from '../config/samplePosePacks';
 import { loadImageFileAsShot } from '../engine/captureFrame';
+import { resolveEffectiveCaptureMode } from '../engine/captureLifecycle';
 import { captureShotWithBurst } from '../engine/motionCapture';
 import { createRunGuard } from '../engine/runGuard';
 import { playCountdownTick, playShutterClick } from '../engine/shutterAudio';
@@ -177,7 +178,8 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     if (isCapturing) return;
     const runId = runGuardRef.current.begin();
     setStatusNotice(null); setIsCapturing(true);
-    const { targets, resetBeforeCapture } = selectSampleCaptureTargets(userShots, selectedUserSlot, userSlotCount, config.captureMode);
+    const effectiveMode = resolveEffectiveCaptureMode(config.captureMode, settings.timerSeconds);
+    const { targets, resetBeforeCapture } = selectSampleCaptureTargets(userShots, selectedUserSlot, userSlotCount, effectiveMode);
     const workingSlots: Array<CapturedShot | null> = resetBeforeCapture ? createEmptySlots(userSlotCount) : [...userShots];
     if (selectedUserSlot !== null && selectedUserSlot >= 0 && selectedUserSlot < userSlotCount) setSelectedUserSlot(null);
     else if (resetBeforeCapture) setUserShots(createEmptySlots(userSlotCount));

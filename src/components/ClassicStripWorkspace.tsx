@@ -239,6 +239,7 @@ export default function ClassicStripWorkspace({
                 onCycleCutPose: (cutIdx, delta) => session.frameConfig.cycleCutPose(session.splitMode, cutIdx, delta),
                 onToggleIdeaCard: session.frameConfig.toggleIdeaCard, onClearPoseRefImage: session.frameConfig.clearPoseRefImage,
                 timerSeconds: session.timerSeconds, onChangeTimer: session.setTimerSeconds,
+                captureMode: session.captureMode, onChangeCaptureMode: session.setCaptureMode,
                 motionDuration: session.motionDuration, onChangeMotionDuration: session.setMotionDuration,
                 isRecordingMotion: session.isRecordingMotion, activeCountdown: session.activeCountdown,
                 focusSlot, isSlotTargeted: selectedSlotIndex !== null && selectedSlotIndex < session.totalSlots,

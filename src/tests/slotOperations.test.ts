@@ -55,6 +55,14 @@ describe('slotOperations', () => {
       targets: [1, 2, 3, 4, 5],
       replaceAllSelected: false,
     });
+
+    expect(resolveCaptureTargets(slots, 'half', 'left', 'single')).toEqual({ targets: [2], replaceAllSelected: false });
+    expect(resolveCaptureTargets(slots, 'half', 'right', 'single')).toEqual({ targets: [1], replaceAllSelected: false });
+    expect(resolveCaptureTargets(slots, 'half', 'all', 'single')).toEqual({ targets: [1], replaceAllSelected: false });
+
+    const fullSlots = Array.from({ length: 4 }, (_, idx) => makeShot(`f${idx}`));
+    expect(resolveCaptureTargets(fullSlots, 'full', 'all', 'single')).toEqual({ targets: [0], replaceAllSelected: true });
+    expect(resolveCaptureTargets(fullSlots, 'half', 'right', 'single')).toEqual({ targets: [1], replaceAllSelected: true });
   });
 
   it('merges uploaded shots for selected side or replaces targeted slot', () => {
