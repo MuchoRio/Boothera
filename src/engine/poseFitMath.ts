@@ -1,4 +1,6 @@
+import type { BlurEffectConfig } from '../config/blurEffect';
 import type { SampleMatchConfig } from '../types/sampleMatch';
+import { drawImageWithBlur } from './blurRenderer';
 import { computeCoverCropRect } from './layoutMath';
 import type { SampleMatchPanelRect } from './sampleMatchRenderer';
 
@@ -59,14 +61,13 @@ export function drawSamplePanelImage(
   panel: { x: number; y: number; width: number; height: number },
   filterCss: string,
   useContainBlur: boolean,
+  blur?: BlurEffectConfig,
 ): void {
   const srcAspect = img.naturalWidth / img.naturalHeight;
   const dstAspect = panel.width / panel.height;
   if (!useContainBlur || Math.abs(srcAspect / dstAspect - 1) < 0.025) {
     const crop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, dstAspect);
-    ctx.filter = filterCss;
-    ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, panel.x, panel.y, panel.width, panel.height);
-    ctx.filter = 'none';
+    drawImageWithBlur(ctx, img, crop, panel, filterCss, blur);
     return;
   }
 
@@ -94,7 +95,5 @@ export function drawSamplePanelImage(
   ctx.fillRect(panel.x, panel.y, panel.width, panel.height);
 
   const fit = computeContainDrawRect(img.naturalWidth, img.naturalHeight, panel.x, panel.y, panel.width, panel.height);
-  ctx.filter = filterCss;
-  ctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, fit.x, fit.y, fit.width, fit.height);
-  ctx.filter = 'none';
+  drawImageWithBlur(ctx, img, { sx: 0, sy: 0, sw: img.naturalWidth, sh: img.naturalHeight }, fit, filterCss, blur);
 }

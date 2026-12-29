@@ -1,4 +1,38 @@
+import type { BlurEffectConfig, BlurMode, PoseBlurTarget } from '../config/blurEffect';
+
+export type { BlurEffectConfig, BlurMode, PoseBlurTarget };
+
 export type GrainLevel = 'off' | 'subtle' | 'strong';
+
+export type FaceArAnimalId = 'fox' | 'dog' | 'cat' | 'bunny' | 'bear' | 'panda';
+
+export type FaceArFilterId =
+  | 'none'
+  | FaceArAnimalId
+  | 'fox:auburn'
+  | 'fox:kitsune'
+  | 'fox:silver'
+  | 'fox:sakura'
+  | 'dog:caramel'
+  | 'dog:kuro-inu'
+  | 'dog:shiro-inu'
+  | 'dog:spotted'
+  | 'cat:shiro-neko'
+  | 'cat:kuro-neko'
+  | 'cat:orange'
+  | 'cat:calico'
+  | 'bunny:snow'
+  | 'bunny:kuro-usagi'
+  | 'bunny:mocha'
+  | 'bunny:berry'
+  | 'bear:honey'
+  | 'bear:kuro-kuma'
+  | 'bear:shiro-kuma'
+  | 'bear:strawberry'
+  | 'panda:classic'
+  | 'panda:red-panda'
+  | 'panda:mocha-panda'
+  | 'panda:sakura-panda';
 
 export type FilterId =
   | 'original'
@@ -12,7 +46,11 @@ export type FilterId =
   | 'kodak'
   | 'y2k'
   | 'dream'
-  | 'sepia';
+  | 'sepia'
+  | 'rose'
+  | 'matcha-film'
+  | 'lavender'
+  | 'butter';
 
 export type FrameId = 'white' | 'obsidian' | 'cream' | 'blush' | 'sky' | 'matcha';
 
@@ -114,6 +152,7 @@ export interface EffectOptions {
   vignette: boolean;
   grainLevel: GrainLevel;
   ledDateStamp: boolean;
+  blur?: BlurEffectConfig;
   printWindow: PrintWindowConfig;
   moodLight: MoodLightConfig;
 }

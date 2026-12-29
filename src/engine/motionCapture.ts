@@ -1,6 +1,9 @@
 import { clampCameraBrightness, resolveEffectiveDigitalZoom } from '../config/cameraOptics';
-import type { CapturedShot, MotionClipDuration, MotionPlaybackStyle, TimerSeconds } from '../types/booth';
+import type { CapturedShot, FaceArFilterId, MotionClipDuration, MotionPlaybackStyle, TimerSeconds } from '../types/booth';
 import { captureVideoFrame } from './captureFrame';
+import { projectFaceLandmarksToRig, type ProjectedFaceRig } from './faceArMath';
+import { drawFaceArFilters } from './faceArRenderer';
+import { detectFacesForCapture } from './faceArRuntime';
 import { computeZoomedCoverCropRect } from './layoutMath';
 
 export const MOTION_FPS = 8;
@@ -17,6 +20,7 @@ export function captureCompactVideoFrame(
   zoom = 1,
   brightnessPct = 100,
   hasHardwareWide = false,
+  faceArFilter: FaceArFilterId = 'none',
 ): string | null {
   if (video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) {
     return null;
@@ -48,6 +52,16 @@ export function captureCompactVideoFrame(
   ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
   ctx.filter = 'none';
   ctx.restore();
+
+  if (faceArFilter !== 'none') {
+    const rawFaces = detectFacesForCapture(video);
+    if (rawFaces.length > 0) {
+      const rigs = rawFaces
+        .map((lm) => projectFaceLandmarksToRig(lm, video.videoWidth, video.videoHeight, width, height, mirror, effectiveZoom))
+        .filter((r): r is ProjectedFaceRig => r !== null);
+      drawFaceArFilters(ctx, rigs, faceArFilter);
+    }
+  }
 
   return compactBurstCanvas.toDataURL('image/jpeg', 0.76);
 }
@@ -82,6 +96,7 @@ export async function runCountdownWithMotion(params: {
   zoom: number;
   brightnessPct: number;
   hasHardwareWide: boolean;
+  faceArFilter?: FaceArFilterId;
   isAborted: () => boolean;
   onCountdownTick: (sec: number | null) => void;
   onRecordingChange: (recording: boolean) => void;
@@ -99,7 +114,7 @@ export async function runCountdownWithMotion(params: {
     const pushFrame = () => {
       if (params.isAborted()) return;
       const frame = captureCompactVideoFrame(
-        params.video, params.mirror, params.targetAspect, params.zoom, params.brightnessPct, params.hasHardwareWide,
+        params.video, params.mirror, params.targetAspect, params.zoom, params.brightnessPct, params.hasHardwareWide, params.faceArFilter,
       );
       if (frame) {
         frames.push(frame);
@@ -154,6 +169,7 @@ export async function captureShotWithBurst(params: {
   zoom: number;
   brightnessPct: number;
   hasHardwareWide: boolean;
+  faceArFilter?: FaceArFilterId;
   isAborted: () => boolean;
   onCountdownTick: (sec: number | null) => void;
   onRecordingChange: (recording: boolean) => void;
@@ -164,7 +180,7 @@ export async function captureShotWithBurst(params: {
   if (!burst.ok) return null;
   params.onShutterEffect();
   const rawShot = captureVideoFrame(
-    params.video, params.mirror, params.targetAspect, params.zoom, params.brightnessPct, params.hasHardwareWide,
+    params.video, params.mirror, params.targetAspect, params.zoom, params.brightnessPct, params.hasHardwareWide, params.faceArFilter,
   );
   if (!burst.motionFrames) return rawShot;
   const motionTail = await downscaleShotForMotionTail(rawShot.dataUrl, params.targetAspect);

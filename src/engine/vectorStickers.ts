@@ -1,5 +1,6 @@
 import { traceCutShapePath } from './cutShapePaths';
 import { drawHeartIcon, drawRibbonBow, fillDot } from './frameGalleryPrimitives';
+import { paintExtraVectorStickerGlyph } from './vectorStickersExtra';
 
 export interface VectorStickerSpec {
   id: string;
@@ -15,8 +16,20 @@ export const VECTOR_STICKERS: readonly VectorStickerSpec[] = [
   { id: 'y2k-star', label: 'Chrome Star', content: 'vec:y2k-star' },
   { id: 'sparkle', label: 'Sparkles', content: 'vec:sparkle' },
   { id: 'bunny', label: 'Milk Bunny', content: 'vec:bunny' },
-  { id: 'frog', label: 'Froggy', content: 'vec:frog' },
+  { id: 'fox', label: 'Red Fox', content: 'vec:fox' },
+  { id: 'shiro-kitsune', label: 'Shiro Kitsune', content: 'vec:shiro-kitsune' },
+  { id: 'cat', label: 'Shiro Neko', content: 'vec:cat' },
+  { id: 'kuro-neko', label: 'Kuro Neko', content: 'vec:kuro-neko' },
   { id: 'shiba', label: 'Shiba Pup', content: 'vec:shiba' },
+  { id: 'kuro-inu', label: 'Kuro Inu', content: 'vec:kuro-inu' },
+  { id: 'bear', label: 'Honey Kuma', content: 'vec:bear' },
+  { id: 'kuro-kuma', label: 'Kuro Kuma', content: 'vec:kuro-kuma' },
+  { id: 'panda', label: 'Panda', content: 'vec:panda' },
+  { id: 'hamster', label: 'Hammy', content: 'vec:hamster' },
+  { id: 'fox-ears', label: 'Fox Ears', content: 'vec:fox-ears' },
+  { id: 'puppy-ears', label: 'Puppy Ears', content: 'vec:puppy-ears' },
+  { id: 'cat-ears', label: 'Kitty Ears', content: 'vec:cat-ears' },
+  { id: 'frog', label: 'Froggy', content: 'vec:frog' },
   { id: 'cat-paw', label: 'Kitty Paw', content: 'vec:cat-paw' },
   { id: 'duck', label: 'Duckling', content: 'vec:duck' },
   { id: 'crown', label: 'Gold Crown', content: 'vec:crown' },
@@ -42,6 +55,7 @@ export function getVectorStickerLabel(content: string): string {
 }
 
 function paintStickerGlyph(ctx: CanvasRenderingContext2D, id: string, r: number): void {
+  if (paintExtraVectorStickerGlyph(ctx, id, r)) return;
   if (id === 'bow') {
     drawRibbonBow(ctx, 0, 0, r * 0.9, '#F472B6');
     ctx.strokeStyle = '#F472B6'; ctx.lineWidth = r * 0.18; ctx.lineCap = 'round';
@@ -199,7 +213,7 @@ export function drawVectorSticker(
 ): void {
   const r = size * 0.52;
   ctx.save();
-  if (outlined) {
+  if (outlined && !id.endsWith('-ears')) {
     ctx.save();
     ctx.shadowColor = 'rgba(23, 22, 21, 0.24)';
     ctx.shadowBlur = Math.max(3, size * 0.12);
@@ -213,6 +227,10 @@ export function drawVectorSticker(
     }
     ctx.fill();
     ctx.restore();
+  } else if (outlined && id.endsWith('-ears')) {
+    ctx.shadowColor = 'rgba(23, 22, 21, 0.28)';
+    ctx.shadowBlur = Math.max(3, size * 0.12);
+    ctx.shadowOffsetY = Math.max(1, size * 0.04);
   }
   paintStickerGlyph(ctx, id, r * 0.86);
   ctx.restore();

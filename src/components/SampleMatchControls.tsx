@@ -2,7 +2,7 @@ import { Layers } from 'lucide-react';
 import { BORDERLESS_FRAME_STYLE } from '../config/effectTargets';
 import type { SampleEffectOptions } from '../hooks/useStudioSettings';
 import type {
-  FilterId, FrameId, FrameOverlayId, FramePreset, PaperBackgroundConfig, StripSticker, StudioShootMode,
+  FaceArFilterId, FilterId, FrameId, FrameOverlayId, FramePreset, PaperBackgroundConfig, StripSticker, StudioShootMode,
 } from '../types/booth';
 import type {
   SampleAssetItem, SampleCategory, SampleFrameStyle,
@@ -32,7 +32,8 @@ interface SampleMatchControlsProps {
   activeTab: PoseSetupTabId; onChangeTab: (tab: PoseSetupTabId) => void;
   filledCount: number; stickerEditor: StickerEditorBridge;
   activePairIndex: number; activePairSampleId: string;
-  filterId: FilterId; effects: SampleEffectOptions; frameId: FrameId; frame: FramePreset; paperBackground: PaperBackgroundConfig;
+  filterId: FilterId; faceArFilter: FaceArFilterId; onChangeFaceArFilter: (next: FaceArFilterId) => void;
+  effects: SampleEffectOptions; frameId: FrameId; frame: FramePreset; paperBackground: PaperBackgroundConfig;
   caption: string; showDateStamp: boolean;
   onSelectPairIndex: (idx: number) => void; onSelectSample: (id: string) => void;
   onApplyPosePack?: (packId: string) => void; onShuffleAllPairs?: (pool: readonly SampleAssetItem[]) => void;
@@ -58,7 +59,7 @@ const SETUP_TABS: ReadonlyArray<{ id: PoseSetupTabId; label: string }> = [
 
 export function SampleMatchControls({
   config, samples, activeTab, onChangeTab, filledCount, stickerEditor,
-  activePairIndex, activePairSampleId, filterId, effects, frameId, frame, paperBackground,
+  activePairIndex, activePairSampleId, filterId, faceArFilter, onChangeFaceArFilter, effects, frameId, frame, paperBackground,
   caption, showDateStamp,
   onSelectPairIndex, onSelectSample, onApplyPosePack, onShuffleAllPairs, onUploadCustomSample, onUploadPoseFile, onEditActivePose,
   isActivePoseEdited, onResetActivePose, onRemoveCustomSample,
@@ -181,7 +182,7 @@ export function SampleMatchControls({
       {activeTab === 'style' && (
         <PoseStyleTabPanel
           frameStyle={config.frameStyle} framedControls={framedControls} paperActive={paperBackground.mode !== 'preset' || frameId !== 'white'}
-          filterId={filterId} filterOnlyUser={config.filterOnlyUser} effects={effects} cutStyle={config.cutStyle ?? 'none'} cutStyleOnlyUser={Boolean(config.cutStyleOnlyUser)}
+          filterId={filterId} faceArFilter={faceArFilter} onChangeFaceArFilter={onChangeFaceArFilter} filterOnlyUser={config.filterOnlyUser} effects={effects} cutStyle={config.cutStyle ?? 'none'} cutStyleOnlyUser={Boolean(config.cutStyleOnlyUser)}
           onEnableFramedStrip={() => onChangeFrameStyle('framed')} onSelectFilter={onSelectFilter} onChangeFilterOnlyUser={onChangeFilterOnlyUser}
           onChangeEffects={onChangeEffects} onChangeCutStyle={onChangeCutStyle} onChangeCutStyleOnlyUser={onChangeCutStyleOnlyUser}
         />

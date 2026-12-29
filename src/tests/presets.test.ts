@@ -12,10 +12,10 @@ import { STUDIO_PALETTES } from '../hooks/useTheme';
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
 
 describe('presets', () => {
-  it('defines 12 unique filters, 6 layouts including IG Story, 6 WCAG frames, and 4 studio palettes', () => {
+  it('defines 16 unique filters, 6 layouts including IG Story, 6 WCAG frames, and 4 studio palettes', () => {
     expect(LAYOUT_PRESETS).toHaveLength(6);
     expect(getLayoutPreset('story').id).toBe('story');
-    expect(FILTER_PRESETS).toHaveLength(12);
+    expect(FILTER_PRESETS).toHaveLength(16);
     expect(FRAME_PRESETS).toHaveLength(6);
     expect(STUDIO_PALETTES).toHaveLength(4);
 

@@ -9,7 +9,7 @@ import type { CameraDeviceOption } from '../hooks/useCameraStream';
 import { useMotionPlayback } from '../hooks/useMotionPlayback';
 import { useStickerDrag } from '../hooks/useStickerDrag';
 import type {
-  CameraStatus, CapturedShot, EffectOptions, FilterPreset, FramePreset,
+  CameraStatus, CapturedShot, EffectOptions, FaceArFilterId, FilterPreset, FramePreset,
   MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig, StripSticker, TimerSeconds,
 } from '../types/booth';
 import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig, SampleOutputLayout } from '../types/sampleMatch';
@@ -25,7 +25,7 @@ import { ViewfinderFooter } from './ViewfinderFooter';
 interface SampleMatchStageProps {
   config: SampleMatchConfig; pairSamples: ReadonlyArray<SampleAssetItem | null>; pairAspects: ReadonlyArray<number>;
   userShots: ReadonlyArray<CapturedShot | null>; userSlotCount: number; filledCount: number; focusUserSlot: number; selectedUserSlot: number | null;
-  filter: FilterPreset; effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
+  filter: FilterPreset; faceArFilter: FaceArFilterId; effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp' | 'blur'>;
   frame: FramePreset; paperBackground?: PaperBackgroundConfig;
   caption: string; showDateStamp: boolean; soundEnabled: boolean; videoRef: React.RefObject<HTMLVideoElement | null>;
   stickers: ReadonlyArray<StripSticker>; selectedStickerId: string | null;
@@ -39,6 +39,7 @@ interface SampleMatchStageProps {
   onSelectUserSlot: (idx: number) => void; onToggleMirror: () => void; onChangeZoom: (val: number) => void;
   onToggleGrid: () => void; onChangeTimer: (sec: TimerSeconds) => void; onChangeMotionDuration: (sec: MotionClipDuration) => void;
   onToggleMotionStyle: () => void; onChangeCaptureMode: (mode: SampleCaptureMode) => void;
+  onChangeFaceArFilter: (next: FaceArFilterId) => void;
   onChangeOutputLayout: (layout: SampleOutputLayout) => void; onSwapPosition: () => void;
   onSelectSticker: (id: string | null) => void; onMoveSticker: (id: string, xPct: number, yPct: number) => void; onOpenStickers: () => void;
   onClearUserShots: () => void; onRetakeSlot: (idx: number) => void; onCropSlot: (idx: number) => void; onRetakeAll: () => void;
@@ -49,13 +50,13 @@ interface SampleMatchStageProps {
 export function SampleMatchStage(props: SampleMatchStageProps) {
   const {
     config, pairSamples, pairAspects, userShots, userSlotCount, filledCount, focusUserSlot, selectedUserSlot,
-    filter, effects, frame, paperBackground, caption, showDateStamp, soundEnabled, videoRef, stickers, selectedStickerId,
+    filter, faceArFilter, effects, frame, paperBackground, caption, showDateStamp, soundEnabled, videoRef, stickers, selectedStickerId,
     cameraStatus, cameraError, devices, selectedDeviceId, isCameraOpen, isCapturing, isRecordingMotion = false, isExporting, exportingMotionFormat = null,
     activeCountdown, flashActive, statusNotice, mirror, cameraZoom, cameraBrightness, hasHardwareWide,
     showCompositionGrid, timerSeconds, motionDuration, motionStyle, onStartCamera, onSwitchCamera, onReattachStream, onOpenCamera,
     onCloseCamera, onStartCapture, onCancelCapture, onSelectUserSlot, onToggleMirror,
     onChangeZoom, onToggleGrid, onChangeTimer, onChangeMotionDuration, onToggleMotionStyle,
-    onChangeCaptureMode, onChangeOutputLayout, onSwapPosition, onSelectSticker, onMoveSticker, onOpenStickers,
+    onChangeCaptureMode, onChangeFaceArFilter, onChangeOutputLayout, onSwapPosition, onSelectSticker, onMoveSticker, onOpenStickers,
     onClearUserShots, onRetakeSlot, onCropSlot, onRetakeAll, onUploadUserPhotos, onDownloadPng, onDownloadMotion, onEditPosePair,
   } = props;
 
@@ -155,7 +156,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     renderSampleMatchCanvas(targetCanvas, {
       config, pairSampleUrls: pairSamples.map((s) => s?.url ?? null), pairAspects, userShots: motion.activeShots,
       filter, frame, paperBackground,
-      grainLevel: effects.grainLevel, vignette: effects.vignette, ledDateStamp: effects.ledDateStamp,
+      grainLevel: effects.grainLevel, vignette: effects.vignette, ledDateStamp: effects.ledDateStamp, blur: effects.blur,
       caption, showDateStamp, stickers, selectedStickerId, scale: 1,
       shouldAbort: () => cancelled || seq !== renderSeqRef.current,
     }).then(() => {
@@ -169,7 +170,7 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
     }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [
-    caption, config, effects.grainLevel, effects.ledDateStamp, effects.vignette,
+    caption, config, effects.blur, effects.grainLevel, effects.ledDateStamp, effects.vignette,
     filter, fontsReadyTick, frame, isCameraOpen, motion.activeShots, pairAspects, pairSamples, paperBackground,
     selectedStickerId, showDateStamp, stickers,
   ]);
@@ -215,12 +216,12 @@ export function SampleMatchStage(props: SampleMatchStageProps) {
         {isCameraOpen ? (
           <SampleMatchLiveStack
             config={config} liveLayout={liveLayout} pairSamples={pairSamples} pairAspects={pairAspects} userShots={userShots}
-            userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} vignette={effects.vignette} frame={frame}
+            userSlotCount={userSlotCount} focusUserSlot={focusUserSlot} filter={filter} faceArFilter={faceArFilter} vignette={effects.vignette} blur={effects.blur} frame={frame}
             paperBackground={paperBackground} caption={caption} showDateStamp={showDateStamp} timerSeconds={timerSeconds} videoRef={videoRef} cameraStatus={cameraStatus} cameraError={cameraError}
             mirror={mirror} cameraZoom={cameraZoom} cameraBrightness={cameraBrightness} hasHardwareWide={hasHardwareWide}
             showCompositionGrid={showCompositionGrid} isCapturing={isCapturing}
             activeCountdown={activeCountdown} flashActive={flashActive} onStartCamera={onStartCamera}
-            onTriggerUpload={() => fileInputRef.current?.click()}
+            onTriggerUpload={() => fileInputRef.current?.click()} onChangeFaceArFilter={onChangeFaceArFilter}
             onSelectUserSlot={onSelectUserSlot} onChangeCaptureMode={onChangeCaptureMode}
           />
         ) : (

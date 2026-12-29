@@ -7,13 +7,17 @@ import {
   hasScopeFilterOverride,
   type FilterTargetScope,
 } from '../config/slotStyleOverrides';
-import type { EffectOptions, FilterId, GrainLevel, LayoutId, SplitMode } from '../types/booth';
+import type { EffectOptions, FaceArFilterId, FilterId, GrainLevel, LayoutId, SplitMode } from '../types/booth';
+import { BlurEffectControls } from './BlurEffectControls';
+import { FaceArPicker } from './FaceArPicker';
 import { MoodLightControls } from './MoodLightControls';
 import { PrintWindowControls } from './PrintWindowControls';
 import { StyleTargetSelector } from './StyleTargetSelector';
 
 interface EffectsControlsProps {
   filterId: FilterId;
+  faceArFilter: FaceArFilterId;
+  onChangeFaceArFilter: (next: FaceArFilterId) => void;
   slotFilterOverrides: Readonly<Record<number, FilterId>>;
   onApplyFilterScope: (scope: FilterTargetScope, nextId: FilterId) => void;
   onClearFilterOverrides: () => void;
@@ -33,6 +37,8 @@ const GRAIN_LEVELS: ReadonlyArray<{ id: GrainLevel; label: string }> = [
 
 export function EffectsControls({
   filterId,
+  faceArFilter,
+  onChangeFaceArFilter,
   slotFilterOverrides,
   onApplyFilterScope,
   onClearFilterOverrides,
@@ -95,6 +101,8 @@ export function EffectsControls({
 
   return (
     <div className="space-y-3">
+      <FaceArPicker value={faceArFilter} onChange={onChangeFaceArFilter} variant="grid" />
+
       {(splitMode === 'half' || slotCount > 1) && (
         <StyleTargetSelector
           label="Apply Filter To"
@@ -140,6 +148,13 @@ export function EffectsControls({
           Mixed filters active across slots. Pick a preset to unify this target.
         </p>
       )}
+
+      <BlurEffectControls
+        variant="classic"
+        splitMode={splitMode}
+        config={effects.blur}
+        onChange={(blur) => onChangeEffects({ ...effects, blur })}
+      />
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <button

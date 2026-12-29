@@ -1,3 +1,6 @@
+import {
+  appendCssFilter, composeLiveTransformWithBlur, computeLiveBlurSpec, shouldApplyBlurToPosePanel,
+} from '../config/blurEffect';
 import { composeVideoFilter, composeVideoTransform, isWideZoom } from '../config/cameraOptics';
 import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { DEFAULT_PAPER_BACKGROUND, computeRelativeLuminance, needsFooterReadabilityPill } from '../config/paperPatterns';
@@ -9,12 +12,15 @@ import {
 import { computeOverlayOuterAspect, getCutOverlayInsets } from '../engine/cutDecorations';
 import { clampCaption, formatDateStamp } from '../engine/layoutMath';
 import { isPoseFitContainActive } from '../engine/poseFitMath';
-import type { CameraStatus, CapturedShot, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds } from '../types/booth';
+import type { BlurEffectConfig, CameraStatus, CapturedShot, FaceArFilterId, FilterPreset, FramePreset, PaperBackgroundConfig, TimerSeconds } from '../types/booth';
 import type { SampleAssetItem, SampleCaptureMode, SampleMatchConfig } from '../types/sampleMatch';
 import { CameraEmptyState } from './CameraEmptyState';
 import { CapturePaceToggle } from './CapturePaceToggle';
 import { CompositionGridLines } from './CompositionGridLines';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
+import { FaceArLiveCanvas } from './FaceArLiveCanvas';
+import { FaceArPicker } from './FaceArPicker';
+import { LiveBlurRadialOverlay } from './LiveBlurRadialOverlay';
 import { LiveFrameTemplateOverlay } from './LiveFrameTemplateOverlay';
 import { LivePaperBackdrop } from './LivePaperBackdrop';
 
@@ -22,20 +28,20 @@ interface SampleMatchLiveStackProps {
   config: SampleMatchConfig; liveLayout: SampleLiveLayoutMode;
   pairSamples: ReadonlyArray<SampleAssetItem | null>; pairAspects: ReadonlyArray<number>;
   userShots: ReadonlyArray<CapturedShot | null>; userSlotCount: number; focusUserSlot: number;
-  filter: FilterPreset; vignette?: boolean; frame: FramePreset; paperBackground?: PaperBackgroundConfig;
+  filter: FilterPreset; faceArFilter: FaceArFilterId; vignette?: boolean; blur?: BlurEffectConfig; frame: FramePreset; paperBackground?: PaperBackgroundConfig;
   caption: string; showDateStamp?: boolean; timerSeconds: TimerSeconds; videoRef: React.RefObject<HTMLVideoElement | null>;
   cameraStatus: CameraStatus; cameraError: string | null; mirror: boolean;
   cameraZoom: number; cameraBrightness: number; showCompositionGrid: boolean;
   hasHardwareWide: boolean; isCapturing: boolean; activeCountdown: number | null; flashActive: boolean;
-  onStartCamera: () => void; onTriggerUpload: () => void;
+  onStartCamera: () => void; onTriggerUpload: () => void; onChangeFaceArFilter: (next: FaceArFilterId) => void;
   onSelectUserSlot: (idx: number) => void; onChangeCaptureMode: (mode: SampleCaptureMode) => void;
 }
 
 export function SampleMatchLiveStack({
   config, liveLayout, pairSamples, pairAspects, userShots, userSlotCount, focusUserSlot,
-  filter, vignette = false, frame, paperBackground, caption, showDateStamp = true, timerSeconds, videoRef, cameraStatus, cameraError, mirror,
+  filter, faceArFilter, vignette = false, blur, frame, paperBackground, caption, showDateStamp = true, timerSeconds, videoRef, cameraStatus, cameraError, mirror,
   cameraZoom, cameraBrightness, showCompositionGrid, hasHardwareWide, isCapturing,
-  activeCountdown, flashActive, onStartCamera, onTriggerUpload,
+  activeCountdown, flashActive, onStartCamera, onTriggerUpload, onChangeFaceArFilter,
   onSelectUserSlot, onChangeCaptureMode,
 }: SampleMatchLiveStackProps) {
   const isCameraReady = cameraStatus === 'ready';
@@ -67,7 +73,10 @@ export function SampleMatchLiveStack({
   const usePoseFitBlur = isPoseFitContainActive(config);
 
   const VIGNETTE_BG = { background: 'radial-gradient(circle, rgba(0,0,0,0) 56%, rgba(0,0,0,0.44) 100%)' } as const;
-  const sampleFilterCss = config.filterOnlyUser ? 'none' : filter.cssFilter;
+  const sampleBlurSpec = computeLiveBlurSpec(shouldApplyBlurToPosePanel(blur, true) ? blur : undefined);
+  const userBlurSpec = computeLiveBlurSpec(shouldApplyBlurToPosePanel(blur, false) ? blur : undefined);
+  const sampleFilterCss = appendCssFilter(config.filterOnlyUser ? 'none' : filter.cssFilter, sampleBlurSpec.cssFilterSuffix);
+  const sampleTransform = composeLiveTransformWithBlur('none', sampleBlurSpec.scaleBoost);
   const sampleMediaBoxStyle: React.CSSProperties = hasSampleInsets && sIns
     ? { position: 'absolute', overflow: 'hidden', top: `${(sIns.top / liveCutH) * 100}%`, right: `${(sIns.right / 480) * 100}%`, bottom: `${(sIns.bottom / liveCutH) * 100}%`, left: `${(sIns.left / 480) * 100}%` }
     : { position: 'absolute', inset: 0, overflow: 'hidden' };
@@ -76,10 +85,10 @@ export function SampleMatchLiveStack({
       <>
         <img src={activeSample.url} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-md brightness-85 saturate-110" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/15" />
-        <img src={activeSample.url} alt={activeSample.label} className="relative z-[1] h-full w-full object-contain" style={{ filter: sampleFilterCss }} />
+        <img src={activeSample.url} alt={activeSample.label} className="relative z-[1] h-full w-full object-contain" style={{ filter: sampleFilterCss, transform: sampleTransform }} />
       </>
     ) : (
-      <img src={activeSample.url} alt={activeSample.label} className="h-full w-full object-cover" style={{ filter: sampleFilterCss }} />
+      <img src={activeSample.url} alt={activeSample.label} className="h-full w-full object-cover" style={{ filter: sampleFilterCss, transform: sampleTransform }} />
     )
   ) : (
     <div className="flex h-full items-center justify-center text-xs text-white/70">No pose selected</div>
@@ -88,6 +97,7 @@ export function SampleMatchLiveStack({
     <div key="active-sample" data-live-slot="true" className={`relative w-full overflow-hidden bg-[#161514] ${framed ? 'rounded-[4px]' : ''}`} style={{ aspectRatio: String(liveAspect) }}>
       <div style={sampleMediaBoxStyle}>
         {sampleMediaInner}
+        <LiveBlurRadialOverlay spec={sampleBlurSpec} />
         {vignette && !config.filterOnlyUser && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2]" style={VIGNETTE_BG} />}
       </div>
       {applyToSample && (
@@ -113,10 +123,19 @@ export function SampleMatchLiveStack({
         ref={videoRef} playsInline muted autoPlay
         className={`h-full w-full object-cover transition-transform duration-200 ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
         style={{
-          transform: composeVideoTransform(mirror, cameraZoom, hasHardwareWide),
+          transform: composeLiveTransformWithBlur(composeVideoTransform(mirror, cameraZoom, hasHardwareWide), userBlurSpec.scaleBoost),
           transformOrigin: '50% 50%',
-          filter: composeVideoFilter(filter.cssFilter, cameraBrightness),
+          filter: appendCssFilter(composeVideoFilter(filter.cssFilter, cameraBrightness), userBlurSpec.cssFilterSuffix),
         }}
+      />
+      {isCameraReady && <LiveBlurRadialOverlay spec={userBlurSpec} />}
+      <FaceArLiveCanvas
+        videoRef={videoRef}
+        isCameraReady={isCameraReady}
+        filterId={faceArFilter}
+        mirror={mirror}
+        cameraZoom={cameraZoom}
+        hasHardwareWide={hasHardwareWide}
       />
       {isCameraReady && wideActive && (
         <span className="font-mono-tabular pointer-events-none absolute top-2 left-2 z-20 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -207,6 +226,8 @@ export function SampleMatchLiveStack({
           );
         })())}
       </div>
+
+      <FaceArPicker value={faceArFilter} onChange={onChangeFaceArFilter} disabled={isCapturing} variant="bar" />
 
       {userSlotCount > 1 && (
         <div className="flex flex-wrap items-center justify-center gap-2">

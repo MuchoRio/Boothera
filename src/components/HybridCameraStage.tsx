@@ -1,3 +1,6 @@
+import {
+  appendCssFilter, composeLiveTransformWithBlur, computeLiveBlurSpec, shouldApplyBlurToClassicSlot,
+} from '../config/blurEffect';
 import { composeVideoFilter, composeVideoTransform, isWideZoom } from '../config/cameraOptics';
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
@@ -7,6 +10,7 @@ import type {
   CameraStatus,
   CapturedShot,
   EffectOptions,
+  FaceArFilterId,
   FilterPreset,
   FrameOverlayId,
   FramePreset,
@@ -20,7 +24,9 @@ export type { InlineCameraProps } from '../types/inlineCamera';
 import { CameraEmptyState } from './CameraEmptyState';
 import { CompositionGridLines } from './CompositionGridLines';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
+import { FaceArLiveCanvas } from './FaceArLiveCanvas';
 import { InlineMiniStrip } from './InlineMiniStrip';
+import { LiveBlurRadialOverlay } from './LiveBlurRadialOverlay';
 import { ViewfinderGuides } from './ViewfinderGuides';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
 import { ViewfinderPoseCard } from './ViewfinderPoseCard';
@@ -49,6 +55,7 @@ interface HybridCameraStageProps {
   onToggleIdeaCard: () => void;
   onClearPoseRefImage: () => void;
   filter: FilterPreset;
+  faceArFilter: FaceArFilterId;
   styleOverrides?: StyleOverridesMap;
   effects: EffectOptions;
   frame: FramePreset;
@@ -72,7 +79,7 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
     splitMode, showSplitLine, ghostOverlay, ghostOpacity, ghostFlip,
     frameOverlay, customPoseIds, showIdeaCard, customRefImageUrl,
     onCycleCutPose, onToggleIdeaCard, onClearPoseRefImage,
-    filter, styleOverrides, effects, frame, paperBackground,
+    filter, faceArFilter, styleOverrides, effects, frame, paperBackground,
     activeCountdown, focusSlot, shots, cuts, slots,
     isCapturing, flashActive, layoutAspect, onSelectSlot, onTriggerUpload,
   } = props;
@@ -99,6 +106,8 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
   const showActivePrint = shouldApplyEffectToSlot(effects.printWindow.targetSide, effects.printWindow.targetCuts, targetSide, cutIndex);
   const showPartnerMood = shouldApplyEffectToSlot(effects.moodLight.targetSide, effects.moodLight.targetCuts, partnerSide, cutIndex);
   const showPartnerPrint = shouldApplyEffectToSlot(effects.printWindow.targetSide, effects.printWindow.targetCuts, partnerSide, cutIndex);
+  const activeBlurSpec = computeLiveBlurSpec(shouldApplyBlurToClassicSlot(effects.blur, targetSide) ? effects.blur : undefined);
+  const partnerBlurSpec = computeLiveBlurSpec(shouldApplyBlurToClassicSlot(effects.blur, partnerSide) ? effects.blur : undefined);
 
   const safeAspect = Math.max(0.5, layoutAspect);
   const stageMaxWidth = `min(100%, var(--hb-hybrid-max, 540px), calc(clamp(260px, 100dvh - 410px, 460px) * ${safeAspect.toFixed(4)}))`;
@@ -125,10 +134,19 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
             autoPlay
             className={`h-full w-full object-cover transition-transform duration-200 ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
             style={{
-              transform: composeVideoTransform(mirror, cameraZoom, hasHardwareWide),
+              transform: composeLiveTransformWithBlur(composeVideoTransform(mirror, cameraZoom, hasHardwareWide), activeBlurSpec.scaleBoost),
               transformOrigin: '50% 50%',
-              filter: composeVideoFilter(activeFilter.cssFilter, cameraBrightness),
+              filter: appendCssFilter(composeVideoFilter(activeFilter.cssFilter, cameraBrightness), activeBlurSpec.cssFilterSuffix),
             }}
+          />
+          {isCameraReady && <LiveBlurRadialOverlay spec={activeBlurSpec} />}
+          <FaceArLiveCanvas
+            videoRef={videoRef}
+            isCameraReady={isCameraReady}
+            filterId={faceArFilter}
+            mirror={mirror}
+            cameraZoom={cameraZoom}
+            hasHardwareWide={hasHardwareWide}
           />
           {isCameraReady && isWideZoom(cameraZoom) && (
             <span className="font-mono-tabular pointer-events-none absolute top-2 left-2 z-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
@@ -164,7 +182,16 @@ export function HybridCameraStage(props: HybridCameraStageProps) {
           >
             {partnerShot ? (
               <>
-                <img src={partnerShot.dataUrl} alt={`Partner pose ${partnerLabel}`} className="h-full w-full object-cover" style={{ filter: partnerFilter.cssFilter }} />
+                <img
+                  src={partnerShot.dataUrl}
+                  alt={`Partner pose ${partnerLabel}`}
+                  className="h-full w-full object-cover"
+                  style={{
+                    filter: appendCssFilter(partnerFilter.cssFilter, partnerBlurSpec.cssFilterSuffix),
+                    transform: composeLiveTransformWithBlur('none', partnerBlurSpec.scaleBoost),
+                  }}
+                />
+                <LiveBlurRadialOverlay spec={partnerBlurSpec} />
                 {partnerFilter.overlayRgba && (
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundColor: partnerFilter.overlayRgba }} />
                 )}

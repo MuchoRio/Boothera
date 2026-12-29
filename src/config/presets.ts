@@ -1,4 +1,7 @@
 import type { FilterPreset, FramePreset, LayoutPreset, TimerSeconds } from '../types/booth';
+import { FILTER_PRESETS } from './filterPresets';
+
+export { FILTER_PRESETS };
 
 export const TIMER_OPTIONS: readonly TimerSeconds[] = [0, 3, 5, 10];
 
@@ -95,105 +98,6 @@ export const LAYOUT_PRESETS: readonly LayoutPreset[] = [
     footerHeight: 114,
     slotAspect: 1.30,
     slotRadius: 12,
-  },
-];
-
-export const FILTER_PRESETS: readonly FilterPreset[] = [
-  {
-    id: 'original',
-    label: 'Original',
-    cssFilter: 'none',
-    overlayRgba: null,
-    grainAlpha: 0,
-    swatchColor: '#D6D1C7',
-  },
-  {
-    id: 'seongsu',
-    label: 'Seongsu Soft',
-    cssFilter: 'brightness(1.06) contrast(0.95) saturate(0.92)',
-    overlayRgba: 'rgba(255, 245, 236, 0.08)',
-    grainAlpha: 0,
-    swatchColor: '#F2E4D9',
-  },
-  {
-    id: 'haru',
-    label: 'Haru Cool',
-    cssFilter: 'brightness(1.04) contrast(1.04) saturate(0.88) hue-rotate(-6deg)',
-    overlayRgba: 'rgba(216, 232, 248, 0.11)',
-    grainAlpha: 0,
-    swatchColor: '#CFE0F2',
-  },
-  {
-    id: 'warm35',
-    label: '35mm Warm',
-    cssFilter: 'sepia(0.18) contrast(1.07) saturate(1.12) brightness(1.02)',
-    overlayRgba: 'rgba(246, 204, 152, 0.10)',
-    grainAlpha: 0.04,
-    swatchColor: '#E8C59B',
-  },
-  {
-    id: 'noir',
-    label: 'B&W Noir',
-    cssFilter: 'grayscale(1) contrast(1.18) brightness(1.02)',
-    overlayRgba: null,
-    grainAlpha: 0.035,
-    swatchColor: '#2E2D2B',
-  },
-  {
-    id: 'milktea',
-    label: 'Milk Tea',
-    cssFilter: 'sepia(0.24) brightness(1.05) contrast(0.93) saturate(0.86)',
-    overlayRgba: 'rgba(235, 214, 188, 0.12)',
-    grainAlpha: 0,
-    swatchColor: '#DFCBB2',
-  },
-  {
-    id: 'peach',
-    label: 'Peach Bloom',
-    cssFilter: 'brightness(1.06) saturate(1.16) hue-rotate(-8deg)',
-    overlayRgba: 'rgba(255, 198, 210, 0.13)',
-    grainAlpha: 0,
-    swatchColor: '#F7C2CC',
-  },
-  {
-    id: 'tokyo',
-    label: 'Tokyo Cyan',
-    cssFilter: 'contrast(1.08) saturate(0.94) hue-rotate(8deg)',
-    overlayRgba: 'rgba(170, 224, 238, 0.12)',
-    grainAlpha: 0.03,
-    swatchColor: '#B5DCE8',
-  },
-  {
-    id: 'kodak',
-    label: 'Kodak Gold',
-    cssFilter: 'sepia(0.22) contrast(1.12) saturate(1.24) brightness(1.01)',
-    overlayRgba: 'rgba(255, 206, 130, 0.11)',
-    grainAlpha: 0.045,
-    swatchColor: '#E9BD70',
-  },
-  {
-    id: 'y2k',
-    label: 'Y2K Flash',
-    cssFilter: 'brightness(1.11) contrast(1.16) saturate(1.08)',
-    overlayRgba: 'rgba(230, 238, 255, 0.08)',
-    grainAlpha: 0,
-    swatchColor: '#DCE4F7',
-  },
-  {
-    id: 'dream',
-    label: 'Soft Dream',
-    cssFilter: 'brightness(1.10) contrast(0.89) saturate(1.06)',
-    overlayRgba: 'rgba(255, 235, 245, 0.14)',
-    grainAlpha: 0,
-    swatchColor: '#F9E1EE',
-  },
-  {
-    id: 'sepia',
-    label: 'Vintage Sepia',
-    cssFilter: 'sepia(0.55) contrast(1.06) brightness(0.97) saturate(0.85)',
-    overlayRgba: 'rgba(210, 175, 130, 0.12)',
-    grainAlpha: 0.05,
-    swatchColor: '#C9AD88',
   },
 ];
 

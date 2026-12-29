@@ -44,6 +44,24 @@ export const SAMPLE_POSE_PACKS: readonly SamplePosePackSpec[] = [
     category: 'group',
     filenames: ['cat-squad-sunglasses-group.jpg', 'monkey-squad-huddle.jpg', 'shiba-squad-stack-group.jpg'],
   },
+  {
+    id: 'halal-cats',
+    label: 'Halal Cats',
+    category: 'solo',
+    filenames: ['cat-sheikh-shades.jpg', 'cat-white-hijab-sit.jpg', 'cat-mukena-trio.jpg'],
+  },
+  {
+    id: 'spa-cozy',
+    label: 'Spa & Cozy',
+    category: 'solo',
+    filenames: ['cat-pink-bonnet-lipgloss.jpg', 'monkey-pink-bow-mask-pout.jpg', 'monkey-sheet-mask-peace.jpg'],
+  },
+  {
+    id: 'street-drip',
+    label: 'Street Drip',
+    category: 'solo',
+    filenames: ['cat-durag-diamond-chain.jpg', 'cat-bucket-hat-shades.jpg', 'cat-pink-hoodie-glasses.jpg'],
+  },
 ];
 
 export function resolveSamplePosePackIds(

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { SampleEffectOptions } from '../hooks/useStudioSettings';
-import type { FilterId, FrameOverlayId } from '../types/booth';
+import type { FaceArFilterId, FilterId, FrameOverlayId } from '../types/booth';
 import type { SampleFrameStyle } from '../types/sampleMatch';
 import { PoseCutStyleControls } from './PoseCutStyleControls';
 import { PoseFilterControls } from './PoseFilterControls';
@@ -12,6 +12,8 @@ interface PoseStyleTabPanelProps {
   framedControls: ReactNode;
   paperActive: boolean;
   filterId: FilterId;
+  faceArFilter: FaceArFilterId;
+  onChangeFaceArFilter: (next: FaceArFilterId) => void;
   filterOnlyUser: boolean;
   effects: SampleEffectOptions;
   cutStyle: FrameOverlayId;
@@ -29,6 +31,8 @@ export function PoseStyleTabPanel({
   framedControls,
   paperActive,
   filterId,
+  faceArFilter,
+  onChangeFaceArFilter,
   filterOnlyUser,
   effects,
   cutStyle,
@@ -43,6 +47,7 @@ export function PoseStyleTabPanel({
   const [subTab, setSubTab] = useState<StyleSubTabId>(() => (frameStyle === 'framed' ? 'paper' : 'filter'));
 
   const hasEffectActive =
+    faceArFilter !== 'none' ||
     filterId !== 'original' ||
     effects.grainLevel !== 'off' ||
     effects.vignette ||
@@ -114,6 +119,8 @@ export function PoseStyleTabPanel({
       {subTab === 'filter' && (
         <PoseFilterControls
           filterId={filterId}
+          faceArFilter={faceArFilter}
+          onChangeFaceArFilter={onChangeFaceArFilter}
           filterOnlyUser={filterOnlyUser}
           effects={effects}
           onSelectFilter={onSelectFilter}

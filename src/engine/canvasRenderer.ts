@@ -1,3 +1,4 @@
+import { shouldApplyBlurToClassicSlot } from '../config/blurEffect';
 import { isStripSeamless, shouldApplyEffectToSlot } from '../config/effectTargets';
 import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { getCutShapeForIndex } from '../config/frameOverlays';
@@ -5,6 +6,7 @@ import { getFilterPreset } from '../config/presets';
 import { resolveEffectiveLayout } from '../config/printWindowConfig';
 import { resolveFilterIdForSlot, resolveOverlayForCut } from '../config/slotStyleOverrides';
 import type { CapturedShot, MoodLightConfig, MotionPlaybackStyle, SplitMode, StripCutGroup, StripRenderOptions, StripSlotRect } from '../types/booth';
+import { drawImageWithBlur } from './blurRenderer';
 import { drawCutOverlayDecorations, getCutOverlayContentRect } from './cutDecorations';
 import { drawOrganicFilmGrain, resolveGrainAlpha } from './filmGrain';
 import { drawVignette, loadCachedImage } from './imageCache';
@@ -133,9 +135,8 @@ export async function renderPhotoStrip(
           const crop = computeCoverCropRect(img.naturalWidth, img.naturalHeight, drawSlot.width / drawSlot.height);
           const pwAppliesHere = pw.enabled && shouldApplyEffectToSlot(pw.targetSide, pw.targetCuts, slot.side, cut.cutIndex);
           const outerOverride = pwAppliesHere ? getPrintWindowToneSpec(pw.tone).outerFilter : null;
-          ctx.filter = outerOverride ?? slotFilter.cssFilter;
-          ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, drawSlot.x, drawSlot.y, drawSlot.width, drawSlot.height);
-          ctx.filter = 'none';
+          const slotBlur = shouldApplyBlurToClassicSlot(options.effects.blur, slot.side) ? options.effects.blur : undefined;
+          drawImageWithBlur(ctx, img, crop, drawSlot, outerOverride ?? slotFilter.cssFilter, slotBlur);
 
           if (!outerOverride && slotFilter.overlayRgba) {
             ctx.fillStyle = slotFilter.overlayRgba;

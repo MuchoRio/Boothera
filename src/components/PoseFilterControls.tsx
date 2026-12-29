@@ -1,9 +1,13 @@
 import { FILTER_PRESETS } from '../config/presets';
 import type { SampleEffectOptions } from '../hooks/useStudioSettings';
-import type { FilterId, GrainLevel } from '../types/booth';
+import type { FaceArFilterId, FilterId, GrainLevel } from '../types/booth';
+import { BlurEffectControls } from './BlurEffectControls';
+import { FaceArPicker } from './FaceArPicker';
 
 interface PoseFilterControlsProps {
   filterId: FilterId;
+  faceArFilter: FaceArFilterId;
+  onChangeFaceArFilter: (next: FaceArFilterId) => void;
   filterOnlyUser: boolean;
   effects: SampleEffectOptions;
   onSelectFilter: (id: FilterId) => void;
@@ -19,6 +23,8 @@ const GRAIN_LEVELS: ReadonlyArray<{ id: GrainLevel; label: string }> = [
 
 export function PoseFilterControls({
   filterId,
+  faceArFilter,
+  onChangeFaceArFilter,
   filterOnlyUser,
   effects,
   onSelectFilter,
@@ -27,6 +33,8 @@ export function PoseFilterControls({
 }: PoseFilterControlsProps) {
   return (
     <div className="space-y-3">
+      <FaceArPicker value={faceArFilter} onChange={onChangeFaceArFilter} variant="grid" />
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase tracking-wide" style={{ color: 'var(--hb-muted)' }}>
           Film Filter
@@ -85,6 +93,12 @@ export function PoseFilterControls({
           );
         })}
       </div>
+
+      <BlurEffectControls
+        variant="pose"
+        config={effects.blur}
+        onChange={(blur) => onChangeEffects({ ...effects, blur })}
+      />
 
       <div className="grid grid-cols-2 gap-2">
         <button

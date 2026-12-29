@@ -19,6 +19,7 @@ import { CameraEmptyState } from './CameraEmptyState';
 import { CapturePaceToggle } from './CapturePaceToggle';
 import { DispenserActionsFooter, DispenserHeader } from './DispenserActions';
 import { DispenserChute } from './DispenserChute';
+import { FaceArPicker } from './FaceArPicker';
 import { HybridCameraStage } from './HybridCameraStage';
 import { MotionExportBar } from './MotionExportBar';
 import { SlotLiveCameraOverlay } from './SlotLiveCameraOverlay';
@@ -161,40 +162,24 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
 
   const activeSlotObj = geometry.slots[inlineCamera.focusSlot];
   const cutIndex = splitMode === 'half' ? Math.floor(inlineCamera.focusSlot / 2) : inlineCamera.focusSlot;
-  const activeSlotFilter = getFilterPreset(
-    resolveFilterIdForSlot(inlineCamera.focusSlot, filter.id, styleOverrides?.slotFilters),
-  );
+  const activeSlotFilter = getFilterPreset(resolveFilterIdForSlot(inlineCamera.focusSlot, filter.id, styleOverrides?.slotFilters));
   const effectiveCaptureMode = resolveEffectiveCaptureMode(inlineCamera.captureMode, inlineCamera.timerSeconds);
   const frameTag = activeSlotObj
     ? (splitMode === 'half' ? `CUT ${activeSlotObj.label}` : `FRAME ${String(cutIndex + 1).padStart(2, '0')} / ${String(geometry.slots.length).padStart(2, '0')}`)
     : 'CUT 01L';
-  const shutterLabel = inlineCamera.isSlotTargeted && activeSlotObj
-    ? `Shoot ${activeSlotObj.label}`
-    : (effectiveCaptureMode === 'single' && activeSlotObj
-      ? `Take ${activeSlotObj.label}`
-      : (splitMode === 'half' && inlineCamera.captureSide !== 'all'
-        ? `Shoot ${inlineCamera.captureSide === 'left' ? 'Left (L)' : 'Right (R)'}`
-        : `Start ${layout.shortLabel}`));
+  const shutterLabel = inlineCamera.isSlotTargeted && activeSlotObj ? `Shoot ${activeSlotObj.label}`
+    : (effectiveCaptureMode === 'single' && activeSlotObj ? `Take ${activeSlotObj.label}`
+      : (splitMode === 'half' && inlineCamera.captureSide !== 'all' ? `Shoot ${inlineCamera.captureSide === 'left' ? 'Left (L)' : 'Right (R)'}` : `Start ${layout.shortLabel}`));
   const isCameraReady = inlineCamera.cameraStatus === 'ready';
 
   return (
-    <section
-      ref={sectionRef}
-      aria-label="Live Photo Strip Preview"
-      className="flex flex-col rounded-2xl border p-3 sm:p-4"
-      style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}
-    >
-      <DispenserHeader
-        filledCount={filledCount} slotCount={geometry.slots.length} canUndo={canUndo}
-        isCapturing={isCapturing} onUndo={onUndo} onResetSession={onResetSession}
-      />
+    <section ref={sectionRef} aria-label="Live Photo Strip Preview" className="flex flex-col rounded-2xl border p-3 sm:p-4" style={{ backgroundColor: 'var(--hb-surface)', borderColor: 'var(--hb-border)' }}>
+      <DispenserHeader filledCount={filledCount} slotCount={geometry.slots.length} canUndo={canUndo} isCapturing={isCapturing} onUndo={onUndo} onResetSession={onResetSession} />
 
       <DispenserChute
         isDelivering={isDelivering} isLive={inlineCamera.isOpen}
         scrollableViewport={isSlotView && layout.id === '4cut'} viewportRef={trayViewportRef}
-        statusText={inlineCamera.isOpen
-          ? (geometry.slots.length > 1 ? `LIVE · ${frameTag} · ${effectiveCaptureMode === 'single' ? '1-BY-1' : 'AUTO'}` : `LIVE · ${frameTag}`)
-          : undefined}
+        statusText={inlineCamera.isOpen ? (geometry.slots.length > 1 ? `LIVE · ${frameTag} · ${effectiveCaptureMode === 'single' ? '1-BY-1' : 'AUTO'}` : `LIVE · ${frameTag}`) : undefined}
         toolbar={inlineCamera.isOpen ? (
           <ViewfinderToolbar
             cameraViewMode={inlineCamera.viewMode} onToggleCameraViewMode={inlineCamera.onToggleViewMode}
@@ -231,7 +216,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
             customPoseIds={cutPoseIds} showIdeaCard={inlineCamera.showIdeaCard}
             customRefImageUrl={inlineCamera.customRefImageUrl} onCycleCutPose={inlineCamera.onCycleCutPose}
             onToggleIdeaCard={inlineCamera.onToggleIdeaCard} onClearPoseRefImage={inlineCamera.onClearPoseRefImage}
-            filter={filter} styleOverrides={styleOverrides} effects={effects} frame={frame} paperBackground={paperBackground}
+            filter={filter} faceArFilter={inlineCamera.faceArFilter} styleOverrides={styleOverrides} effects={effects} frame={frame} paperBackground={paperBackground}
             activeCountdown={inlineCamera.activeCountdown} focusSlot={inlineCamera.focusSlot}
             shots={shots} cuts={geometry.cuts} slots={geometry.slots} isCapturing={isCapturing}
             flashActive={inlineCamera.flashActive} layoutAspect={effectiveLayout.slotAspect}
@@ -253,7 +238,7 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
                 videoRef={inlineCamera.videoRef} cameraStatus={inlineCamera.cameraStatus} mirror={inlineCamera.mirror}
                 cameraZoom={inlineCamera.cameraZoom} hasHardwareWide={inlineCamera.hasHardwareWide} cameraBrightness={inlineCamera.cameraBrightness}
                 showCompositionGrid={inlineCamera.showCompositionGrid} ghostOverlay={inlineCamera.ghostOverlay}
-                ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip} filter={filter} styleOverrides={styleOverrides}
+                ghostOpacity={inlineCamera.ghostOpacity} ghostFlip={inlineCamera.ghostFlip} filter={filter} faceArFilter={inlineCamera.faceArFilter} styleOverrides={styleOverrides}
                 frame={frame} paperBackground={paperBackground} isSeamless={isSeamless} frameOverlay={frameOverlay} cutPoseIds={cutPoseIds}
                 caption={caption} stickers={stickers} effects={effects} activeCountdown={inlineCamera.activeCountdown} flashActive={inlineCamera.flashActive}
                 isCapturing={isCapturing} onSelectSlot={inlineCamera.onSelectSlot}
@@ -270,9 +255,12 @@ export function StripPreviewPanel(props: StripPreviewPanelProps) {
           onSaveGif={() => onDownloadMotion('gif')} onSaveVideo={() => onDownloadMotion('video')}
         />
       )}
-      {inlineCamera.isOpen && geometry.slots.length > 1 && (
-        <div className="mt-2.5 flex justify-center">
-          <CapturePaceToggle captureMode={inlineCamera.captureMode} timerSeconds={inlineCamera.timerSeconds} isCapturing={isCapturing} onChangeCaptureMode={inlineCamera.onChangeCaptureMode} />
+      {inlineCamera.isOpen && (
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+          <FaceArPicker value={inlineCamera.faceArFilter} onChange={inlineCamera.onChangeFaceArFilter} disabled={isCapturing} variant="bar" />
+          {geometry.slots.length > 1 && (
+            <CapturePaceToggle captureMode={inlineCamera.captureMode} timerSeconds={inlineCamera.timerSeconds} isCapturing={isCapturing} onChangeCaptureMode={inlineCamera.onChangeCaptureMode} />
+          )}
         </div>
       )}
       {inlineCamera.isOpen ? (

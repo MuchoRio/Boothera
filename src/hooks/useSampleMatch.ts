@@ -17,7 +17,7 @@ import { useDebouncedStorage } from './useDebouncedStorage';
 import { useSampleAssets } from './useSampleAssets';
 import { useStickerState } from './useStickerState';
 import type {
-  CapturedShot, EffectOptions, FilterPreset, FrameOverlayId, FramePreset,
+  CapturedShot, EffectOptions, FaceArFilterId, FilterPreset, FrameOverlayId, FramePreset,
   MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig, StripSticker, TimerSeconds,
 } from '../types/booth';
 import type {
@@ -26,9 +26,9 @@ import type {
 } from '../types/sampleMatch';
 
 interface SharedSampleSettings {
-  filter: FilterPreset; effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
+  filter: FilterPreset; effects: Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp' | 'blur'>;
   frame: FramePreset; paperBackground?: PaperBackgroundConfig; caption: string; showDateStamp: boolean;
-  mirror: boolean; cameraZoom: number; cameraBrightness: number; hasHardwareWide: boolean;
+  mirror: boolean; cameraZoom: number; cameraBrightness: number; hasHardwareWide: boolean; faceArFilter?: FaceArFilterId;
   timerSeconds: TimerSeconds; soundEnabled: boolean; motionDuration: MotionClipDuration; motionStyle: MotionPlaybackStyle;
 }
 
@@ -157,6 +157,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
         soundEnabled: settings.soundEnabled, mirror: settings.mirror,
         targetAspect: assets.pairAspects[slotIdx] ?? SAMPLE_PANEL_ASPECT,
         zoom: settings.cameraZoom, brightnessPct: settings.cameraBrightness, hasHardwareWide: settings.hasHardwareWide,
+        faceArFilter: settings.faceArFilter,
         isAborted: () => !runGuardRef.current.isCurrent(runId) || !mountedRef.current,
         onCountdownTick: setActiveCountdown, onRecordingChange: setIsRecordingMotion, onTickSound: playCountdownTick,
         onShutterEffect: () => {
@@ -172,7 +173,7 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
       setStatusNotice(err instanceof Error ? err.message : 'Failed to capture frame.');
       return null;
     }
-  }, [assets.pairAspects, settings.cameraBrightness, settings.cameraZoom, settings.hasHardwareWide, settings.mirror, settings.motionDuration, settings.soundEnabled, settings.timerSeconds, videoRef]);
+  }, [assets.pairAspects, settings.cameraBrightness, settings.cameraZoom, settings.faceArFilter, settings.hasHardwareWide, settings.mirror, settings.motionDuration, settings.soundEnabled, settings.timerSeconds, videoRef]);
 
   const startCapture = useCallback(async () => {
     if (isCapturing) return;
@@ -254,9 +255,9 @@ export function useSampleMatch(videoRef: React.RefObject<HTMLVideoElement | null
     config, pairSampleUrls: assets.pairSamples.map((s) => s?.url ?? null), pairAspects: assets.pairAspects, userShots,
     filter: settings.filter, frame: settings.frame, paperBackground: settings.paperBackground,
     grainLevel: settings.effects.grainLevel, vignette: settings.effects.vignette,
-    ledDateStamp: settings.effects.ledDateStamp, caption: settings.caption, showDateStamp: settings.showDateStamp,
+    ledDateStamp: settings.effects.ledDateStamp, blur: settings.effects.blur, caption: settings.caption, showDateStamp: settings.showDateStamp,
     stickers: stickerState.stickers,
-  }), [assets.pairAspects, assets.pairSamples, config, settings.caption, settings.effects.grainLevel, settings.effects.ledDateStamp, settings.effects.vignette, settings.filter, settings.frame, settings.paperBackground, settings.showDateStamp, stickerState.stickers, userShots]);
+  }), [assets.pairAspects, assets.pairSamples, config, settings.caption, settings.effects.blur, settings.effects.grainLevel, settings.effects.ledDateStamp, settings.effects.vignette, settings.filter, settings.frame, settings.paperBackground, settings.showDateStamp, stickerState.stickers, userShots]);
 
   const downloadPng = useCallback(async () => {
     if (filledCount === 0 || isExporting) return;

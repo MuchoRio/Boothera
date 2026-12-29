@@ -1,3 +1,4 @@
+import { shouldApplyBlurToPosePanel, type BlurEffectConfig } from '../config/blurEffect';
 import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
 import { getCutShapeForIndex } from '../config/frameOverlays';
 import { buildSampleMatchPanels, resolvePairPanelAspect } from '../config/sampleLibrary';
@@ -50,6 +51,7 @@ export interface SampleMatchRenderOptions {
   grainLevel: GrainLevel;
   vignette: boolean;
   ledDateStamp: boolean;
+  blur?: BlurEffectConfig;
   caption: string;
   showDateStamp: boolean;
   stickers?: ReadonlyArray<StripSticker>;
@@ -202,7 +204,8 @@ export async function renderSampleMatchCanvas(
 
     if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
       const filterCss = applyFilter ? options.filter.cssFilter : 'none';
-      drawSamplePanelImage(ctx, img, contentRect, filterCss, isSample && usePoseFitBlur);
+      const panelBlur = shouldApplyBlurToPosePanel(options.blur, isSample) ? options.blur : undefined;
+      drawSamplePanelImage(ctx, img, contentRect, filterCss, isSample && usePoseFitBlur, panelBlur);
       if (applyFilter && options.filter.overlayRgba) {
         ctx.fillStyle = options.filter.overlayRgba;
         ctx.fillRect(contentRect.x, contentRect.y, contentRect.width, contentRect.height);

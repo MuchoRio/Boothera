@@ -42,10 +42,10 @@ describe('sampleMatch', () => {
     expect(extractSampleCategoryFromPath('../assets/samples/root-fallback.jpg')).toBe('duo');
 
     expect(formatSampleLabelFromPath('../assets/samples/duo/cat-gasp-think.jpg')).toBe('Cat Gasp Think');
-    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(127);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(58);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(47);
-    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'trio').length).toBeGreaterThanOrEqual(15);
+    expect(BUILTIN_SAMPLE_ASSETS.length).toBeGreaterThanOrEqual(170);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'solo').length).toBeGreaterThanOrEqual(96);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'duo').length).toBeGreaterThanOrEqual(51);
+    expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'trio').length).toBeGreaterThanOrEqual(16);
     expect(filterSamplesByCategory(BUILTIN_SAMPLE_ASSETS, 'group').length).toBeGreaterThanOrEqual(7);
 
     const names = new Set(BUILTIN_SAMPLE_ASSETS.map((s) => s.filename));
@@ -72,6 +72,18 @@ describe('sampleMatch', () => {
       'monkey-rock-mirror-selfie.jpg', 'monkey-spa-mask-headband.jpg', 'monkey-bowlcut-stare.jpg', 'kitten-chin-paws-tilt.jpg',
       'cat-squint-happy-blep.jpg', 'cat-golden-bigeyes-blep.jpg', 'cat-closeup-nose-blep.jpg', 'monkey-pot-bonk-duo.jpg',
       'monkey-cozy-nap-duo.jpg', 'monkey-chihuahua-plush-trio.jpg', 'cat-paws-up-bed-trio.jpg', 'kitten-spoon-cuddle-trio.jpg',
+      'cat-blue-portrait-blep.jpg', 'cat-polite-smile.jpg', 'cat-cafe-chin-rest.jpg', 'kitten-cheeky-grin.jpg',
+      'cat-white-hijab-sit.jpg', 'cat-sheikh-shades.jpg', 'cat-mukena-trio.jpg', 'cat-sheikh-niqab-duo.jpg',
+      'cat-black-niqab-stare.jpg', 'cat-orange-niqab-peek.jpg', 'kitten-pink-hijab-bow.jpg', 'cat-keffiyeh-profile.jpg',
+      'kitten-glasses-plaid-scarf.jpg', 'kitten-black-hoodie-cool.jpg', 'cat-bandana-shades-lick.jpg',
+      'cat-pink-hoodie-glasses.jpg', 'kitten-navy-cap-wink-blep.jpg', 'cat-pink-bonnet-lipgloss.jpg', 'monkey-pink-bow-mask-pout.jpg',
+      'monkey-clips-matcha-blep.jpg', 'monkey-sheet-mask-peace.jpg', 'chihuahua-cap-smug-smile.jpg', 'duckling-purple-stare.jpg',
+      'monkey-shower-deadpan.jpg', 'monkey-pillow-chill.jpg', 'monkey-closed-smile-selfie.jpg', 'monkey-bed-phone-scroll.jpg',
+      'monkey-bed-sad-sit.jpg', 'cat-cheek-cuddle-duo.jpg', 'cat-hoodie-heart-smile-duo.jpg',
+      'cat-sleepy-snuggle-duo.jpg', 'cat-bucket-hat-shades.jpg', 'cat-blue-hoodie-squint.jpg', 'cat-black-bag-mask.jpg',
+      'cat-ghost-sheet-blep.jpg', 'cat-black-earphone-vibe.jpg', 'cat-strawberry-head-stare.jpg', 'cat-frog-hat-squint.jpg',
+      'cat-oval-shades-selfie.jpg', 'cat-frog-hoodie-squint.jpg', 'cat-durag-diamond-chain.jpg', 'cat-paper-bag-mask.jpg',
+      'dog-ski-mask-blep-duo.jpg', 'cat-bee-hat-smug.jpg',
     ];
     for (const filename of requiredNames) {
       expect(names.has(filename)).toBe(true);
@@ -275,8 +287,8 @@ describe('sampleMatch', () => {
     expect(seamless3.panels[4]!.y).toBe(seamless3.panels[5]!.y);
   });
 
-  it('resolves all 6 curated Pose Packs cleanly and shuffles distinct pairs', () => {
-    expect(SAMPLE_POSE_PACKS).toHaveLength(6);
+  it('resolves all 9 curated Pose Packs cleanly and shuffles distinct pairs', () => {
+    expect(SAMPLE_POSE_PACKS).toHaveLength(9);
     for (const pack of SAMPLE_POSE_PACKS) {
       const ids = resolveSamplePosePackIds(pack, BUILTIN_SAMPLE_ASSETS);
       expect(ids).toHaveLength(3);

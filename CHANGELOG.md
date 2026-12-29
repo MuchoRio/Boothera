@@ -4,6 +4,16 @@ All notable changes to Boothera (formerly Half-Booth) are documented in this fil
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.34.0] - 2026-12-29
+
+### Added
+- **Live Face AR Animal Filters with 24 Coat Variants (`@mediapipe/tasks-vision`, `faceArFilters.ts`, `faceArRuntime.ts`, `faceArMath.ts`, `faceArPrimitives.ts`, `faceArRenderer.ts`, `FaceArLiveCanvas.tsx`, `FaceArPicker.tsx`)**: Added lazy-loaded on-device face landmark tracking (`GPU -> CPU` fallback, up to 4 faces) with 6 animal families x 4 coat variants (**24 live AR looks**: Red Fox / Shiro Kitsune / Silver Fox / Sakura Fox, Caramel / Kuro Inu / Shiro Inu / Dalmatian, Shiro Neko / Kuro Neko / Oren Tabby / Mike Calico, Shiro Usagi / Kuro Usagi / Mocha Lop / Sakura Usagi, Honey Kuma / Kuro Kuma / Shiro Kuma / Berry Kuma, Classic / Red Panda / Choco Panda / Sakura Panda) rendered at 60fps in the live viewfinder and baked into 1200px captures & motion clips across Pose Match, Free Strip, and Split L | R.
+- **Motion Blur Effects Suite (`blurEffect.ts`, `blurRenderer.ts`, `BlurEffectControls.tsx`, `LiveBlurRadialOverlay.tsx`)**: Added 4 controllable blur styles (`Shake` angled 11-tap handheld tremor, `Zoom` 11-tap radial speed-burst, `Spin` 11-tap dizzy rotational swirl, and `Soft` optical defocus) with a 5%-100% strength slider, quick presets (`Low 25%`, `Med 55%`, `Chaos 90%`), WebKit-safe live preview, and flexible multi-photo targeting (`Both | My Photo | Pose` in Pose Match; `Both | Left | Right` in Split L | R; all cuts in Free Strip) baked cleanly into 2x PNG and GIF/Video exports.
+- **43 New Unique Built-In Poses & +3 Curated Pose Packs (170 Total Poses: `96 Solo | 51 Duo | 16 Trio | 7 Group`)**:
+  - Audited, deduplicated, cleaned embedded logos/watermarks/borders (`luckin`, `BURBERRY`, `Supreme`, `adidas`, `@Elowenn`, RedNote, magazine text, floating emoji, screenshot corners), focus-cropped, and HD-upscaled 43 new poses across 3 batches.
+  - Added 3 curated Pose Packs (`Halal Cats`, `Spa & Cozy`, `Street Drip`) in `samplePosePacks.ts` (9 packs total).
+- **Expanded Deco Stickers & Film Filters (`stickers.ts`, `vectorStickers.ts`, `vectorStickersExtra.ts`, `filterPresets.ts`)**: Added +12 crisp vector animal/ear stickers (`16 -> 28` total), expanded animal emoji chips, and added +4 pastel film presets (`Rose Glow`, `Matcha Film`, `Lavender Mist`, `Butter Cream`; `12 -> 16` total).
+
 ## [1.33.0] - 2026-12-18
 
 ### Added & Changed

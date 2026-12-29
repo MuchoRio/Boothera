@@ -1,5 +1,8 @@
 import { clampCameraBrightness, resolveEffectiveDigitalZoom } from '../config/cameraOptics';
-import type { CapturedShot } from '../types/booth';
+import type { CapturedShot, FaceArFilterId } from '../types/booth';
+import { projectFaceLandmarksToRig, type ProjectedFaceRig } from './faceArMath';
+import { drawFaceArFilters } from './faceArRenderer';
+import { detectFacesForCapture } from './faceArRuntime';
 import { computeZoomedCoverCropRect } from './layoutMath';
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
@@ -30,6 +33,7 @@ function drawCroppedToDataUrl(
   zoom = 1,
   brightnessPct = 100,
   hasHardwareWide = false,
+  faceArFilter: FaceArFilterId = 'none',
 ): string {
   const width = CAPTURE_TARGET_WIDTH;
   const height = Math.round(width / targetAspect);
@@ -57,6 +61,16 @@ function drawCroppedToDataUrl(
   ctx.filter = 'none';
   ctx.restore();
 
+  if (faceArFilter !== 'none' && typeof HTMLVideoElement !== 'undefined' && source instanceof HTMLVideoElement) {
+    const rawFaces = detectFacesForCapture(source);
+    if (rawFaces.length > 0) {
+      const rigs = rawFaces
+        .map((lm) => projectFaceLandmarksToRig(lm, srcW, srcH, width, height, mirror, effectiveZoom))
+        .filter((r): r is ProjectedFaceRig => r !== null);
+      drawFaceArFilters(ctx, rigs, faceArFilter);
+    }
+  }
+
   return canvas.toDataURL('image/jpeg', 0.92);
 }
 
@@ -67,6 +81,7 @@ export function captureVideoFrame(
   zoom = 1,
   brightnessPct = 100,
   hasHardwareWide = false,
+  faceArFilter: FaceArFilterId = 'none',
 ): CapturedShot {
   if (video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) {
     throw new Error('Camera feed is not ready yet.');
@@ -81,6 +96,7 @@ export function captureVideoFrame(
     zoom,
     brightnessPct,
     hasHardwareWide,
+    faceArFilter,
   );
 
   return {

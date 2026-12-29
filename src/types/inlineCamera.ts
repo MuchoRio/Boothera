@@ -3,6 +3,7 @@ import type {
   CameraStatus,
   CaptureMode,
   CaptureSide,
+  FaceArFilterId,
   MotionClipDuration,
   TimerSeconds,
 } from './booth';
@@ -47,6 +48,8 @@ export interface InlineCameraProps {
   onChangeTimer: (seconds: TimerSeconds) => void;
   captureMode: CaptureMode;
   onChangeCaptureMode: (mode: CaptureMode) => void;
+  faceArFilter: FaceArFilterId;
+  onChangeFaceArFilter: (filter: FaceArFilterId) => void;
   motionDuration?: MotionClipDuration;
   onChangeMotionDuration?: (sec: MotionClipDuration) => void;
   isRecordingMotion?: boolean;

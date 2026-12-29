@@ -5,7 +5,7 @@ import { getLayoutPreset } from '../config/presets';
 import { hasAnyGuideOverlay } from '../config/slotStyleOverrides';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
 import type {
-  CapturedShot, EffectOptions, FilterId, FrameOverlayId, LayoutId, SplitMode,
+  CapturedShot, EffectOptions, FaceArFilterId, FilterId, FrameOverlayId, LayoutId, SplitMode,
   StripCutGroup, StripFrameStyle, StripPanelRatioPreset, StripSlotRect, StripSticker, StudioShootMode,
 } from '../types/booth';
 import { ClassicLayoutTabPanel } from './ClassicLayoutTabPanel';
@@ -26,6 +26,8 @@ interface ClassicStripControlsProps {
   onUseWideSingle: () => void;
   filterId: FilterId;
   onSelectFilter: (id: FilterId) => void;
+  faceArFilter: FaceArFilterId;
+  onChangeFaceArFilter: (next: FaceArFilterId) => void;
   effects: EffectOptions;
   onChangeEffects: (next: EffectOptions) => void;
   frameConfig: FrameCustomizationState;
@@ -66,7 +68,7 @@ const SETUP_TABS: ReadonlyArray<{ id: ClassicSetupTabId; label: string }> = [
 export function ClassicStripControls(props: ClassicStripControlsProps) {
   const {
     activeTab, onChangeTab, layoutId, onSelectLayout, slotCount, splitMode, onUseWideSingle,
-    filterId, onSelectFilter, effects, onChangeEffects, frameConfig,
+    filterId, onSelectFilter, faceArFilter, onChangeFaceArFilter, effects, onChangeEffects, frameConfig,
     caption, onChangeCaption, showDateStamp, onToggleDateStamp,
     onOpenFrameGallery, onSelectStudioMode,
   } = props;
@@ -220,6 +222,8 @@ export function ClassicStripControls(props: ClassicStripControlsProps) {
           splitMode={splitMode}
           filterId={filterId}
           onSelectFilter={onSelectFilter}
+          faceArFilter={faceArFilter}
+          onChangeFaceArFilter={onChangeFaceArFilter}
           effects={effects}
           onChangeEffects={onChangeEffects}
           frameConfig={frameConfig}

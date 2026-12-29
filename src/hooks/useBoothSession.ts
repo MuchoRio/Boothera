@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DEFAULT_BLUR_EFFECT, sanitizeBlurEffect } from '../config/blurEffect';
 import { CAMERA_BRIGHTNESS_DEFAULT, clampCameraBrightness, clampCameraZoom } from '../config/cameraOptics';
 import { DEFAULT_CAPTION, getFilterPreset, getLayoutPreset } from '../config/presets';
 import { loadImageFileAsShot } from '../engine/captureFrame';
@@ -14,7 +15,7 @@ import {
   getCandidateIndicesForSide, mergeUploadedShots, resolveCaptureTargets, resolveClassicUploadIndices, triggerBlobDownload,
 } from '../engine/slotOperations';
 import type {
-  CaptureMode, CaptureSide, CapturedShot, EffectOptions, FilterId, GalleryFrameSelection,
+  CaptureMode, CaptureSide, CapturedShot, EffectOptions, FaceArFilterId, FilterId, GalleryFrameSelection,
   LayoutId, MotionClipDuration, MotionPlaybackStyle, SplitMode, TimerSeconds,
 } from '../types/booth';
 import { useClassicPersistence, type PersistedClassicSession } from './useClassicPersistence';
@@ -28,6 +29,7 @@ export function useBoothSession(
   videoRef: React.RefObject<HTMLVideoElement | null>,
   initialSplitMode: SplitMode = 'half',
   hasHardwareWide = false,
+  faceArFilter: FaceArFilterId = 'none',
 ) {
   const [layoutId, setLayoutIdState] = useState<LayoutId>('4cut');
   const [splitMode, setSplitModeState] = useState<SplitMode>(initialSplitMode);
@@ -40,7 +42,7 @@ export function useBoothSession(
   const [filterId, setFilterId] = useState<FilterId>('seongsu');
   const frameConfig = useFrameCustomization();
   const [effects, setEffects] = useState<EffectOptions>({
-    vignette: false, grainLevel: 'off', ledDateStamp: false, printWindow: DEFAULT_PRINT_WINDOW, moodLight: DEFAULT_MOOD_LIGHT,
+    vignette: false, grainLevel: 'off', ledDateStamp: false, blur: DEFAULT_BLUR_EFFECT, printWindow: DEFAULT_PRINT_WINDOW, moodLight: DEFAULT_MOOD_LIGHT,
   });
 
   const [timerSeconds, setTimerSeconds] = useState<TimerSeconds>(3);
@@ -106,7 +108,7 @@ export function useBoothSession(
     if (saved.layoutId) { layoutIdRef.current = saved.layoutId; setLayoutIdState(saved.layoutId); }
     if (saved.filterId) setFilterId(saved.filterId);
     frameConfig.hydrateFrameState(saved);
-    if (saved.effects) setEffects(saved.effects);
+    if (saved.effects) setEffects({ ...saved.effects, blur: sanitizeBlurEffect(saved.effects.blur) });
     if (typeof saved.caption === 'string') setCaption(saved.caption);
     if (typeof saved.showDateStamp === 'boolean') setShowDateStamp(saved.showDateStamp);
     if (saved.timerSeconds !== undefined) setTimerSeconds(saved.timerSeconds);
@@ -178,7 +180,7 @@ export function useBoothSession(
     try {
       const shot = await captureShotWithBurst({
         video, timerSeconds, motionDuration, soundEnabled, mirror, targetAspect: slotAspects.getAspectForSlot(slotIndex),
-        zoom: cameraZoom, brightnessPct: cameraBrightness, hasHardwareWide,
+        zoom: cameraZoom, brightnessPct: cameraBrightness, hasHardwareWide, faceArFilter,
         isAborted: () => !runGuardRef.current.isCurrent(runId) || !mountedRef.current,
         onCountdownTick: setActiveCountdown, onRecordingChange: setIsRecordingMotion, onTickSound: playCountdownTick,
         onShutterEffect: () => {
@@ -191,7 +193,7 @@ export function useBoothSession(
       slotState.updateShotsWithHistory((prev) => { const next = [...prev]; next[slotIndex] = shot; return next; });
       return shot;
     } catch (err) { setStatusNotice(err instanceof Error ? err.message : 'Failed to capture frame.'); return null; }
-  }, [cameraBrightness, cameraZoom, hasHardwareWide, mirror, motionDuration, slotAspects, slotState, soundEnabled, timerSeconds, videoRef]);
+  }, [cameraBrightness, cameraZoom, faceArFilter, hasHardwareWide, mirror, motionDuration, slotAspects, slotState, soundEnabled, timerSeconds, videoRef]);
 
   const startAutoSession = useCallback(async (): Promise<boolean> => {
     if (isCapturing) return false;

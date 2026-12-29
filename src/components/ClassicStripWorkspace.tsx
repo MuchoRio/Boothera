@@ -7,7 +7,7 @@ import { computeStripGeometry, getSlotAspect } from '../engine/layoutMath';
 import type { DeleteConfirmRequest } from '../engine/deleteConfirmPolicy';
 import { useBoothSession } from '../hooks/useBoothSession';
 import type { useCameraStream } from '../hooks/useCameraStream';
-import type { GalleryFrameSelection, SplitMode, StudioShootMode } from '../types/booth';
+import type { FaceArFilterId, GalleryFrameSelection, SplitMode, StudioShootMode } from '../types/booth';
 import { ClassicStripControls, type ClassicSetupTabId } from './ClassicStripControls';
 import { PhotoCropModal } from './PhotoCropModal';
 import { StripPreviewPanel } from './StripPreviewPanel';
@@ -25,25 +25,18 @@ interface ClassicStripWorkspaceProps {
   onOpenFrameGallery?: () => void;
   onSelectStudioMode?: (mode: StudioShootMode) => void;
   openLayoutNonce?: number;
+  faceArFilter?: FaceArFilterId;
+  onChangeFaceArFilter?: (next: FaceArFilterId) => void;
   onRequestDelete?: (req: DeleteConfirmRequest) => void;
 }
 
 export default function ClassicStripWorkspace({
-  camera,
-  splitMode,
-  soundEnabled,
-  onSplitModeChange,
-  onEnsureCameraStream,
-  onFilledCountChange,
-  onCameraOpenChange,
-  registerControls,
-  pendingGallerySelection,
-  onOpenFrameGallery,
-  onSelectStudioMode,
-  openLayoutNonce = 0,
-  onRequestDelete,
+  camera, splitMode, soundEnabled, onSplitModeChange, onEnsureCameraStream,
+  onFilledCountChange, onCameraOpenChange, registerControls, pendingGallerySelection,
+  onOpenFrameGallery, onSelectStudioMode, openLayoutNonce = 0,
+  faceArFilter = 'none', onChangeFaceArFilter, onRequestDelete,
 }: ClassicStripWorkspaceProps) {
-  const session = useBoothSession(camera.videoRef, splitMode, camera.hasHardwareWide);
+  const session = useBoothSession(camera.videoRef, splitMode, camera.hasHardwareWide, faceArFilter);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [cameraViewMode, setCameraViewMode] = useState<'hybrid' | 'slot'>('hybrid');
   const [selectedSlotIndex, setSelectedSlotIndex] = useState<number | null>(null);
@@ -240,6 +233,7 @@ export default function ClassicStripWorkspace({
                 onToggleIdeaCard: session.frameConfig.toggleIdeaCard, onClearPoseRefImage: session.frameConfig.clearPoseRefImage,
                 timerSeconds: session.timerSeconds, onChangeTimer: session.setTimerSeconds,
                 captureMode: session.captureMode, onChangeCaptureMode: session.setCaptureMode,
+                faceArFilter, onChangeFaceArFilter: (next) => onChangeFaceArFilter?.(next),
                 motionDuration: session.motionDuration, onChangeMotionDuration: session.setMotionDuration,
                 isRecordingMotion: session.isRecordingMotion, activeCountdown: session.activeCountdown,
                 focusSlot, isSlotTargeted: selectedSlotIndex !== null && selectedSlotIndex < session.totalSlots,
@@ -256,6 +250,7 @@ export default function ClassicStripWorkspace({
               slotCount={session.layout.slotCount} splitMode={session.splitMode}
               onUseWideSingle={() => { session.setLayoutId('1cut'); session.setSplitMode('full'); onSplitModeChange?.('full'); }}
               filterId={session.filterId} onSelectFilter={session.setFilterId}
+              faceArFilter={faceArFilter} onChangeFaceArFilter={(next) => onChangeFaceArFilter?.(next)}
               effects={session.effects} onChangeEffects={session.setEffects} frameConfig={session.frameConfig}
               caption={session.caption} onChangeCaption={session.setCaption}
               showDateStamp={session.showDateStamp} onToggleDateStamp={() => session.setShowDateStamp((prev) => !prev)}

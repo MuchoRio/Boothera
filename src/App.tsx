@@ -36,7 +36,7 @@ export function App() {
     filter: studio.filter, effects: studio.sampleEffects, frame: studio.frame,
     paperBackground: studio.paperBackground, caption: studio.caption, showDateStamp: studio.showDateStamp,
     mirror: studio.mirror, cameraZoom: studio.cameraZoom, cameraBrightness: studio.cameraBrightness,
-    hasHardwareWide: camera.hasHardwareWide, timerSeconds: studio.timerSeconds, soundEnabled: studio.soundEnabled,
+    hasHardwareWide: camera.hasHardwareWide, faceArFilter: studio.faceArFilter, timerSeconds: studio.timerSeconds, soundEnabled: studio.soundEnabled,
     motionDuration: studio.motionDuration, motionStyle: studio.motionStyle,
   });
   const [appModeHydrated, setAppModeHydrated] = useState(false);
@@ -237,7 +237,7 @@ export function App() {
         <Suspense fallback={<div className="flex flex-1 items-center justify-center p-8 text-xs" style={{ color: 'var(--hb-muted)' }}>Loading pose match...</div>}>
           <SampleMatchWorkspace
             sampleMatch={sampleMatch} camera={camera} storageNotice={studio.storageNotice}
-            filterId={studio.filterId}
+            filterId={studio.filterId} faceArFilter={studio.faceArFilter} onChangeFaceArFilter={studio.setFaceArFilter}
             filter={studio.filter}
             effects={studio.sampleEffects}
             frameId={studio.frameId}
@@ -283,7 +283,8 @@ export function App() {
             pendingGallerySelection={pendingGallerySelection}
             onOpenFrameGallery={() => { stopAllCameras(); setIsFrameGallery(true); }}
             onSelectStudioMode={handleSelectStudioMode}
-            openLayoutNonce={classicLayoutNonce} onRequestDelete={deleteConfirm.requestDelete}
+            openLayoutNonce={classicLayoutNonce} faceArFilter={studio.faceArFilter} onChangeFaceArFilter={studio.setFaceArFilter}
+            onRequestDelete={deleteConfirm.requestDelete}
           />
         </Suspense>
       )}

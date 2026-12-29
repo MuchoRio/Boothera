@@ -6,7 +6,7 @@ import type { useCameraStream } from '../hooks/useCameraStream';
 import type { SampleEffectOptions } from '../hooks/useStudioSettings';
 import type { useSampleMatch } from '../hooks/useSampleMatch';
 import type {
-  FilterId, FilterPreset, FrameId, FramePreset,
+  FaceArFilterId, FilterId, FilterPreset, FrameId, FramePreset,
   MotionClipDuration, MotionPlaybackStyle, PaperBackgroundConfig, StudioShootMode, TimerSeconds,
 } from '../types/booth';
 import type { SampleCategory } from '../types/sampleMatch';
@@ -25,6 +25,8 @@ interface SampleMatchWorkspaceProps {
   camera: ReturnType<typeof useCameraStream>;
   filterId: FilterId;
   filter: FilterPreset;
+  faceArFilter: FaceArFilterId;
+  onChangeFaceArFilter: (next: FaceArFilterId) => void;
   effects: SampleEffectOptions;
   frameId: FrameId;
   frame: FramePreset;
@@ -131,6 +133,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
           focusUserSlot={sampleMatch.focusUserSlot}
           selectedUserSlot={sampleMatch.selectedUserSlot}
           filter={props.filter}
+          faceArFilter={props.faceArFilter}
+          onChangeFaceArFilter={props.onChangeFaceArFilter}
           effects={props.effects}
           frame={props.frame}
           paperBackground={props.paperBackground}
@@ -223,6 +227,8 @@ export function SampleMatchWorkspace(props: SampleMatchWorkspaceProps) {
             activePairIndex={sampleMatch.activePairIndex}
             activePairSampleId={sampleMatch.pairSamples[sampleMatch.activePairIndex]?.id ?? sampleMatch.config.sampleId}
             filterId={props.filterId}
+            faceArFilter={props.faceArFilter}
+            onChangeFaceArFilter={props.onChangeFaceArFilter}
             effects={props.effects}
             frameId={props.frameId}
             frame={props.frame}

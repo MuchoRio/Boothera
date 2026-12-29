@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DEFAULT_BLUR_EFFECT, sanitizeBlurEffect } from '../config/blurEffect';
 import {
   CAMERA_BRIGHTNESS_DEFAULT,
   clampCameraBrightness,
   clampCameraZoom,
 } from '../config/cameraOptics';
+import { isFaceArFilterId } from '../config/faceArFilters';
 import { DEFAULT_PAPER_BACKGROUND, resolveEffectiveFrame } from '../config/paperPatterns';
 import {
   DEFAULT_CAPTION,
@@ -14,6 +16,7 @@ import { loadImageFileAsDataUrl } from '../engine/captureFrame';
 import { STUDIO_MEDIA_KEYS, STUDIO_STORAGE_KEYS, mediaGet, storageGet } from '../engine/studioStorage';
 import type {
   EffectOptions,
+  FaceArFilterId,
   FilterId,
   FrameId,
   GalleryFrameSelection,
@@ -25,16 +28,18 @@ import type {
 } from '../types/booth';
 import { useDebouncedStorage } from './useDebouncedStorage';
 
-export type SampleEffectOptions = Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp'>;
+export type SampleEffectOptions = Pick<EffectOptions, 'grainLevel' | 'vignette' | 'ledDateStamp' | 'blur'>;
 
 const DEFAULT_SAMPLE_EFFECTS: SampleEffectOptions = {
   grainLevel: 'off',
   vignette: false,
   ledDateStamp: false,
+  blur: DEFAULT_BLUR_EFFECT,
 };
 
 interface PersistedStudioSettings {
   splitMode?: SplitMode;
+  faceArFilter?: FaceArFilterId;
   filterId?: FilterId;
   frameId?: FrameId;
   paperBackground?: PaperBackgroundConfig;
@@ -60,6 +65,7 @@ export function useStudioSettings() {
   const [hydrated, setHydrated] = useState(false);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
   const [splitMode, setSplitMode] = useState<SplitMode>('half');
+  const [faceArFilter, setFaceArFilter] = useState<FaceArFilterId>('none');
   const [filterId, setFilterId] = useState<FilterId>('seongsu');
   const [frameId, setFrameId] = useState<FrameId>('white');
   const [paperBackground, setPaperBackground] = useState<PaperBackgroundConfig>(DEFAULT_PAPER_BACKGROUND);
@@ -84,6 +90,7 @@ export function useStudioSettings() {
       if (!active) return;
       if (saved) {
         if (saved.splitMode === 'full' || saved.splitMode === 'half') setSplitMode(saved.splitMode);
+        if (isFaceArFilterId(saved.faceArFilter)) setFaceArFilter(saved.faceArFilter);
         if (saved.filterId) setFilterId(saved.filterId);
         if (saved.frameId) setFrameId(saved.frameId);
         if (saved.paperBackground || savedMedia) {
@@ -113,6 +120,7 @@ export function useStudioSettings() {
             grainLevel: saved.sampleEffects.grainLevel === 'subtle' || saved.sampleEffects.grainLevel === 'strong' ? saved.sampleEffects.grainLevel : 'off',
             vignette: Boolean(saved.sampleEffects.vignette),
             ledDateStamp: Boolean(saved.sampleEffects.ledDateStamp),
+            blur: sanitizeBlurEffect(saved.sampleEffects.blur),
           });
         }
       }
@@ -122,12 +130,12 @@ export function useStudioSettings() {
   }, []);
 
   const persistedPayload = useMemo<PersistedStudioSettings>(() => ({
-    splitMode, filterId, frameId,
+    splitMode, faceArFilter, filterId, frameId,
     paperBackground: { ...paperBackground, imageDataUrl: null, customFrameOverlayUrl: null },
     caption, showDateStamp, mirror,
     cameraZoom, cameraBrightness, showCompositionGrid, timerSeconds, soundEnabled, motionDuration, motionStyle, sampleEffects,
   }), [
-    cameraBrightness, cameraZoom, caption, filterId, frameId, mirror,
+    cameraBrightness, cameraZoom, caption, faceArFilter, filterId, frameId, mirror,
     motionDuration, motionStyle, paperBackground, sampleEffects, showCompositionGrid, showDateStamp,
     soundEnabled, splitMode, timerSeconds,
   ]);
@@ -187,7 +195,7 @@ export function useStudioSettings() {
   const setCameraBrightness = useCallback((val: number) => setCameraBrightnessState(clampCameraBrightness(val)), []);
 
   return {
-    hydrated, storageNotice, splitMode, setSplitMode, filterId, setFilterId, filter, frameId, setFrameId,
+    hydrated, storageNotice, splitMode, setSplitMode, faceArFilter, setFaceArFilter, filterId, setFilterId, filter, frameId, setFrameId,
     frame, paperBackground, setPaperBackground, selectPresetFrame, uploadPaperImage, clearPaperImage, applyGalleryFrame,
     caption, setCaption, showDateStamp, setShowDateStamp, mirror, setMirror,
     cameraZoom, setCameraZoom, cameraBrightness, setCameraBrightness,

@@ -1,3 +1,6 @@
+import {
+  appendCssFilter, composeLiveTransformWithBlur, computeLiveBlurSpec, shouldApplyBlurToClassicSlot,
+} from '../config/blurEffect';
 import { composeVideoFilter, composeVideoTransform, isWideZoom } from '../config/cameraOptics';
 import { shouldApplyEffectToSlot } from '../config/effectTargets';
 import { getFrameGalleryTemplate, getTemplateCutShape } from '../config/frameGallery';
@@ -8,6 +11,7 @@ import type {
   CameraStatus,
   CapturedShot,
   EffectOptions,
+  FaceArFilterId,
   FilterPreset,
   FrameOverlayId,
   FramePreset,
@@ -19,6 +23,8 @@ import type {
 } from '../types/booth';
 import { CompositionGridLines } from './CompositionGridLines';
 import { CutStyleLiveCanvas } from './CutStyleLiveCanvas';
+import { FaceArLiveCanvas } from './FaceArLiveCanvas';
+import { LiveBlurRadialOverlay } from './LiveBlurRadialOverlay';
 import { SlotLiveForegroundCanvas } from './SlotLiveForegroundCanvas';
 import { ViewfinderMoodLight } from './ViewfinderMoodLight';
 import { ViewfinderPrintWindow } from './ViewfinderPrintWindow';
@@ -39,6 +45,7 @@ interface SlotLiveCameraOverlayProps {
   ghostOpacity: number;
   ghostFlip: boolean;
   filter: FilterPreset;
+  faceArFilter: FaceArFilterId;
   styleOverrides?: StyleOverridesMap;
   frame: FramePreset;
   paperBackground: PaperBackgroundConfig;
@@ -58,7 +65,7 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
   const {
     geometry, focusSlot, shots, splitMode, videoRef, cameraStatus,
     mirror, cameraZoom, hasHardwareWide, cameraBrightness, showCompositionGrid,
-    ghostOverlay, ghostOpacity, ghostFlip, filter, styleOverrides,
+    ghostOverlay, ghostOpacity, ghostFlip, filter, faceArFilter, styleOverrides,
     frame, paperBackground, isSeamless = false, frameOverlay, cutPoseIds,
     caption, stickers, effects, activeCountdown, flashActive, isCapturing, onSelectSlot,
   } = props;
@@ -82,6 +89,7 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
   const slotSide = splitMode === 'half' ? activeSlot.side : 'full';
   const showMood = shouldApplyEffectToSlot(effects.moodLight.targetSide, effects.moodLight.targetCuts, slotSide, activeSlot.cutIndex);
   const showPrint = shouldApplyEffectToSlot(effects.printWindow.targetSide, effects.printWindow.targetCuts, slotSide, activeSlot.cutIndex);
+  const slotBlurSpec = computeLiveBlurSpec(shouldApplyBlurToClassicSlot(effects.blur, slotSide) ? effects.blur : undefined);
 
   const cornerCss = (radius: number) =>
     radius > 0
@@ -116,10 +124,19 @@ export function SlotLiveCameraOverlay(props: SlotLiveCameraOverlayProps) {
           autoPlay
           className={`h-full w-full object-cover transition-transform duration-200 ${isCameraReady ? 'opacity-100' : 'opacity-0'}`}
           style={{
-            transform: composeVideoTransform(mirror, cameraZoom, hasHardwareWide),
+            transform: composeLiveTransformWithBlur(composeVideoTransform(mirror, cameraZoom, hasHardwareWide), slotBlurSpec.scaleBoost),
             transformOrigin: '50% 50%',
-            filter: composeVideoFilter(activeFilter.cssFilter, cameraBrightness),
+            filter: appendCssFilter(composeVideoFilter(activeFilter.cssFilter, cameraBrightness), slotBlurSpec.cssFilterSuffix),
           }}
+        />
+        {isCameraReady && <LiveBlurRadialOverlay spec={slotBlurSpec} />}
+        <FaceArLiveCanvas
+          videoRef={videoRef}
+          isCameraReady={isCameraReady}
+          filterId={faceArFilter}
+          mirror={mirror}
+          cameraZoom={cameraZoom}
+          hasHardwareWide={hasHardwareWide}
         />
         {isCameraReady && isWideZoom(cameraZoom) && (
           <span className="font-mono-tabular pointer-events-none absolute top-2 left-2 z-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">

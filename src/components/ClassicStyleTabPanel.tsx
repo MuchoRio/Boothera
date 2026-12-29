@@ -8,7 +8,7 @@ import {
   type FilterTargetScope,
 } from '../config/slotStyleOverrides';
 import type { FrameCustomizationState } from '../hooks/useFrameCustomization';
-import type { EffectOptions, FilterId, LayoutId, SplitMode, StripFrameStyle } from '../types/booth';
+import type { EffectOptions, FaceArFilterId, FilterId, LayoutId, SplitMode, StripFrameStyle } from '../types/booth';
 import { EffectsControls } from './EffectsControls';
 import { StyleTargetSelector } from './StyleTargetSelector';
 
@@ -23,6 +23,8 @@ interface ClassicStyleTabPanelProps {
   splitMode: SplitMode;
   filterId: FilterId;
   onSelectFilter: (id: FilterId) => void;
+  faceArFilter: FaceArFilterId;
+  onChangeFaceArFilter: (next: FaceArFilterId) => void;
   effects: EffectOptions;
   onChangeEffects: (next: EffectOptions) => void;
   frameConfig: FrameCustomizationState;
@@ -39,6 +41,8 @@ export function ClassicStyleTabPanel({
   splitMode,
   filterId,
   onSelectFilter,
+  faceArFilter,
+  onChangeFaceArFilter,
   effects,
   onChangeEffects,
   frameConfig,
@@ -82,6 +86,7 @@ export function ClassicStyleTabPanel({
   }, [cutOverlayOverrides, frameOverlay, slotCount]);
 
   const filterActive =
+    faceArFilter !== 'none' ||
     filterId !== 'original' ||
     hasCustomFilterOverrides(slotFilterOverrides) ||
     effects.moodLight.enabled ||
@@ -171,6 +176,8 @@ export function ClassicStyleTabPanel({
       {subTab === 'filter' && (
         <EffectsControls
           filterId={filterId}
+          faceArFilter={faceArFilter}
+          onChangeFaceArFilter={onChangeFaceArFilter}
           slotFilterOverrides={slotFilterOverrides}
           onApplyFilterScope={handleApplyFilterScope}
           onClearFilterOverrides={clearSlotFilterOverrides}

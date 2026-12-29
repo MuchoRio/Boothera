@@ -13,11 +13,11 @@ import { drawStickers } from '../engine/stickerRenderer';
 import { VECTOR_STICKERS } from '../engine/vectorStickers';
 
 describe('stickers', () => {
-  it('provides 11 sticker categories including 16 vector Deco stickers', () => {
+  it('provides 11 sticker categories including 28 vector Deco stickers', () => {
     expect(STICKER_CATEGORIES).toHaveLength(11);
-    expect(VECTOR_STICKERS).toHaveLength(16);
+    expect(VECTOR_STICKERS).toHaveLength(28);
     const total = STICKER_CATEGORIES.reduce((sum, cat) => sum + cat.items.length, 0);
-    expect(total).toBeGreaterThanOrEqual(170);
+    expect(total).toBeGreaterThanOrEqual(200);
   });
 
   it('creates vector, emoji, and tag stickers with right defaults and ignores blank inputs', () => {
@@ -40,7 +40,7 @@ describe('stickers', () => {
       save: vi.fn(), restore: vi.fn(), translate: vi.fn(), rotate: vi.fn(),
       beginPath: vi.fn(), closePath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(),
       arc: vi.fn(), arcTo: vi.fn(), bezierCurveTo: vi.fn(), quadraticCurveTo: vi.fn(),
-      ellipse: vi.fn(), roundRect: vi.fn(), fill: vi.fn(), stroke: vi.fn(),
+      ellipse: vi.fn(), roundRect: vi.fn(), clip: vi.fn(), fill: vi.fn(), stroke: vi.fn(),
       fillRect: vi.fn(), strokeRect: vi.fn(), fillText: vi.fn(), strokeText: vi.fn(),
       measureText: vi.fn(() => ({ width: 40 })), setLineDash: vi.fn(),
     } as unknown as CanvasRenderingContext2D;
